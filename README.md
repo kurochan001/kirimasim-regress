@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[Why regression testing is needed](#why-regression-testing-is-needed) · [What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -12,6 +12,15 @@
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
 As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+
+## Why regression testing is needed
+
+A change that fixes one thing can break another. A bug fix, an optimization for timing or area, a new feature, or a new version of a simulator or library can change how parts behave that nobody touched. Rerunning the tests that used to pass after every change finds such a break right after the change that caused it, when the cause is easiest to narrow down.
+
+- The effect of a change can show up far from where it was made, for example in a block that shares a bus or a parameter with the edited one.
+- A fixed bug can come back. A test that reproduces it stays in the plan and catches it if it returns.
+- Before a decision such as a release or a tape-out, a team has to show which requirements pass on the current version, not on an older one.
+- With hundreds of tests and seeds, rerunning them by hand and collecting the results takes long and misses some, so the runs and the verdicts have to be automated.
 
 ## What it will do
 
