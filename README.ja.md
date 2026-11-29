@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[サンプル計画の生成](#サンプル計画の生成) · [回帰テストの流れ](#回帰テストの流れ) · [ロードマップ](#ロードマップ) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [引き継ぎ](HANDOFF.ja.md)
+[サンプル計画の生成](#サンプル計画の生成) · [回帰テストの流れ](#回帰テストの流れ) · [ロードマップ](#ロードマップ) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
 
 [![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
@@ -72,7 +72,7 @@ python3 -m unittest discover -s tests
 | M5 | Linux でのクラスタ回帰に Slurm を採用。バックエンドの計画は M4 の後。[選定理由](docs/notes/m5-workload-manager-proposal.ja.md) |
 | M6 | 波形、チェックポイント、実行間の比較を使った失敗の原因調査 |
 
-設計計画には各マイルストーンの受入条件があります。Excel の計画を読む M1d と報告書を書く M2 では、openpyxl の採用が決まりました。開発ルールなど、承認待ちの事項は引き継ぎにあります。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [引き継ぎ](HANDOFF.ja.md)
+設計計画には各マイルストーンの受入条件があります。Excel の計画を読む M1d と報告書を書く M2 では、openpyxl の採用が決まりました。開発ルールなど、承認待ちの事項は、設計計画の「この計画に必要な承認」にあります。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [必要な承認](docs/PLAN.ja.md#この計画に必要な承認)
 
 ## ライセンス
 

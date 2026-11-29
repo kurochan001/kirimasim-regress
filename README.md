@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Handoff](HANDOFF.md)
+[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -72,7 +72,7 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
-The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The handoff lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)
+The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
 
 ## License
 
