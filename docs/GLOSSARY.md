@@ -1,0 +1,41 @@
+# Glossary
+
+[日本語](GLOSSARY.ja.md) · [Project README](../README.md) · [FAQ](FAQ.md) · [Design plan](PLAN.md)
+
+The example generator already writes verification plans. The terms for running tests, judging results and reporting coverage describe the proposed runner.
+
+[Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Coverage](#coverage)
+
+## Plans and tests
+
+| Term | Meaning in kirimasim-regress |
+| --- | --- |
+| Verification plan | Describes what to verify, which tests to run and how to judge them. The example generator writes this plan as JSON or TOML. |
+| <a id="verification-item"></a>Verification item | A requirement or behavior with its own ID and verdict. For example, `FIFO-001` can group several tests that check FIFO ordering. |
+| Test | A named way to exercise an item. It identifies the build or runner script, its arguments and any seeds. One test can produce several runs. |
+| Build | A named configuration that identifies the simulator, design sources, top and options. Several tests can share it. |
+| Adapter | The part of the runner that knows how to invoke a simulator and interpret its exit code and output. |
+| Runner script | An existing program that drives a test. The plan identifies the script, its arguments and the JUnit XML file it writes. |
+
+## Runs and results
+
+| Term | Meaning in kirimasim-regress |
+| --- | --- |
+| Regression | One execution of the selected part of a verification plan. Its results record which tests and seeds were selected. |
+| Seed / master seed | A seed selects a random sequence for a test. When exploring new seeds, the runner uses one recorded master seed to derive the individual test seeds. |
+| <a id="run-attempt"></a>Run / attempt | A run is one test with one seed, or with no seed specified. Repeating that test with the same seed creates another attempt with its own log and output directory. |
+| Job | The unit that the scheduler starts and times. Both a build and a test run can be jobs. |
+| Verdict | The outcome assigned to a run or item. The planned classes are pass, fail, error, timeout and not run. An item's verdict combines the selected runs and, from M3, its required coverage goals. |
+| JUnit XML | A test result format read by CI. A runner script supplies JUnit results to the regression tool. The tool in turn writes a regression-wide JUnit file with one case per run. |
+| `results.jsonl` | The proposed results file. Each line is a JSON record for one build or one attempt. An attempt record includes the command, seed, verdict and path to its logs. |
+
+## Coverage
+
+| Term | Meaning in kirimasim-regress |
+| --- | --- |
+| Named log goal | A condition the testbench reports under a name, for example `COVER reset/empty`. M3a counts matching log entries for each verification item. |
+| <a id="functional-coverage"></a>Functional coverage | Tracks which behaviors required by the specification occurred, such as a FIFO reaching full. M3b reads simulator measurements from covergroups and assertion cover statements. |
+| Coverpoint / bin / cross | A coverpoint samples a value or expression. A bin groups values or transitions to count. A cross tracks combinations, such as FIFO occupancy and operation. |
+| Function coverage | Records which functions were called. A call to a FIFO write function alone does not show whether the FIFO reached full. |
+| <a id="code-coverage"></a>RTL code coverage | Measures which parts of the design were exercised, such as lines, branches and signal toggles. M3c reports it for a chosen design scope within a build. |
+| Hit | One recorded occurrence of a coverage goal. Only hits from passing runs with compatible build and measurement settings count toward the merged result. |

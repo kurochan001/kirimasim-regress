@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Handoff](HANDOFF.md)
+[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Handoff](HANDOFF.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)

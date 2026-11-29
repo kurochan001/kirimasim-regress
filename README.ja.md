@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[サンプル計画の生成](#サンプル計画の生成) · [回帰テストの流れ](#回帰テストの流れ) · [ロードマップ](#ロードマップ) · [設計計画](docs/PLAN.ja.md) · [引き継ぎ](HANDOFF.ja.md)
+[サンプル計画の生成](#サンプル計画の生成) · [回帰テストの流れ](#回帰テストの流れ) · [ロードマップ](#ロードマップ) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [引き継ぎ](HANDOFF.ja.md)
 
 [![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
