@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="740" height="396" viewBox="0 0 740 396">
+  <title id="title">Proposed division of CI and scheduling work</title>
+  <desc id="desc">GitLab starts a single job for a regression. Its Runner calls kirimasim-regress run. The tool assigns attempt numbers, then uses either its local pool or the planned M5 Slurm backend. The tool judges the attempts on either path. GitLab publishes the report and artifacts.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; text-anchor: middle; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .label { font-size: 16px; }
+      .command { font: 18px ui-monospace, Menlo, Consolas, monospace; }
+      .branch { fill: none; stroke: #526a79; stroke-width: 1.7; stroke-linejoin: round; }
+    </style>
+  </defs>
+  <rect x="0.5" y="0.5" width="739" height="395" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <g>
+    <rect x="64" y="14" width="612" height="56" rx="8" fill="#fff" stroke="#a4b5c2"/>
+    <text x="370" y="38" class="heading">GitLab CI</text>
+    <text x="370" y="59" class="label">On a push or schedule, the Runner starts one regression job.</text>
+  </g>
+  <path d="M370 70v18m-4-4 4 4 4-4" class="branch"/>
+  <g>
+    <rect x="126" y="91" width="488" height="57" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+    <text x="370" y="115" class="command">kirimasim-regress run</text>
+    <text x="370" y="137" class="label">Assign attempt numbers and use one of the two paths below.</text>
+  </g>
+  <g class="branch">
+    <path d="M370 148v13"/>
+    <path d="M370 161H195v13m-4-4 4 4 4-4"/>
+    <path d="M370 161h175v13m-4-4 4 4 4-4"/>
+  </g>
+  <g>
+    <rect x="30" y="177" width="330" height="67" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+    <text x="195" y="205" class="heading">Local pool · one machine</text>
+    <text x="195" y="229" class="label">Run within the CPU budget set by -j N.</text>
+    <rect x="380" y="177" width="330" height="67" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+    <text x="545" y="205" class="heading">Slurm backend · M5</text>
+    <text x="545" y="229" class="label">Slurm assigns resources on Linux nodes.</text>
+  </g>
+  <g class="branch">
+    <path d="M195 244v13h350v-13"/>
+    <path d="M370 257v14m-4-4 4 4 4-4"/>
+  </g>
+  <g>
+    <rect x="126" y="274" width="488" height="58" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+    <text x="370" y="299" class="heading">The regression tool judges each attempt</text>
+    <text x="370" y="321" class="label">results.jsonl · junit.xml · logs</text>
+  </g>
+  <path d="M370 332v16m-4-4 4 4 4-4" class="branch"/>
+  <rect x="64" y="351" width="612" height="32" rx="8" fill="#fff" stroke="#a4b5c2"/>
+  <text x="370" y="373" class="label">GitLab displays the JUnit report and keeps the result directory.</text>
+</svg>

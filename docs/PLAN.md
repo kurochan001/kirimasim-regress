@@ -10,7 +10,7 @@ The plan is proposed and awaits approval. The example plan generator and its tes
 
 The proposed runner reads a verification plan, runs its tests in parallel and maps each result back to a plan item. Reviewers can trace an item in the Markdown summary or the team's Excel report to the individual runs that determined its verdict.
 
-![Proposed workflow. The runner reads a plan, sends commands and seeds to external programs, and uses their output to write results.jsonl, Markdown and JUnit. Excel reports follow in M2.](images/regression-flow.svg)
+![Proposed workflow. The runner reads a plan, passes commands and test arguments to external programs, and uses their output to write results.jsonl, Markdown and JUnit. Excel reports follow in M2.](images/regression-flow.svg)
 
 It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/kirimasim). kirimasim's own P10 only makes its outputs stable for tools like this one ([P10 plan in kirimasim](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p10-regression-outputs-plan.md)); everything about plans, scheduling and reports lives here.
 

@@ -14,7 +14,9 @@ GitHub would remain the public source of record. A local GitLab server would ret
 
 GitLab CI decides when to start a regression and which pipeline to run, for example on a push or a schedule. It publishes the test report and artifacts. The shell Runner accepts eligible jobs up to its configured concurrency limits. Those limits do not track free cores, memory or licence tokens across machines. A cluster scheduler such as Slurm or LSF queues resource requests, applies priorities and fair-share policy, and chooses compute nodes. [Pipeline triggers][pipelines] · [Runner concurrency][concurrency] · [Slurm scheduling][schedule]
 
-We propose one GitLab job per regression. It starts `kirimasim-regress run` once. On one machine the tool schedules tests and seeds with `-j N`. On a cluster its M5 backend submits that work to the scheduler. In both cases the tool assigns attempt numbers, judges each run, merges coverage and writes the result files. [Running](../PLAN.md#running)
+We propose one GitLab job per regression. It starts `kirimasim-regress run` once. On one machine the tool schedules tests within the CPU budget set by `-j N`. On a cluster its M5 backend submits that work to the scheduler. In both cases the tool assigns attempt numbers, judges each run, merges coverage and writes the result files. [Running](../PLAN.md#running)
+
+![Proposed CI flow. One GitLab job starts the regression. Tests use the local pool or the Slurm backend. The tool judges both paths and GitLab publishes the results.](../images/ci-scheduling.svg)
 
 Jacamar CI v0.32.0 offers a GitLab custom executor that can submit a CI job to Slurm. Its licence is Apache-2.0 OR MIT. It could place an entire regression on a batch system. We propose leaving cluster submission to the M5 backend so the same command also works outside CI. Making one CI job per test or seed would split retries, verdicts and coverage across GitLab and the tool. [Jacamar executors][jac-exec] · [Release][jac-rel] · [Licence][jac-license]
 
@@ -26,7 +28,7 @@ Jacamar CI v0.32.0 offers a GitLab custom executor that can submit a CI job to S
 | B · Alongside M0 CI | Finds host and CI differences early with short tests. | The regression command and JUnit output are still to come. Maintaining two CI services would add work to M0 before the long workload exists. |
 | C · At M3 or later | Coverage runs give a measured workload for sizing the hosts. | M1e and M2 would repeat long runs without this local CI history. |
 
-Use a separate stage called L, split into L1 and L2, as the working name. It describes CI operations without renumbering M2–M6. M1f is another possible name. Both the placement and the name need approval.
+The maintainer chose option A and the name L, with parts L1 and L2. This keeps the existing numbers for M2–M6.
 
 ## Keeping the same commit on both services
 
@@ -69,7 +71,7 @@ Proposed addition for approval. One GitLab job starts one regression. The tool a
 
 ### Milestones
 
-Insert the following rows after M1e and before M2. Both stages are proposals.
+The plan now includes these two approved stages after M1e and before M2. Both await implementation. [Milestones](../PLAN.md#milestones)
 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
@@ -77,6 +79,8 @@ Insert the following rows after M1e and before M2. Both stages are proposals.
 | L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
 
 ### Approvals this plan needs
+
+The maintainer approved the following four requests on 2026-11-29. [Approval record](../PLAN.md#approvals-this-plan-needs)
 
 1. Approve option A, the stage name and the L1/L2 exit criteria.
 2. Approve `.gitlab-ci.yml` for the shared M0 commands and the local M1e acceptance job. GitHub retains its existing role.

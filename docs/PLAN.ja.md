@@ -10,7 +10,7 @@
 
 提案中の回帰ツールは、検証計画を読み、テストを並列に実行し、結果を計画の項目に対応づけます。レビューする人は、Markdown の要約やチームの書式で作った Excel 報告書の項目から、判定の根拠となった個々の実行をたどれます。
 
-![回帰ツールの構成案。検証計画を読み、外部プログラムにコマンドと種を渡す。その出力を使って実行を判定し、results.jsonl、Markdown、JUnit を書く。M2 で Excel 報告書が加わる。](images/regression-flow.ja.svg)
+![回帰ツールの構成案。検証計画を読み、外部プログラムにコマンドとテストの引数を渡す。その出力を使って実行を判定し、results.jsonl、Markdown、JUnit を書く。M2 で Excel 報告書が加わる。](images/regression-flow.ja.svg)
 
 これは [kirimasim](https://github.com/kurochan001/kirimasim) のフェーズ P10 のツール側です。kirimasim 自身の P10 は、このようなツールのために出力を安定させるだけです（[kirimasim の P10 計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p10-regression-outputs-plan.ja.md)）。計画、スケジューリング、報告書に関することは、すべてこちらに置きます。
 

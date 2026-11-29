@@ -57,7 +57,19 @@ Use a scheduler-neutral request for the command arguments, working directory, re
 | Identity and storage | Before submission assign each item, test, seed and attempt its stable identity and write the array-index mapping. Store the Slurm array and element IDs alongside it. Workers need a common view of the plan root, builds and a writable results directory. Each attempt writes only to `runs/<test>/<seed>/attempt-<n>/`. The coordinator alone assembles `results.jsonl`, JUnit and coverage. Disable automatic requeue for this first backend so a restart cannot silently reuse an attempt. |
 | Deadline and cancellation | Start the whole-job clock when the worker starts. Record queue delay separately. Keep `command_timeout` for individual child commands. The worker enforces the precise deadline, sends the graceful signal once and kills remaining descendants after the grace period. Slurm's minute-granularity `--time` is an outer limit rounded up with room for cleanup. On interrupt stop submitting, cancel pending elements and request shutdown of running elements. Retain the handle and reconcile terminal state and cgroup cleanup before releasing slots. A successful `scancel` request alone does not prove cleanup. |
 | Deterministic results | Key records by plan identity and attempt, independent of job ID and finish order. Preserve original failures beside diagnostic reruns. Complete and reduce each M4 exploration round in a stable order before deriving the next seeds. Compare normalized verdicts, not timestamps or scheduler IDs. |
-| Terminal evidence | For each element combine worker evidence with `sacct` state and exit code/signal. A completed allocation can still contain a failed test. Map a deadline to timeout, a regression interrupt to not run with reason interrupted, and node loss or unrelated cancellation to error with a proposed reason such as `node_failure` or `external_cancel`. A missing accounting row can be delayed. Retry for a bounded interval, then record error with reason `accounting_unavailable`. Flag unverified cleanup and keep the regression incomplete if the node cannot be checked. No new verdict class is proposed. |
+| Terminal evidence | For each array element, read the worker’s evidence together with its `sacct` state, exit code and signal. Use the existing verdict classes as shown below. |
+
+### Proposed verdicts for a Slurm attempt
+
+| What the coordinator observes | Verdict or next action |
+| --- | --- |
+| The allocation finished and the worker returned results. | Apply the plan’s pass rules to those results. A test can fail in a completed allocation. |
+| The attempt reached its deadline. | Timeout. |
+| The user interrupted the regression. | Not run, with reason `interrupted`. |
+| The node failed, or someone cancelled the job outside the regression. | Error. Record `node_failure` or `external_cancel`, respectively. |
+| There is no accounting record yet. | Retry for a bounded interval. If the record is still missing, record error with reason `accounting_unavailable`. |
+
+If the node cannot be checked, flag cleanup as unverified and keep the regression incomplete.
 
 For example, capture the handle with `sbatch --parsable`, poll active elements with `squeue`, then read `JobID,State,ExitCode` with `sacct --parsable2`. Slurm documents array handles, accounting fields, time resolution and cgroup process tracking. The worker shutdown protocol and classification above are design proposals. M5 must verify them with processes that start a new session. [Arrays][sarray] · [Submission][ssub] · [Accounting][sacct] · [Cancellation][scancel] · [Job states][sstate] · [Cgroups][scgroup]
 
