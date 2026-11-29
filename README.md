@@ -15,7 +15,7 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 
 ## What it will do
 
-- Read one verification plan from an Excel workbook, CSV, TOML or JSON. A workbook in a team's own layout is read through a mapping, and a TOML copy generated beside it lets git show what changed (M1).
+- Read the verification plan from an Excel workbook, as teams write it. A workbook in a team's own layout is read through a mapping, and CSV, TOML and JSON are read into the same plan. A TOML copy generated beside the workbook lets git show what changed (M1).
 - Check the plan before anything runs, and report every error with its sheet and cell, or its line (M1).
 - Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, and end each job with every process it started (M1).
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
@@ -57,7 +57,14 @@ python3 -m unittest discover -s tests
 
 ## What a plan looks like
 
-This is one verification item written in TOML. The same item can be a few rows of a workbook.
+A team writes its plan in an Excel workbook: one row per test in the sheet `plan`, where a row with an empty ID belongs to the item above it.
+
+| ID | Title | Priority | Test | Build | Args | Seeds | Timeout | Pass exit codes | Forbid |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FIFO-001 | FIFO keeps order under back-pressure | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; ^UVM_ERROR(?! :); ^UVM_FATAL(?! :) |
+| | | | fifo_overflow | fifo_tb | +N=50 | 5 | 5m | 0 | ^ERROR |
+
+In TOML, the same plan reads as below. `plan export` writes such a copy beside the workbook, so that git can show what changed.
 
 ```toml
 [plan]
@@ -77,6 +84,15 @@ priority = 1
   pass.exit_codes = [0]
   pass.forbid = ['^ERROR', '^UVM_ERROR(?! :)', '^UVM_FATAL(?! :)']
 
+  [[item.test]]
+  name = "fifo_overflow"
+  build = "fifo_tb"
+  args = ["+N=50"]
+  seeds = 5
+  timeout = "5m"
+  pass.exit_codes = [0]
+  pass.forbid = ['^ERROR']
+
 [[build]]
 name = "fifo_tb"
 simulator = "kirimasim"
@@ -84,7 +100,7 @@ files = ["-f", "fifo_tb.f"]
 top = "tb"
 ```
 
-An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. `seeds = 20` runs the test 20 times, with seeds 1 to 20. In a workbook, the item takes one row per test in the sheet `plan`. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
+An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run of `fifo_order` passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. A Seeds value of 20 runs the test 20 times, with seeds 1 to 20. The build `fifo_tb` stands in the sheet `builds`. A workbook in a team's own layout is read through a mapping. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
 
 ## How a regression will work
 
@@ -106,7 +122,7 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | Software | What it is for | From |
 | --- | --- | --- |
 | Python 3.11 or later, Git | The example generator and its unit tests, and later the runner | Now |
-| openpyxl (approved) | Reading Excel plans and writing Excel reports. CSV, TOML and JSON plans need only the standard library | M1d, M2 |
+| openpyxl | Reading plans from Excel workbooks, and later writing Excel reports. The runner needs it from the start | M1 |
 | Icarus Verilog | The Icarus Verilog adapter and the acceptance corpus | M1 |
 | kirimasim, latest main | The kirimasim adapter, which reads the result file of P10 M1 | M1 |
 | Verilator | The Verilator adapter, which also measures code coverage | M3 |
@@ -118,7 +134,7 @@ The runner targets Linux and macOS. Windows is not supported at first. [Where it
 | Milestone | Planned scope |
 | --- | --- |
 | M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. |
-| M1 | Plan validation, local parallel runs, judging, and acceptance against the reference runner |
+| M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner |
 | L1 and L2 | Local GitLab CI is approved to start after M1e. L1 repeats the GitHub checks on Linux and macOS runners. L2 keeps JUnit results and artifacts from the acceptance regression locally. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports from a verification workbook or a team's template |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
@@ -126,7 +142,7 @@ The runner targets Linux and macOS. Windows is not supported at first. [Where it
 | M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
-The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
+The design plan gives the acceptance criteria for each milestone. openpyxl is required from M1a to read Excel plans, and M2 also uses it for Excel reports. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
 
 ## Repository contents
 

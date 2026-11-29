@@ -12,7 +12,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 # 139 examples, 166 tests -> lsi-smoke.json
 ```
 
-The plan is written as JSON, the form for plans that tools generate; an `--out` ending in `.toml` writes the same plan as TOML. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes.
+The plan is written as JSON, the form for plans that tools generate; an `--out` ending in `.toml` writes the same plan as TOML. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes. Before M1e, the generator is to write the same plan as a workbook too, in the generic layout that M1a fixes, so that the acceptance also runs from a workbook.
 
 Script paths in the generated plan are relative to the corpus checkout. When the plan is written outside that checkout as above, the planned M1 run command needs `--root ../lsi-verification-method`.
 

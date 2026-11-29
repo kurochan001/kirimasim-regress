@@ -16,7 +16,7 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 ### Will my team need Excel or openpyxl?
 
-The generator writes JSON or TOML with the standard library. The proposed runner will also read CSV. For teams using Excel, openpyxl is approved for reading plans in M1d and writing reports in M2. A mapping will identify the sheet, header row and columns in an existing workbook. [Plan formats and workbook layout](PLAN.md#verification-plan)
+The runner will need openpyxl from its first milestone, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
 ### Which kirimasim will the runner need?
 

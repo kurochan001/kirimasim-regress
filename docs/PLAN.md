@@ -27,18 +27,18 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 ## Where it runs
 
 - Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Project regressions run on Linux. Both systems run development checks, including unit tests and lint. Windows is not supported at first: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
-- The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name is a draft). The standard library is enough to read a CSV, TOML or JSON plan, to run it, and to write the results file, the Markdown summary and the JUnit file. openpyxl is needed only to read and write `.xlsx`.
+- The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name is a draft). openpyxl, which reads and writes `.xlsx`, is a dependency that the tool needs from the start, as a team's plan is expected to be an Excel workbook. Reading a CSV, TOML or JSON plan, running it, and writing the results file, the Markdown summary and the JUnit file use the standard library.
 
 ## Inputs
 
 ### Verification plan
 
-There is one plan schema and four ways to write it. All four are read into the same schema, and the tool can write the plan it read as JSON, so that a team can see exactly what was understood.
+There is one plan schema and four ways to write it. All four are read into the same schema, and the tool can write the plan it read as JSON, so that a team can see exactly what was understood. The workbook is the form that teams are expected to use, and the plan's model is made for it first, in M1a.
 
 | Form | For | Read with |
 | --- | --- | --- |
-| Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (approved for M1d) |
-| CSV (`.csv`) | The same table saved as CSV, read without any dependency | The standard library (`csv`) |
+| Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (required from M1a) |
+| CSV (`.csv`) | The same table saved as CSV | The standard library (`csv`) |
 | TOML (`.toml`) | Plans kept as text under version control, where differences are reviewed line by line | The standard library (`tomllib`, Python 3.11 and later) |
 | JSON (`.json`) | Plans that tools generate, such as `examples/lsi-verification-method/make_plan.py` | The standard library (`json`) |
 
@@ -435,11 +435,11 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
-| M1a · Plan | Read TOML, JSON and CSV into one model. Expand seeds and support `plan validate` and `plan export --json`. | Test the validation rules for these formats. The plan written by `make_plan.py` passes validation. |
+| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Expand seeds and support `plan validate` and `plan export --json`. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. |
 | M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
-| M1d · Excel plans | Read Excel plans and their mappings. Support `plan export`, `plan check` and `plan dump` for version control. | Cover the workbook validation errors. Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. |
-| M1e · Acceptance | Compare the corpus results with its reference runner. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
+| M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. |
+| M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
 | L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
 | L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
 | M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
@@ -480,12 +480,13 @@ The examples of [lsi-verification-method](https://github.com/kurochan001/lsi-ver
 
 M1e uses the latest main of kirimasim at the time of acceptance and compares with a run of that workflow at the same kirimasim commit. The workflow uses the latest main once a day and on pushes that change the examples or their runners, and takes a commit when started by hand. On 2026-11-29 it had no run at `5e41c1d1`. Its scheduled run that day used `3a11271` and also passed 165 of the 166 configurations. [Scheduled run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46206460549)
 
-[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) writes a plan of these 166 configurations, one script test each. Their names and arguments are those of that repository's `tools/run_regression.py`, so that results compare job by job; this was checked against `run_regression.py --list` for the same examples (166 of 166 identical).
+[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) writes a plan of these 166 configurations, one script test each. Their names and arguments are those of that repository's `tools/run_regression.py`, so that results compare job by job; this was checked against `run_regression.py --list` for the same examples (166 of 166 identical). Before M1e it also writes the same plan as a workbook, in the generic layout that M1a fixes.
 
 M1 is accepted on this corpus when:
 
 - with Icarus Verilog, every configuration passes exactly where that repository's `tools/run_regression.py` reports success, on the same commit and the same Icarus Verilog, and is a timeout exactly where that runner reports a job timeout;
 - with the latest main of kirimasim, the same holds against that repository's kirimasim run for the same kirimasim commit, and the report lists `local-cordic` (or whatever fails then) with its first error;
+- the plan that `make_plan.py` writes as a workbook gives the same jobs and verdicts as its JSON plan;
 - `-j 1` and `-j N` agree, a run cut short by a time limit is recorded as a timeout, and no process of that run is left.
 
 That repository's runner judges more than the exit code and the JUnit file: it also checks the run's own record of what it planned and ran, and the digests of the sources. This tool does not repeat those checks. A difference that comes from them is listed with its cause, not hidden. The kirimasim run of that repository also fails a job when one of the simulator's starts ends in a way it does not expect, even where the runner passed; M1 says how the tool gets the same answer.
@@ -542,6 +543,7 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 
 ## Risks and open questions
 
+- Excel's own behavior. The rules for reading cells rest on what Excel does: it turns `1-3` into a date, stores the values of formulas, writes two kinds of CSV and makes lock files. None of this is confirmed with Excel itself. As plans are read from workbooks from M1a, these are checked with workbooks saved by Excel before M1a's tests rely on them.
 - What a filled workbook loses. openpyxl does not keep shapes and text boxes, and keeps pictures only with Pillow (see "Report"). M2 measures this on the generic template and on a template with a picture, a shape and a chart, and chooses between three ways: to require Pillow and state what is still lost; to change only the cells inside a copy of the file, with `zipfile` and `xml.etree` of the standard library, so that everything else stays byte for byte; or to write the results to a sheet or a workbook of their own. Until then, "a copy of the plan's own workbook" and "a copy of the template" hold only for workbooks without such content.
 - Two files for one plan. `plan check` in CI stops a stale TOML copy from being merged, but a machine without CI can still run a workbook whose copy is stale. `run` warns there (see "Keeping an Excel plan under version control"); whether that warning should be an error is decided in M1.
 - What a runner script hides. The tool judges such a test by one exit code and one JUnit file. A runner that reports success wrongly is not found by this tool; the corpus's own runner makes further checks that this tool does not repeat (see "Acceptance corpus").
@@ -580,7 +582,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 ### Excel as the master of a plan
 
 - Verification plans have been written in Excel, and a table is easier to read than a text file: hundreds of items fit on a screen, filters and sorting work at once, people who do not write software can review it, and columns for owners, approval and colour coding fit a team's own practice.
-- So Excel is read from M1 rather than as a later import, and a company's own layout is read through a mapping file instead of being rearranged.
+- So Excel is read from M1a, the first part of M1, and the plan's model is made for the workbook first. A company's own layout is read through a mapping file instead of being rearranged, and the generic layout is the built-in mapping. openpyxl is therefore needed from the start.
 
 ### A generated TOML copy beside the workbook
 
@@ -605,7 +607,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 
 ### Why openpyxl for Excel and CSV for plain tables
 
-- Using openpyxl for `.xlsx` files saves the project from implementing Office Open XML. Teams that only need the plan table can export it as CSV and read it with the Python standard library.
+- Using openpyxl for `.xlsx` files saves the project from implementing Office Open XML. It is required rather than optional because teams keep their verification plans in workbooks, and a missing optional package must not be the reason that a plan cannot be read. CSV stays for a plain table exported from another tool.
 
 ### lsi-verification-method as the first corpus
 
@@ -645,7 +647,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 2. On 2026-11-29 the maintainer approved the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) for this repository. [Licence text](../LICENSE)
 3. The rules for contributors and AI assistants (M0).
 4. Each new dependency:
-   - On 2026-11-29 the maintainer approved openpyxl for reading Excel plans in M1d and writing Excel reports in M2. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
+   - On 2026-11-29 the maintainer approved openpyxl and made it a dependency that the tool needs from the start: Excel plans are read from M1a, and M2 writes Excel reports. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
@@ -700,3 +702,5 @@ The tag v0.3.0 of kirimasim points to `f0abaff`, the release of 2026-11-26, whos
 M1b and the command table now name the rerun with waveforms in the same regression, as the M1b check of `junit.xml` uses one.
 
 The handoff note is removed. The milestone table now holds the M1 criteria that only that note had: how M1b tests cleanup, a parallel job and a same-seed rerun; the checks of M1c on the latest main; the same bytes in M1d; and what M1e compares and records.
+
+On 2026-11-29 the maintainer chose that plans are read from Excel from the start, with openpyxl as a required dependency. M1a now reads workbooks through mappings, with the generic layout built in, and applies the rules for reading cells. M1d keeps the version control of workbooks. M1e also runs the corpus from a workbook that `make_plan.py` writes. "Where it runs", "Verification plan", the milestone table, "Acceptance corpus", "Risks and open questions", two reasons and the approval of openpyxl now say so.
