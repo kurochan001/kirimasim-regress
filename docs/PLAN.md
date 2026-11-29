@@ -113,6 +113,15 @@ priority = 1
   pass.exit_codes = [0]
   pass.forbid = ['^ERROR', '^UVM_ERROR(?! :)', '^UVM_FATAL(?! :)']
 
+  [[item.test]]
+  name = "fifo_overflow"
+  build = "fifo_tb"
+  args = ["+N=50"]
+  seeds = 5
+  timeout = "5m"
+  pass.exit_codes = [0]
+  pass.forbid = ['^ERROR']
+
   [item.coverage]            # from M3
   goals = [{ group = "fifo_cg", percent = 100 }]
 
@@ -233,8 +242,8 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run. Each result also carries a reason: for fail, whether the build, the run or a pass rule failed; for not run, whether the test was not selected, was skipped, was blocked by a failed build, or was cut off by an interrupt.
 - A run passes when its exit code is one of the plan's, every `require` pattern is found, no `forbid` pattern is found and, for a runner script, its JUnit file passes. Patterns are regular expressions of Python's `re`, searched in each line of the run's log, so `^` is the start of a line. The log is standard output and standard error together, unless the rule names one of them.
 - A note on UVM. The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, so a pattern of only `UVM_FATAL` fails every UVM test. The patterns of the example, `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, find the messages and leave the summary out. This was checked in the source of the UVM library (`uvm_report_server.svh` writes the counts as `%s :%5d`, and a message as the severity, a space, and the file or `@`).
-- The kirimasim adapter reads kirimasim's result file (`--result=<file>`, schema `kirimasim.result/1`; kirimasim's CLI.md, section 2.8). kirimasim approved it on 2026-11-29 and has not implemented it yet. Its exit codes are fixed in kirimasim's CLI.md, section 5, and the adapter maps them as in the table below. Other adapters map their simulator's codes and messages in the same way.
-- Until kirimasim has the result file, the adapter uses the exit code alone, and takes the first error from the diagnostic lines on standard error, whose forms CLI.md, section 4 fixes. It cannot then tell the stage of a code 2, and reports it as fail with the stage unknown.
+- With a P10 M1 build of kirimasim, the adapter requests `--result=<file>` and uses the `kirimasim.result/1` record and the process outcome to apply the table below. The result file and `--fail-on-error` were verified with kirimasim 0.3.0 at `5e41c1d1`. [kirimasim CLI specification](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/docs/spec/CLI.md)
+- For a pre-P10 build such as the acceptance baseline `6b45c57`, omit the unsupported options and use the exit code and standard-error diagnostics (CLI.md, section 4). Classify code 2 as fail with the stage unknown. If a requested result file is missing or unreadable, classify it as error, preserving any timeout or interruption already recorded by the scheduler.
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
 - The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design and the same simulator version; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
 - Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
@@ -255,14 +264,14 @@ The classes of the kirimasim adapter. The names of stages and of kinds of the fi
 | kirimasim exit code (CLI.md, section 5) | Class | Notes |
 | --- | --- | --- |
 | 0 | Pass, when the pass rules hold | `$finish`, no events left, `$stop`; also a time limit with `--max-time-ok` |
-| 1 | Fail | `$fatal`; one or more `$error` with `--fail-on-error`, which the adapter passes unless the build sets `fail_on_error = false` (kirimasim's own default is off); `$stop` with `--stop=error` |
-| 2 | By the `stage` and by the kind of the first error | Stage `elaboration`, an error in the sources: fail, with the reason "build". Stage `lowering` with the kind `unsupported`: fail, with the reason "unsupported", as it is a limit of the simulator and not a fault of the design. Stage `simulation` with the kind `runtime`, a run-time error of the design: fail. Stages `command_line`, `vpi_load`, `sir_load` and `native_build`: error, as the plan, the adapter or the machine is at fault and nothing is known about the design. A result file that cannot be written at the end also gives code 2, and is error |
+| 1 | Fail | `$fatal`; one or more `$error` with `--fail-on-error`, which the adapter passes on supported versions unless the build sets `fail_on_error = false` (kirimasim's own default is off); `$stop` with `--stop=error` |
+| 2 | By `stage` and the outcome reported for that stage | Stage `elaboration`, an error in the sources: fail, with the reason "build". Stage `lowering` with the kind `unsupported`: fail, with the reason "unsupported", as it is a limit of the simulator and not a fault of the design. A design run-time error in stage `simulation` gives fail. `end.reason` is `error` even when `first_error` records an earlier `$error`. Stages `command_line`, `vpi_load`, `sir_load` and `native_build`: error, as the plan, the adapter or the machine is at fault and nothing is known about the design. An unusable result directory gives code 2 before simulation. If writing the result fails at the end, code 0 becomes 2 and an existing nonzero code is preserved |
 | 3 | Error | An internal error of kirimasim |
 | 4 | Timeout | `--max-time` or `--max-wall-time` reached |
 | 5 | Timeout | Time did not advance (reason zero_time_limit) |
 | 6 | Fail, with the reason "resource limit" | A limit on resources reached, or memory ran out. Whether the design or the limit is at fault is for a person to decide |
 | 130 | Timeout when the tool sent the signal at the run's time limit; otherwise not run (interrupted) | The first SIGINT. kirimasim still writes the result file |
-| Ended by a signal, or no result file | Timeout when the tool ended the run at its time limit; otherwise error | kirimasim cannot report these itself (kirimasim P10, "Rules for these outputs") |
+| Ended by a signal, or requested result file missing or unreadable | Timeout if stopped at the deadline. Not run (interrupted) if stopped by a regression interrupt. Otherwise error | Use the recorded stop reason and process outcome |
 
 ## Coverage and random verification
 
@@ -435,7 +444,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5 and P10 M2) and the Verilator adapter. | Coverage merged across seeds matches kirimasim's documented merge rule. |
 | M3c · Code coverage | Read measured code coverage by design scope and apply the exclusions sheet. | For `local-code-coverage`, the merged counters equal the sums of the included runs' counters. |
 | M3 · All three | Apply the counting and merge rules and write a report sheet for each kind of coverage. Each part can be proposed separately. | Count only passing runs. Show excluded and unmeasured points separately. With all runs passing, a required goal at 90% against 100%, or an unmeasured required goal, gives exit 1. Meeting all required goals gives exit 0. |
-| M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Preserve the first failure and judge each test by its last attempt, including a failed rerun after an older pass. |
+| M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Keep each failed seed in the original regression, including when a diagnostic rerun passes. If the same test and seed fail in a later regression, report the failure separately from the earlier pass. |
 | M4 · Exploring seeds | Run seeds in rounds until goals are met or the budget is spent. List failed seeds and rank runs by the coverage they add. | Exploring seeds agree for `-j 1` and `-j N`. For a constructed set of runs, the stopping round, ranking and smallest set agree with a hand calculation. |
 | M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
@@ -486,8 +495,8 @@ Later milestones use more of that repository: `local-plan-traceability` (require
 | The seed, `--seed=<n>` | CLI.md 2.2 | Exists | M1 | |
 | An end on SIGINT with code 130, so that a run that the tool ends still closes its files; and `--max-wall-time`, with which kirimasim ends a run at the plan's limit by itself and names the reason. That limit does not count compiling, so the tool's own limit stays | CLI.md 5 and 2.7 | Exists | M1 | |
 | Waveform output, `--wave=<file>` | CLI.md 2.2 | Exists | M1, for reruns with waveforms | |
-| A result file for each run | P10 M1 (`--result=<file>`, CLI.md 2.8) | Approved on 2026-11-29, not implemented yet | M1 | The exit code, and the diagnostic lines of CLI.md 4. The stage of a code 2 is then unknown |
-| The option that makes `$error` fail a run | `--fail-on-error`, off by default (CLI.md 2.2; P10 M1) | Approved on 2026-11-29, not implemented yet | M1 | The plan's own pass rules: a `forbid` pattern for what the testbench prints |
+| A result file for each run | P10 M1 (`--result=<file>`, CLI.md 2.8) | Verified in 0.3.0 at `5e41c1d1` | M1 | The exit code, and the diagnostic lines of CLI.md 4. The stage of a code 2 is then unknown |
+| The option that makes `$error` fail a run | `--fail-on-error`, off by default (CLI.md 2.2; P10 M1) | Verified in 0.3.0 at `5e41c1d1` | M1 | The plan's own pass rules: a `forbid` pattern for what the testbench prints |
 | A compiled model that many runs reuse, `build` and `run <model>` | CLI.md 1; the reference manual lists them as planned, not as present commands | Planned | Shorter regressions; nothing waits for it | Each run starts from the sources. With tier 2, parallel runs share the cache of generated modules safely (CODEGEN_SPEC: a finished module is published atomically), and the adapter starts one run of a build before the others, so that the same module is not compiled N times at once |
 | Functional coverage (covergroups and the cover statements of assertions) in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the sections "The coverage model" and "The JSON format of coverage" exist, their content is not written yet), P5 and P10 M2 | Planned | M3b | Named goals from the log (M3a), which need nothing from kirimasim; and the Verilator adapter |
 | Code coverage of the design (line, branch, expression, toggle, FSM) | In no phase. The README, `docs/spec` and `docs/notes` of kirimasim at `0770ae0` do not plan it; their only mention of line coverage is of kirimasim's own C++ source | Not planned | M3c | Code coverage is measured through the Verilator adapter only. On 2026-11-29 the maintainer chose to propose it in kirimasim; what this tool asks of it is listed below |
@@ -675,3 +684,5 @@ A third pass on the same day brought the plan in line with kirimasim at `4c1f661
 A correction on the same day: the first pass named the licence of kirimasim and lsi-verification-method as the Apache License 2.0, from the first lines of their `LICENSE` files only. It is the Apache License 2.0 with LLVM Exceptions. "Risks and open questions" now says so.
 
 This review specified how coverage goals affect the exit code, when shutdown is complete for a child born in a new session, and where each numbered attempt writes its files. The plan generator now tests the seed bounds and round-trips descriptions through JSON and TOML. Generating both formats from the corpus at `2a9aa2f` gave identical plans with 139 examples and 166 configurations. The run linked in “Acceptance corpus” confirms the CI figures and the trigger.
+
+A later check used kirimasim 0.3.0 at `5e41c1d1`. It confirmed the P10 M1 result file, the effect of `--fail-on-error`, and the exit codes when writing the result fails. A simulation that reports `$error` before a run-time error exits with code 2 and keeps the earlier message in `first_error`. At corpus revision `2a9aa2f`, all 166 generated jobs matched the reference job list for both smoke (seed 17) and nightly (seed 19).
