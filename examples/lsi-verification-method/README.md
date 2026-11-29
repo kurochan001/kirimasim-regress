@@ -8,17 +8,17 @@
 git clone https://github.com/kurochan001/lsi-verification-method ../lsi-verification-method
 git -C ../lsi-verification-method switch --detach 2a9aa2f
 python3 examples/lsi-verification-method/make_plan.py \
-    --lsi ../lsi-verification-method --out lsi-smoke.json
-# 139 examples, 166 tests -> lsi-smoke.json
+    --lsi ../lsi-verification-method --out lsi-smoke.xlsx
+# 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-The plan is written as JSON, the form for plans that tools generate; an `--out` ending in `.toml` writes the same plan as TOML. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes. Before M1e, the generator is to write the same plan as a workbook too, in the generic layout that M1a fixes, so that the acceptance also runs from a workbook.
+An `--out` ending in `.xlsx` writes the plan as an Excel workbook. This needs openpyxl in the Python that runs the script; the project's README shows a virtual environment for it. An `--out` ending in `.json`, the form for plans that tools generate, or in `.toml` writes the same plan as text with the standard library alone. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes. The workbook follows the draft of the generic layout. M1a fixes the layout, and M1e runs the acceptance from the workbook as well.
 
 Script paths in the generated plan are relative to the corpus checkout. When the plan is written outside that checkout as above, the planned M1 run command needs `--root ../lsi-verification-method`.
 
 ## What the plan contains
 
-The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
+The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, stands once in the sheet `defaults`; a field that differs between tests has a column of its own name. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
 
 | Key | What it holds |
 | --- | --- |
@@ -47,6 +47,7 @@ gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<
 ## What was checked (2026-11-29)
 
 - The 166 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 139 examples at lsi-verification-method `2a9aa2f`.
+- The workbook written at `2a9aa2f` reads back, with openpyxl 3.1.5, as the same plan as the JSON: 166 tests in the 167 rows of the sheet `plan`.
 - Two of the tests were run by hand with Icarus Verilog 12.0 on Linux (x86-64), Python 3.13: `local-apb-wait0` and `local-fifo-depth3-width8` both ended with exit code 0 and wrote `junit.xml` with six test cases and no failures. The other 164 were not run here.
 - The unit tests: `python3 -m unittest discover -s tests`.
 

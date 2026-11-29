@@ -1,11 +1,16 @@
-"""Tests of examples/lsi-verification-method/make_plan.py (standard library only).
+"""Tests of examples/lsi-verification-method/make_plan.py.
 
     python3 -m unittest discover -s tests
+
+The tests of the workbook need openpyxl and are skipped without it.
 """
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -19,6 +24,45 @@ spec = importlib.util.spec_from_file_location(
     "make_plan", ROOT / "examples/lsi-verification-method/make_plan.py")
 make_plan = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_plan)
+
+needs_openpyxl = unittest.skipUnless(importlib.util.find_spec("openpyxl"), "openpyxl is not installed")
+
+
+def read_workbook(data):
+    """The plan that a workbook of make_plan.py holds. The reader of M1a replaces this."""
+    import openpyxl
+    book = openpyxl.load_workbook(io.BytesIO(data))
+
+    def table(name):
+        rows = list(book[name].iter_rows(values_only=True))
+        return rows[0], rows[1:]
+
+    about, defaults = dict(table("about")[1]), dict(table("defaults")[1])
+    plan = {"plan": {"name": about["name"], "profile": about["profile"], "seed": about["seed"],
+                     "source": {key: about.get("source." + key) or ""
+                                for key in ("repository", "commit", "registry", "registry_sha256")}},
+            "item": []}
+    head, rows = table("plan")
+    for row in rows:
+        cells = dict(zip(head, row))
+        if cells["ID"] is not None:
+            item = {"id": cells["ID"]}
+            if cells["Title"] is not None:
+                item["title"] = cells["Title"]
+            plan["item"].append(dict(item, test=[]))
+        if cells["Test"] is None:
+            continue
+        test = {"name": cells["Test"], "script": cells["Script"], "args": shlex.split(cells["Args"] or "")}
+        for key in ("out_arg", "timeout_arg", "junit", "pass.exit_codes"):
+            value = cells.get(key) if cells.get(key) is not None else defaults.get(key)
+            if value is None:
+                continue
+            if key == "pass.exit_codes":
+                test["pass"] = {"exit_codes": [int(code) for code in str(value).split(";")]}
+            else:
+                test[key] = value
+        plan["item"][-1]["test"].append(test)
+    return plan
 
 REGISTRY = {
     "schema_version": 1,
@@ -190,6 +234,72 @@ class MakePlanTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 2, result.stderr)
                         self.assertIn("--seed", result.stderr)
                         self.assertFalse(out.exists())
+
+    @needs_openpyxl
+    def test_workbook_holds_the_same_plan(self):
+        varied, _, _ = self.plan()  # timeout_arg differs between the tests: a column of `plan`
+        shared = make_plan.make_plan(dict(REGISTRY, examples=[REGISTRY["examples"][0]]), profile="nightly",
+                                     seed=5, registry_sha256="0" * 64, commit="")
+        emptied = json.loads(json.dumps(varied))
+        emptied["item"][0]["test"] = []
+        for name, plan in (("varied", varied), ("shared", shared), ("emptied", emptied)):
+            with self.subTest(name):
+                self.assertEqual(read_workbook(make_plan.to_xlsx(plan)), plan)
+        sheets = make_plan.workbook_sheets(varied)
+        self.assertEqual(sheets["plan"][0], ["ID", "Title", "Test", "Script", "Args", "timeout_arg"])
+        self.assertEqual(sheets["defaults"][1:], [["out_arg", "--out"], ["junit", "junit.xml"], ["pass.exit_codes", 0]])
+        self.assertEqual(make_plan.workbook_sheets(shared)["plan"][0], ["ID", "Title", "Test", "Script", "Args"])
+        self.assertEqual([row[0] for row in make_plan.workbook_sheets(shared)["plan"][1:]],
+                         ["b-matrix", None, None, None])
+
+    @needs_openpyxl
+    def test_workbook_keeps_text_as_text(self):
+        import openpyxl
+        entry = dict(REGISTRY["examples"][1], summary="=1+1")
+        plan = make_plan.make_plan(dict(REGISTRY, examples=[entry]), profile="smoke", seed=17,
+                                   registry_sha256="0" * 64, commit="abc")
+        title = openpyxl.load_workbook(io.BytesIO(make_plan.to_xlsx(plan)))["plan"]["B2"]
+        self.assertEqual((title.value, title.data_type), ("=1+1", "s"))
+
+    @needs_openpyxl
+    def test_cli_writes_a_workbook_and_keeps_the_output_on_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            registry, out = root / "tools/regressions.json", root / "plan.xlsx"
+            registry.write_text(json.dumps(REGISTRY), encoding="utf-8")
+            command = [sys.executable, make_plan.__file__, "--lsi", root, "--out", out]
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, f"2 examples, 5 tests -> {out}\n")
+            written = out.read_bytes()
+            self.assertEqual(read_workbook(written)["plan"]["seed"], 17)
+            control = dict(REGISTRY["examples"][1], summary="bell\x07")
+            registry.write_text(json.dumps(dict(REGISTRY, examples=[control])), encoding="utf-8")
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("control character", result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertEqual(out.read_bytes(), written)
+
+    def test_workbook_needs_openpyxl(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            (root / "tools/regressions.json").write_text(json.dumps(REGISTRY), encoding="utf-8")
+            out, errors = root / "plan.xlsx", io.StringIO()
+            with patch.dict(sys.modules, {"openpyxl": None}), contextlib.redirect_stderr(errors):
+                with self.assertRaises(SystemExit) as stopped:
+                    make_plan.main(["--lsi", str(root), "--out", str(out)])
+            self.assertEqual(stopped.exception.code, 2)
+            self.assertIn("needs openpyxl", errors.getvalue())
+            self.assertFalse(out.exists())
+
+    def test_cli_rejects_other_suffixes(self):
+        result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", ".", "--out", "plan.csv"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn(".xlsx, .json or .toml", result.stderr)
 
 
 if __name__ == "__main__":

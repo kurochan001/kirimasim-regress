@@ -33,17 +33,19 @@ The figure follows one change through the tool. A person edits the plan and comm
 
 ## Generate an example plan
 
-From the root of this repository, use Git and Python 3.11 or later. The generator uses the Python standard library and runs without a simulator. The following commands create a fresh checkout of the example collection and pin it to the revision used for acceptance.
+From the root of this repository, use Git and Python 3.11 or later. The generator writes the plan as an Excel workbook, which needs openpyxl, and runs without a simulator. The following commands install openpyxl in a virtual environment, create a fresh checkout of the example collection, pin it to the revision used for acceptance and write the workbook.
 
 ```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install openpyxl
 git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
 git -C ../lsi-regress-example switch --detach 2a9aa2f
-python3 examples/lsi-verification-method/make_plan.py \
-    --lsi ../lsi-regress-example --out lsi-smoke.json
+.venv/bin/python examples/lsi-verification-method/make_plan.py \
+    --lsi ../lsi-regress-example --out lsi-smoke.xlsx
 ```
 
 ```text
-139 examples, 166 tests -> lsi-smoke.json
+139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
 The generator reads `tools/regressions.json`, selects simulation examples that use only `iverilog` and `vvp`, and expands each parameter combination into a named test. Three entries from the pinned registry show how 139 examples become 166 tests. [Source registry at 2a9aa2f](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
@@ -54,12 +56,20 @@ The generator reads `tools/regressions.json`, selects simulation examples that u
 | `local-apb` | Wait cycles 0, 1 or 3 | 3, including `local-apb-wait0` |
 | `local-cordic` | One configuration | 1, named `local-cordic` |
 
-Open `lsi-smoke.json` and look for a test name to find its runner script and arguments. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` to write the same plan as TOML. Both forms record the source commit and the registry's SHA-256. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
+Open `lsi-smoke.xlsx` in Excel. The sheet `plan` has one row per test, and a row with an empty ID belongs to the item above it:
 
-The generator's unit tests run from this repository alone.
+| ID | Title | Test | Script | Args |
+| --- | --- | --- | --- | --- |
+| local-apb | | local-apb-wait0 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 0 |
+| | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
+| | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
+
+The sheet `defaults` holds what every test shares, such as `out_arg` and `junit`, and the sheet `about` records the source commit and the registry's SHA-256. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` or `--out lsi-smoke.json` to write the same plan as text; those two need only the Python standard library. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
+
+The generator's unit tests run from this repository alone. With the Python of the virtual environment they include the tests of the workbook, which are skipped without openpyxl.
 
 ```sh
-python3 -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s tests
 ```
 
 ## What a plan looks like
@@ -157,7 +167,7 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | Software | What it is for | From |
 | --- | --- | --- |
 | Python 3.11 or later, Git | The example generator and its unit tests, and later the runner | Now |
-| openpyxl | Reading plans from Excel workbooks, and later writing Excel reports. The runner needs it from the start | M1 |
+| openpyxl | Writing the example workbook today. Later, reading plans from Excel workbooks and writing Excel reports; the runner needs it from the start | Now |
 | Icarus Verilog | The Icarus Verilog adapter and the acceptance corpus | M1 |
 | kirimasim, latest main | The kirimasim adapter, which reads the result file of P10 M1 | M1 |
 | Verilator | The Verilator adapter, which also measures code coverage | M3 |

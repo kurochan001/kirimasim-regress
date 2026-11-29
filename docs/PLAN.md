@@ -59,6 +59,7 @@ The generic layout has a sheet `plan` with one row per test:
 - A cell that holds several values separates them with line breaks or `;`. A `;` inside a pattern is written `\;`: the cell is split only at a `;` that has no backslash before it, and `\;` in a regular expression means `;`.
 - A sheet `builds` has one row per build: Name, Simulator, Files, Top, Options. Runner-script tests (below) use a Script column instead of Build.
 - A sheet `defaults` has one row per default of the plan (Field, Value): the time limit, the pass rules, the first seed and the like. In TOML this is the table `[defaults]`. A default that the plan does not set is the one in the table below; there are no others.
+- A sheet `about` has one row per field of the plan itself (Field, Value): its name and, for a generated plan, where it came from. In TOML this is the table `[plan]`.
 - A CSV plan has one file for each sheet: `plan.csv`, with `builds.csv` and `defaults.csv` beside it when they are needed. The files are read as UTF-8, with or without a byte-order mark, which is what Excel's "CSV UTF-8" writes. Excel's plain "CSV" writes the system's own encoding (Shift_JIS on a Japanese Windows), so a file that is not valid UTF-8 is an error that names the option for another encoding; the tool does not guess.
 - An existing plan in a company's own layout is read through a mapping file that names the sheet, the header row, and which column holds which field, by the header's text, so the plan need not be rearranged. The mapping can also be kept in a sheet of the workbook itself, so that each version of the workbook carries the mapping it was written for. Columns the tool does not know are kept and copied to the report, and the check of the plan names them, so that a misspelt heading is seen.
 
@@ -626,7 +627,7 @@ The examples of [lsi-verification-method](https://github.com/kurochan001/lsi-ver
 
 M1e uses the latest main of kirimasim at the time of acceptance and compares with a run of that workflow at the same kirimasim commit. The workflow uses the latest main once a day and on pushes that change the examples or their runners, and takes a commit when started by hand. On 2026-11-29 it had no run at `5e41c1d1`. Its scheduled run that day used `3a11271` and also passed 165 of the 166 configurations. [Scheduled run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46206460549)
 
-[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) writes a plan of these 166 configurations, one script test each. Their names and arguments are those of that repository's `tools/run_regression.py`, so that results compare job by job; this was checked against `run_regression.py --list` for the same examples (166 of 166 identical). Before M1e it also writes the same plan as a workbook, in the generic layout that M1a fixes.
+[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) writes a plan of these 166 configurations, one script test each. Their names and arguments are those of that repository's `tools/run_regression.py`, so that results compare job by job; this was checked against `run_regression.py --list` for the same examples (166 of 166 identical). It also writes the same plan as a workbook, in the draft of the generic layout, which M1a fixes.
 
 M1 is accepted on this corpus when:
 
@@ -896,3 +897,5 @@ On 2026-11-30 the maintainer chose that a test names its settings files in the p
 On 2026-11-30 the maintainer chose that settings come from three places: the plan for what to verify, a configuration file for how an environment runs it, and arguments for one run. A new section, "Settings of an environment", gives the two levels of the file, the order in which they override, the error on an unknown key, and the record of the settings in effect in `regression.json` and `run --list`.
 
 A figure now shows the three places and what is recorded, "Settings files of a test" shows the column of a workbook, and the README has a section "Where settings come from".
+
+On 2026-11-30 the example generator gained the workbook, as plans are read from Excel from the start. `make_plan.py` writes `.xlsx` with openpyxl 3.1.5 in the draft of the generic layout: the sheets `plan` and `defaults`, and a new sheet `about` for the plan's own fields, which "Excel layout" now names. At corpus revision `2a9aa2f` the workbook reads back as the same plan as the JSON, with all 166 tests. The README's example writes the workbook.

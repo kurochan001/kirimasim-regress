@@ -33,17 +33,19 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## サンプル計画の生成
 
-このリポジトリのルートで、Git と Python 3.11 以降を使います。計画の生成に必要なのは Python の標準ライブラリだけで、シミュレータのインストールは不要です。次のコマンドで検証例を新しいディレクトリに取得し、受入用に選んだ版に固定します。
+このリポジトリのルートで、Git と Python 3.11 以降を使います。生成スクリプトは、計画を Excel のブックとして書きます。これには openpyxl が要りますが、シミュレータのインストールは不要です。次のコマンドで、openpyxl を仮想環境に入れ、検証例を新しいディレクトリに取得して受入用に選んだ版に固定し、ブックを書きます。
 
 ```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install openpyxl
 git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
 git -C ../lsi-regress-example switch --detach 2a9aa2f
-python3 examples/lsi-verification-method/make_plan.py \
-    --lsi ../lsi-regress-example --out lsi-smoke.json
+.venv/bin/python examples/lsi-verification-method/make_plan.py \
+    --lsi ../lsi-regress-example --out lsi-smoke.xlsx
 ```
 
 ```text
-139 examples, 166 tests -> lsi-smoke.json
+139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
 生成スクリプトは `tools/regressions.json` を読み、`iverilog` と `vvp` だけを使うシミュレーション例を選びます。パラメータの組み合わせごとに名前を付けてテストを作るため、139 例から 166 件のテストができます。次の表は固定版に含まれる 3 例です。[固定版 2a9aa2f の登録表](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
@@ -54,12 +56,20 @@ python3 examples/lsi-verification-method/make_plan.py \
 | `local-apb` | 待ちサイクル数 0・1・3 | 3 件。例は `local-apb-wait0` |
 | `local-cordic` | 1 構成 | `local-cordic` の 1 件 |
 
-`lsi-smoke.json` を開いてテスト名を検索すると、起動するスクリプトと引数が分かります。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` を指定すると、同じ計画を TOML で保存できます。どちらの形式にも、元のコミットと登録表の SHA-256 が記録されます。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+`lsi-smoke.xlsx` を Excel で開きます。シート `plan` には、テストごとに 1 行があり、ID が空の行は上の項目に属します。
 
-生成スクリプトの単体テストは、このリポジトリだけで実行できます。
+| ID | Title | Test | Script | Args |
+| --- | --- | --- | --- | --- |
+| local-apb | | local-apb-wait0 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 0 |
+| | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
+| | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
+
+シート `defaults` には、`out_arg` や `junit` のように、すべてのテストで同じものが入ります。シート `about` には、元のコミットと登録表の SHA-256 が記録されます。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` か `--out lsi-smoke.json` を指定すると、同じ計画をテキストで保存できます。この 2 つに必要なのは、Python の標準ライブラリだけです。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+
+生成スクリプトの単体テストは、このリポジトリだけで実行できます。仮想環境の Python で実行すると、ブックのテストも実行されます。openpyxl がないときは、ブックのテストは飛ばされます。
 
 ```sh
-python3 -m unittest discover -s tests
+.venv/bin/python -m unittest discover -s tests
 ```
 
 ## 検証計画の例
@@ -157,7 +167,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | ソフトウェア | 用途 | 使い始める時期 |
 | --- | --- | --- |
 | Python 3.11 以降、Git | サンプル計画の生成スクリプトとその単体テスト。後に回帰ツール本体 | 現在 |
-| openpyxl | Excel のブックからの計画の読み込みと、後の Excel の報告書の書き出し。回帰ツールは最初からこれを必要とする | M1 |
+| openpyxl | 今は、サンプルのブックの書き出し。後に、Excel のブックからの計画の読み込みと、Excel の報告書の書き出し。回帰ツールは最初からこれを必要とする | 現在 |
 | Icarus Verilog | Icarus Verilog のアダプターと受入用の題材 | M1 |
 | kirimasim（最新の main） | kirimasim のアダプター。P10 M1 の結果ファイルを読む | M1 |
 | Verilator | Verilator のアダプター。コードカバレッジもこれで計測する | M3 |

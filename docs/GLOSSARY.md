@@ -10,7 +10,7 @@ The example generator already writes verification plans. The terms for reading a
 
 | Term | Meaning in kirimasim-regress |
 | --- | --- |
-| Verification plan | Describes what to verify, which tests to run and how to judge them. The example generator writes this plan as JSON or TOML. |
+| Verification plan | Describes what to verify, which tests to run and how to judge them. The example generator writes this plan as a workbook, JSON or TOML. |
 | <a id="verification-item"></a>Verification item | A requirement or behavior with its own ID and verdict. For example, `FIFO-001` can group several tests that check FIFO ordering. |
 | Test | A named way to exercise an item. It identifies the build or runner script, its arguments and any seeds. One test can produce several runs. |
 | Build | A named configuration that identifies the simulator, design sources, top and options. Several tests can share it. |

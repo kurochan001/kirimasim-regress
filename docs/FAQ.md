@@ -8,7 +8,7 @@
 
 ### What can I run today?
 
-You can generate a verification plan with Git and Python 3.11 or later. Follow the README example, then open `lsi-smoke.json` and search for `local-fifo-depth3-width8` to see its runner script and arguments. Plan generation uses only the Python standard library. Running the plan is proposed for M1 and writing an Excel report for M2. [Generate an example plan](../README.md#generate-an-example-plan)
+You can generate a verification plan as an Excel workbook with Git, Python 3.11 or later and openpyxl. Follow the README example, then open `lsi-smoke.xlsx` and look for `local-fifo-depth3-width8` in the Test column to see its runner script and arguments. The same plan can be written as JSON or TOML with the Python standard library alone. Running the plan is proposed for M1 and writing an Excel report for M2. [Generate an example plan](../README.md#generate-an-example-plan)
 
 ### Why does the example produce 166 tests from 139 examples?
 
@@ -16,7 +16,7 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 ### Will my team need Excel or openpyxl?
 
-The runner will need openpyxl from M1a, the first part of M1, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan, so a team that does not use Excel can write its plan in TOML alone. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
+The runner will need openpyxl from M1a, the first part of M1, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan, so a team that does not use Excel can write its plan in TOML alone. Today the example generator already writes a workbook with openpyxl, and JSON or TOML with the standard library alone. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
 ### Which kirimasim will the runner need?
 

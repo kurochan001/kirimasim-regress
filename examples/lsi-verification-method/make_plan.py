@@ -10,20 +10,23 @@ configuration matrix, and writes one test per configuration. Test names and
 arguments follow that repository's tools/run_regression.py, so that results can
 be compared job by job.
 
-The plan is written as JSON (the form for plans that tools generate) or as
-TOML, by the suffix of --out. The plan schema is the draft of docs/PLAN.md and
-may change.
+The plan is written as an Excel workbook (which needs openpyxl), as JSON (the
+form for plans that tools generate) or as TOML, by the suffix of --out. The
+workbook follows the generic layout of docs/PLAN.md. The plan schema and the
+layout are drafts and may change.
 
     python3 examples/lsi-verification-method/make_plan.py \
-        --lsi ../lsi-verification-method --out lsi-smoke.json
+        --lsi ../lsi-verification-method --out lsi-smoke.xlsx
 """
 
 import argparse
 import hashlib
+import io
 import itertools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -209,6 +212,78 @@ def to_toml(plan):
     return "\n".join(lines) + "\n"
 
 
+def exit_codes_cell(codes):
+    """One code as a number; several as text separated by `;`, as in a workbook cell."""
+    return codes[0] if len(codes) == 1 else "; ".join(str(c) for c in codes)
+
+
+def workbook_sheets(plan):
+    """The rows of each sheet, in the generic workbook layout (the draft of docs/PLAN.md).
+
+    `plan` has one row per test; a row with an empty ID belongs to the item above.
+    A field that every test gives the same value stands in `defaults`, and a field
+    that differs between tests has a column of its own name. `about` holds the
+    plan's name and where the plan came from.
+    """
+    head, source = plan["plan"], plan["plan"]["source"]
+    tests = [test for item in plan["item"] for test in item["test"]]
+    fields = {"out_arg": [t.get("out_arg") for t in tests],
+              "timeout_arg": [t.get("timeout_arg") for t in tests],
+              "junit": [t.get("junit") for t in tests],
+              "pass.exit_codes": [exit_codes_cell(t["pass"]["exit_codes"]) for t in tests]}
+    shared = {key: values[0] for key, values in fields.items()
+              if values and values[0] is not None and len(set(values)) == 1}
+    columns = [key for key, values in fields.items()
+               if key not in shared and any(v is not None for v in values)]
+    rows = [["ID", "Title", "Test", "Script", "Args"] + columns]
+    position = iter(range(len(tests)))
+    for item in plan["item"]:
+        label = [item["id"], item.get("title")]
+        if not item["test"]:
+            rows.append(label)
+        for test in item["test"]:
+            index = next(position)
+            rows.append(label + [test["name"], test["script"], shlex.join(test["args"])]
+                        + [fields[key][index] for key in columns])
+            label = [None, None]
+    return {
+        "plan": rows,
+        "defaults": [["Field", "Value"]] + [[key, value] for key, value in shared.items()],
+        "about": [["Field", "Value"], ["name", head["name"]], ["profile", head["profile"]],
+                  ["seed", head["seed"]]] + [["source." + key, value] for key, value in source.items()],
+    }
+
+
+def to_xlsx(plan):
+    """The plan as the bytes of a workbook."""
+    try:
+        from openpyxl import Workbook
+        from openpyxl.utils.exceptions import IllegalCharacterError
+    except ImportError:
+        raise ValueError("writing .xlsx needs openpyxl; install it, or write .json or .toml") from None
+    book = Workbook()
+    for number, (title, rows) in enumerate(workbook_sheets(plan).items()):
+        sheet = book.create_sheet() if number else book.active
+        sheet.title = title
+        sheet.freeze_panes = "A2"
+        for r, row in enumerate(rows, 1):
+            for c, value in enumerate(row, 1):
+                if value is None or value == "":
+                    continue
+                cell = sheet.cell(r, c)
+                try:
+                    cell.value = value
+                except IllegalCharacterError:
+                    raise ValueError(f"a workbook cannot hold this control character: {value!r}") from None
+                if isinstance(value, str):
+                    cell.data_type = "s"  # text, also when it starts with "="
+        for letter, width in zip("ABCDE", (30, 34, 44, 44, 64) if title == "plan" else (28, 72)):
+            sheet.column_dimensions[letter].width = width
+    buffer = io.BytesIO()
+    book.save(buffer)
+    return buffer.getvalue()
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--lsi", type=Path, required=True,
@@ -217,11 +292,11 @@ def main(argv=None):
     p.add_argument("--seed", type=int, default=17,
                    help=f"runner seed from 0 to {MAX_SEED} (default: %(default)s)")
     p.add_argument("--out", type=Path, required=True,
-                   help="the plan to write: .json (for generated plans) or .toml")
+                   help="the plan to write: .xlsx (a workbook; needs openpyxl), .json or .toml")
     a = p.parse_args(argv)
     path = a.lsi / "tools/regressions.json"
-    if a.out.suffix not in (".json", ".toml"):
-        p.error("--out must end in .json or .toml")
+    if a.out.suffix not in (".xlsx", ".json", ".toml"):
+        p.error("--out must end in .xlsx, .json or .toml")
     try:
         data = path.read_bytes()
         if a.out.exists() and a.out.samefile(path):
@@ -229,8 +304,11 @@ def main(argv=None):
         plan = make_plan(json.loads(data), profile=a.profile, seed=a.seed,
                          registry_sha256=hashlib.sha256(data).hexdigest(),
                          commit=source_commit(a.lsi))
-        rendered = to_json(plan) if a.out.suffix == ".json" else to_toml(plan)
-        a.out.write_bytes(rendered.encode("utf-8"))
+        if a.out.suffix == ".xlsx":
+            rendered = to_xlsx(plan)
+        else:
+            rendered = (to_json(plan) if a.out.suffix == ".json" else to_toml(plan)).encode("utf-8")
+        a.out.write_bytes(rendered)
     except (OSError, ValueError) as error:
         p.error(str(error))
     examples, tests = counts(plan)

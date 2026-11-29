@@ -8,17 +8,17 @@
 git clone https://github.com/kurochan001/lsi-verification-method ../lsi-verification-method
 git -C ../lsi-verification-method switch --detach 2a9aa2f
 python3 examples/lsi-verification-method/make_plan.py \
-    --lsi ../lsi-verification-method --out lsi-smoke.json
-# 139 examples, 166 tests -> lsi-smoke.json
+    --lsi ../lsi-verification-method --out lsi-smoke.xlsx
+# 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-計画は、ツールが作る計画の形式である JSON で書きます。`--out` を `.toml` で終えると、同じ計画を TOML で書きます。`--profile nightly` と `--seed N` で、登録表でプロファイルに対応すると宣言したランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。Git の管理情報を含まないコピーでは、コミット欄は空になります。登録表が変わったら計画を作り直してください。M1e の前に、この生成スクリプトは、同じ計画を M1a で決める一般的な配置のブックとしても書くようにします。受入をブックの計画からも行うためです。
+`--out` を `.xlsx` で終えると、計画を Excel のブックとして書きます。これには、スクリプトを動かす Python に openpyxl が要ります。プロジェクトの README に、そのための仮想環境の作り方があります。`--out` を、ツールが作る計画の形式である `.json` か、`.toml` で終えると、同じ計画を標準ライブラリだけでテキストとして書きます。`--profile nightly` と `--seed N` で、登録表でプロファイルに対応すると宣言したランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。Git の管理情報を含まないコピーでは、コミット欄は空になります。登録表が変わったら計画を作り直してください。ブックは、一般的な配置の案に従います。配置は M1a で決め、M1e では受入をブックの計画からも行います。
 
 生成した計画のスクリプトパスは、題材のチェックアウトを基準とします。この例のように計画ファイルをチェックアウトの外に書く場合、M1 の実行コマンドには `--root ../lsi-verification-method` を指定します。
 
 ## 計画に書くもの
 
-計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
+計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`）は、シート `defaults` に 1 回だけ書きます。テストによって違うフィールドは、その名前の列になります。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
 
 | キー | 内容 |
 | --- | --- |
@@ -47,6 +47,7 @@ gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<
 ## 確かめたこと（2026-11-29）
 
 - 166 件のテストの名前、スクリプト、引数が、lsi-verification-method `2a9aa2f` で同じ 139 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。
+- `2a9aa2f` から書いたブックは、openpyxl 3.1.5 で読み戻すと、JSON と同じ計画になる。シート `plan` の 167 行に 166 件のテストがある。
 - 2 件のテストを、Linux（x86-64）、Python 3.13、Icarus Verilog 12.0 で手で実行した。`local-apb-wait0` と `local-fifo-depth3-width8` は、どちらも終了コード 0 で終わり、6 つのテストケースを持ち失敗のない `junit.xml` を書いた。残りの 164 件は、ここでは実行していない。
 - 単体テスト：`python3 -m unittest discover -s tests`。
 
