@@ -53,6 +53,14 @@ Read it first. A plan is code: running it runs the commands it names, with your 
 
 In a configuration file, not in the plan and not in long command lines. The plan says what to verify and how to judge it. The configuration file says how this environment runs it: which command a simulator's name means, the backend, the default `-j`, the grace period, and where mappings and templates are. Arguments are for one run: the selection, `-j` and `--out`. A project commits one configuration file, and a person or a machine can override it with one that is not committed. The settings that a run used are written to `regression.json`. [Settings of an environment](PLAN.md#settings-of-an-environment)
 
+### How is a test's settings file different from the configuration file?
+
+A settings file belongs to one test. It is what the testbench reads, such as register settings, and the plan names it. The configuration file belongs to an environment. It says how the tool runs plans there, such as which command a simulator's name means. A settings file changes what a test does; the configuration file only says how and where it runs. [Settings files of a test](PLAN.md#settings-files-of-a-test) · [Settings of an environment](PLAN.md#settings-of-an-environment)
+
+### How do I see which settings a run used?
+
+`run --list` prints the settings in effect and the jobs without running anything, and every regression writes the settings to `regression.json`. Each setting is shown with the place it came from: an argument, the personal configuration file, the project's file or a documented default. [Settings of an environment](PLAN.md#settings-of-an-environment)
+
 ## Plan files and workbooks
 
 ### We do not use Excel. Can we write the plan in TOML only?
@@ -62,6 +70,14 @@ Yes. Write the plan in TOML by hand, in the form of the README example. The TOML
 ### How do we give a test its register settings?
 
 Name the settings file in the plan, in a column of its own for each kind of file, with a path relative to the plan's root. The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The planned tool checks that the file exists before the test starts and records its SHA-256 with each attempt, so that a changed file is not taken for the same test. A few values can go in the test's arguments as plusargs instead. [Settings files of a test](PLAN.md#settings-files-of-a-test)
+
+### Our testbench reads a fixed file name. How does each test get its own file?
+
+Set `input_copy` for that kind of file, for example `input_copy = { REGFILE = "setting.hex" }`. Before each run, the planned tool places a copy of the test's own file in the run's directory under that name, where the testbench looks for it. The file that the plan names is not changed. Each run has a directory of its own, so tests that run at the same time do not take each other's file. [Settings files of a test](PLAN.md#settings-files-of-a-test)
+
+### What if a settings file changes between two regressions?
+
+Each attempt records the SHA-256 of the settings files it used. Two runs of one test and seed are the same experiment only when the plan, the design fingerprint, the simulator version and the content of these files are all the same. So a different result after a file changed is a new experiment, and is not reported as one seed giving two results. [Judging](PLAN.md#judging)
 
 ### Why is our CSV plan rejected with an encoding error?
 

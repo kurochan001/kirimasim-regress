@@ -52,6 +52,7 @@ The example generator already writes verification plans. The terms for reading a
 | Result file (`kirimasim.result/1`) | The JSON file that kirimasim writes for a run given `--result=<file>` (P10 M1). The adapter reads from it the stage where the run ended, the reason and the first error. Readers ignore fields they do not know. |
 | Fixed seeds / exploring seeds | Fixed seeds are a list: those of the short regression and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`) and are derived from the master seed. The plan and the report keep the two apart. |
 | Round / budget | From M4, exploring seeds run in rounds. The seeds of a round are fixed before it starts. Another round starts only while goals are open and the plan's budget of rounds, seeds or time remains. |
+| Settings in effect | The settings that a run used, after arguments, the personal configuration file and the project's file were applied in that order of precedence. `run --list` prints them and `regression.json` records them, each with the place it came from. |
 
 ## Coverage
 

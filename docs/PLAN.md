@@ -165,6 +165,15 @@ Many tests read a file of their own, most often a register settings file. The pl
 - The tool never changes a settings file. Each run works in its own directory.
 - Making settings files from sheets of the workbook is not part of this plan. A runner script, or a step before the regression, can make them.
 
+In a workbook, each kind of file is a column:
+
+| ID | Test | Build | REGFILE |
+| --- | --- | --- | --- |
+| UART-003 | uart_loopback_mode3 | uart_tb | regs/uart_mode3.hex |
+| | uart_loopback_mode5 | uart_tb | regs/uart_mode5.hex |
+
+In TOML:
+
 ```toml
 [defaults]
 input_arg = "+{name}={path}"       # pass each file in an argument: +REGFILE=<path>
@@ -287,6 +296,8 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 ### Settings of an environment
 
 Settings come from three places, by what they are.
+
+![The plan, a configuration file and arguments feed the run. Arguments override the personal configuration file, which overrides the project's. Each test gets its arguments, its seed and its settings file, in an argument or as a copy. regression.json records the settings in effect, and results.jsonl the SHA-256 of each settings file.](images/settings-places.svg)
 
 | Kind of setting | Examples | Where it is given |
 | --- | --- | --- |
@@ -883,3 +894,5 @@ Five figures were added on 2026-11-30: the loop in which a team uses the tool, t
 On 2026-11-30 the maintainer chose that a test names its settings files in the plan, most often a register settings file. A new section, "Settings files of a test", says how the files are written by kind, how one reaches the test (in an argument, or as a copy under a fixed name), that a missing file is an error before the test starts, and that each attempt records the file's SHA-256. M1a reads them and M1b gives them to the tests.
 
 On 2026-11-30 the maintainer chose that settings come from three places: the plan for what to verify, a configuration file for how an environment runs it, and arguments for one run. A new section, "Settings of an environment", gives the two levels of the file, the order in which they override, the error on an unknown key, and the record of the settings in effect in `regression.json` and `run --list`.
+
+A figure now shows the three places and what is recorded, "Settings files of a test" shows the column of a workbook, and the README has a section "Where settings come from".

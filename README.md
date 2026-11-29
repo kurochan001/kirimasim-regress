@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -112,6 +112,29 @@ An item is one thing to verify, with an ID and a priority. Each of its tests nam
 A team that does not use Excel can write this TOML alone, by hand. The TOML file is then the plan itself: it is reviewed in git like code, and there is no workbook to keep in step with it. [Excel and TOML compared](docs/PLAN.md#a-plan-without-excel)
 
 ![With Excel, people edit plan.xlsx, plan export generates the TOML copy whose diff git shows, and plan check in CI keeps the two in step. plan export --xlsx writes a workbook back from the TOML when git cannot restore one. Without Excel, people edit plan.toml by hand. Either way, run reads one plan.](docs/images/excel-toml.svg)
+
+## Where settings come from
+
+![The plan, a configuration file and arguments feed the run. Arguments override the personal configuration file, which overrides the project's. Each test gets its arguments, its seed and its settings file, in an argument or as a copy. regression.json records the settings in effect, and results.jsonl the SHA-256 of each settings file.](docs/images/settings-places.svg)
+
+Settings come from three places, by what they are. The plan says what to verify. A configuration file says how one environment runs it, and arguments say what this run does. The tool records the settings that a run used, each with the place it came from.
+
+| Kind of setting | Examples | Where it is given |
+| --- | --- | --- |
+| What to verify and how to judge it | Tests, arguments, seeds, time limits, pass rules, settings files | The plan |
+| How this environment runs it | Where a simulator is, the backend, the default `-j`, the grace period | A configuration file |
+| This run only | The selection of tests, `-j`, `--out` | Arguments |
+
+A project commits one configuration file, and a person or a machine can override it with one that is not committed. So a plan holds no path of one machine, and the same plan runs in another environment.
+
+A test often reads a settings file of its own, such as a register settings file. The plan names it, in a column for that kind of file:
+
+| ID | Test | Build | REGFILE |
+| --- | --- | --- | --- |
+| UART-003 | uart_loopback_mode3 | uart_tb | regs/uart_mode3.hex |
+| | uart_loopback_mode5 | uart_tb | regs/uart_mode5.hex |
+
+The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. A test whose file is missing is not started, and each attempt records the SHA-256 of the file it used, so that a changed file is not taken for the same test. [Settings files of a test](docs/PLAN.md#settings-files-of-a-test) · [Settings of an environment](docs/PLAN.md#settings-of-an-environment)
 
 ## How a regression will work
 

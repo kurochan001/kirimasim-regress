@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="344" viewBox="0 0 800 344">
+  <title id="title">設定の出どころと、記録される場所</title>
+  <desc id="desc">3 つの出どころが実行に入る。計画は、何を検証し、どう判定するかを書く。テスト、合格の規則、テストの設定ファイルである。環境設定ファイルは、その環境でどう動かすかを書き、個人用のファイルがプロジェクト用を上書きする。引数は、選択、-j、--out のように今回の実行だけのことを与え、2 つのファイルを上書きする。各テストは、引数、種、設定ファイルを受け取る。設定ファイルは、引数で渡すか、コピーを置く。regression.json は使われた設定とその出どころを、results.jsonl は設定ファイルの SHA-256 を記録する。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .label { font-size: 15px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="343" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">設定の出どころと、記録される場所</text>
+  <rect x="20" y="52" width="250" height="84" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="80" class="step">計画</text>
+  <text x="36" y="102" class="small">何を検証し、どう判定するか</text>
+  <text x="36" y="122" class="tiny">テスト、合格の規則、設定ファイル</text>
+  <path d="M270 94h43" class="arrow"/>
+  <rect x="20" y="146" width="250" height="84" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="174" class="step">環境設定ファイル</text>
+  <text x="36" y="196" class="small">その環境でどう動かすか</text>
+  <text x="36" y="216" class="tiny">プロジェクト用を個人用が上書き</text>
+  <path d="M270 188h43" class="arrow"/>
+  <rect x="20" y="240" width="250" height="84" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="268" class="step">引数</text>
+  <text x="36" y="290" class="small">今回の実行だけのこと</text>
+  <text x="36" y="310" class="tiny">選択、-j、--out</text>
+  <path d="M270 282h43" class="arrow"/>
+  <rect x="320" y="52" width="150" height="272" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="336" y="82" class="heading">run</text>
+  <text x="336" y="112" class="tiny">引数は個人用を、</text>
+  <text x="336" y="132" class="tiny">個人用は</text>
+  <text x="336" y="152" class="tiny">プロジェクト用を</text>
+  <text x="336" y="172" class="tiny">上書きする</text>
+  <path d="M470 112h43" class="arrow"/>
+  <path d="M470 264h43" class="arrow"/>
+  <rect x="520" y="52" width="260" height="120" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="536" y="80" class="step">各テスト</text>
+  <text x="536" y="104" class="small">引数と種を受け取る</text>
+  <text x="536" y="126" class="small">テストの設定ファイルは、</text>
+  <text x="536" y="148" class="small">引数で渡すか、コピーを置く</text>
+  <rect x="520" y="190" width="260" height="134" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="536" y="216" class="step">記録</text>
+  <text x="536" y="238" class="code">regression.json</text>
+  <text x="536" y="258" class="tiny">使われた設定と、</text>
+  <text x="536" y="276" class="tiny">その出どころ</text>
+  <text x="536" y="298" class="code">results.jsonl</text>
+  <text x="536" y="316" class="tiny">設定ファイルの SHA-256</text>
+</svg>
