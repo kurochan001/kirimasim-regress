@@ -10,7 +10,7 @@ The plan is proposed and awaits approval. The example plan generator and its tes
 
 The proposed runner reads a verification plan, runs its tests in parallel and maps each result back to a plan item. Reviewers can trace an item in the Markdown summary or the team's Excel report to the individual runs that determined its verdict.
 
-![Proposed workflow. The runner reads a plan, passes commands and test arguments to external programs, and uses their output to write results.jsonl, Markdown and JUnit. Excel reports follow in M2.](images/regression-flow.svg)
+![Proposed workflow. The runner reads a plan, passes commands and test arguments to external programs, and uses their output to judge each run and write results.jsonl, Markdown and JUnit. Excel reports follow in M2.](images/regression-flow.svg)
 
 It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/kirimasim). kirimasim's own P10 only makes its outputs stable for tools like this one ([P10 plan in kirimasim](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p10-regression-outputs-plan.md)); everything about plans, scheduling and reports lives here.
 
@@ -64,7 +64,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 | --- | --- | --- | --- | --- |
 | ID | `id` | Item | The item's name, unique in the plan | The row belongs to the item above |
 | Title | `title` | Item | What is verified | Empty |
-| Priority | `priority` | Item | A whole number. 1 is the highest and runs first | Runs after every item that has a priority |
+| Priority | `priority` | Item | A whole number. 1 is the highest and runs first | Starts after every item that has a priority |
 | Refs | `refs` | Item | The requirements, or the places in the specification, that the item verifies | None |
 | Coverage goals | `coverage.goals` | Item | The goals of functional coverage of the item, from M3 (see "Coverage and random verification"). The goals of code coverage are not written per item but per scope of the design, in the sheet `coverage` | None |
 | Owner, Notes | `owner`, `notes` | Item | Copied to the report | Empty |
@@ -84,7 +84,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 
 The headings of the generic layout are the column names of this table. The Japanese headings in the table of the Japanese version of this plan (ID, 項目, 優先度 and so on) name the same columns, so a plan can be written with either.
 
-The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `seed_arg`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
+The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `junit_skipped`, `seed_arg`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
 
 How the cells of a workbook are read:
 
@@ -235,11 +235,11 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - Every run goes in its own directory with its log and result files; one results file (JSON Lines) per regression holds all of them. Later milestones read earlier regressions from these files. A build test runs in its own directory, with the paths of the plan resolved against the plan's root.
 - Logs are kept for every run. The waveforms and other large files of passing runs are removed, or never written, by the plan's rule; those of failing runs are kept.
 - Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
-- The local pool and the planned Linux Slurm backend share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
+- The local pool and the Linux Slurm backend planned for M5 share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
 
 ## Judging
 
-- Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run. Each result also carries a reason: for fail, whether the build, the run or a pass rule failed; for not run, whether the test was not selected, was skipped, was blocked by a failed build, or was cut off by an interrupt.
+- Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run. Each result also carries a reason: for fail, whether the build, the run or a pass rule failed, or the run met an unsupported construct or a resource limit; for not run, whether the test was not selected, was skipped, was blocked by a failed build, or was cut off by an interrupt.
 - A run passes when its exit code is one of the plan's, every `require` pattern is found, no `forbid` pattern is found and, for a runner script, its JUnit file passes. Patterns are regular expressions of Python's `re`, searched in each line of the run's log, so `^` is the start of a line. The log is standard output and standard error together, unless the rule names one of them.
 - A note on UVM. The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, so a pattern of only `UVM_FATAL` fails every UVM test. The patterns of the example, `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, find the messages and leave the summary out. This was checked in the source of the UVM library (`uvm_report_server.svh` writes the counts as `%s :%5d`, and a message as the severity, a space, and the file or `@`).
 - With a P10 M1 build of kirimasim, the adapter requests `--result=<file>` and uses the `kirimasim.result/1` record and the process outcome to apply the table below. The result file and `--fail-on-error` were verified with kirimasim 0.3.0 at `5e41c1d1`. [kirimasim CLI specification](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/docs/spec/CLI.md)
@@ -279,7 +279,7 @@ The tool measures no coverage and makes no stimulus: the simulator and the testb
 
 ### Three kinds of coverage
 
-Each verification item focuses on functional coverage. It tracks which conditions in the specification the passing tests reached. For a FIFO, the goals might be to reach empty, reach full and wrap a pointer. Function coverage records which functions were called. [FIFO hit counts](#how-coverage-is-counted)
+Each verification item focuses on functional coverage. It tracks which conditions in the specification the passing tests reached. For a FIFO, the goals might be to reach empty, reach full and wrap a pointer ([FIFO hit counts](#how-coverage-is-counted)). Functional coverage is not function coverage, which records which functions were called.
 
 M3a counts named goals from testbench logs. M3b reads functional coverage from the simulator, including covergroups and assertion cover statements. M3c reports RTL code coverage by design scope, such as which lines and branches ran. [Milestones](#milestones)
 
@@ -351,7 +351,7 @@ Two of the three goals are met. The log for seed 13 shows where `wrap` occurred.
 3. A failed seed stays failed. A pass with another seed, or a later pass of the same seed, never replaces it (principle 6). The tool writes the failed seeds of a regression as a list that can be put into the plan, each with the command that runs it again. Adding them to the plan is a person's decision.
 4. A randomization that fails must fail the run. kirimasim gets `--randomize-fail=warn|error` in P5 (kirimasim's CLI.md), and the adapter then passes `error`. Until then, and with other simulators, the testbench checks the result of `randomize()` itself, and the plan's pass rules see its message.
 5. A random test that checked nothing must not pass. The tool cannot see this by itself: the plan's `require` patterns say what a run must report, for example the number of transactions it compared.
-6. Running until the goals are reached (M4). Seeds are run in rounds. The seeds of a round are fixed before the round starts. When all its runs have ended, the tool merges the coverage of the passing ones, and starts another round only when goals are still open and the budget of the plan (rounds, seeds, time) is not used up. Completion order within a round does not change its seeds. Check the wall-clock budget before starting another round. With this limit, a faster run may start more rounds. If the budget runs out with goals still open, the item does not pass.
+6. Running until the goals are reached (M4). Seeds are run in rounds. The seeds of a round are fixed before the round starts. When all its runs have ended, the tool merges the coverage of the passing ones, and starts another round only when goals are still open and the budget of the plan (rounds, seeds, time) is not used up. Completion order within a round does not change its seeds. Check the wall-clock budget before starting another round. With this limit, a faster regression may start more rounds. If the budget runs out with goals still open, the item does not pass.
 7. What each run adds (M4). The tool ranks the passing runs by the goals and points that only they reach, and gives the smallest set of runs it finds that keeps the merged coverage. This is advice for choosing a short regression. The tool takes no test and no seed out of a plan: a run that adds no coverage can still be the one that finds a fault, and a pass in the past is not a reason to stop running a test.
 8. The numbers of seeds and runs, the hours, and the growth of coverage are given as measures of how much was explored. They are not criteria of completion; the plan's goals are.
 9. Stimulus that is chosen from the coverage reached so far, and the shrinking of a failing random sequence, belong to the testbench or the runner (the corpus's `local-coverage-feedback` and `local-failure-reduction`). The tool runs such a runner like any other.
@@ -449,7 +449,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Keep each failed seed in the original regression, including when a diagnostic rerun passes. If the same test and seed fail in a later regression, report the failure separately from the earlier pass. |
 | M4 · Exploring seeds | Run seeds in rounds until goals are met or the budget is spent. List failed seeds and rank runs by the coverage they add. | With the same master seed, fixed round or seed budget and repeatable outcomes, compare `-j 1` and `-j N` without a binding time limit. The full seed lists and stopping round agree. With a binding wall-clock budget, compare seeds for the rounds both completed. For the fixed-budget example, check the stopping round, ranking and smallest set against a hand calculation. |
 | M5 | Slurm for cluster regressions on Linux. [Selection and proposed tests](notes/m5-workload-manager-proposal.md) | Define the backend and its acceptance criteria after M4. |
-| M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
+| M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P9 or P11 wait for them, the others can come after M4 |
 
 ## Triage
 
@@ -688,3 +688,5 @@ A correction on the same day: the first pass named the licence of kirimasim and 
 This review specified how coverage goals affect the exit code, when shutdown is complete for a child born in a new session, and where each numbered attempt writes its files. The plan generator now tests the seed bounds and round-trips descriptions through JSON and TOML. Generating both formats from the corpus at `2a9aa2f` gave identical plans with 139 examples and 166 configurations. The run linked in “Acceptance corpus” confirms the CI figures and the trigger.
 
 A later check used kirimasim 0.3.0 at `5e41c1d1`. It confirmed the P10 M1 result file, the effect of `--fail-on-error`, and the exit codes when writing the result fails. A simulation that reports `$error` before a run-time error exits with code 2 and keeps the earlier message in `first_error`. At corpus revision `2a9aa2f`, all 166 generated jobs matched the reference job list for both smoke (seed 17) and nightly (seed 19).
+
+A reading of the plan against its Japanese version and the other documents corrected the following. The reasons for fail now include the "unsupported" and "resource limit" reasons of the kirimasim table. M6 features that use P9 wait for it, as those that use P11 do. The field list of runner scripts includes `junit_skipped`. A sentence on function coverage stood between the FIFO example and its link; it now says how function coverage differs. The Japanese text of the priority column, the same-seed comparison, the TOML comments and the corpus revision now says what the English says.

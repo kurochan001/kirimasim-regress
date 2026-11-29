@@ -9,7 +9,7 @@ git clone https://github.com/kurochan001/lsi-verification-method ../lsi-verifica
 git -C ../lsi-verification-method switch --detach 2a9aa2f
 python3 examples/lsi-verification-method/make_plan.py \
     --lsi ../lsi-verification-method --out lsi-smoke.json
-# 139 examples, 166 tests -> lsi-smoke.json   (lsi-verification-method 2a9aa2f)
+# 139 examples, 166 tests -> lsi-smoke.json
 ```
 
 The plan is written as JSON, the form for plans that tools generate; an `--out` ending in `.toml` writes the same plan as TOML. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes.

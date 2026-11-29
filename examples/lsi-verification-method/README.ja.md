@@ -9,7 +9,7 @@ git clone https://github.com/kurochan001/lsi-verification-method ../lsi-verifica
 git -C ../lsi-verification-method switch --detach 2a9aa2f
 python3 examples/lsi-verification-method/make_plan.py \
     --lsi ../lsi-verification-method --out lsi-smoke.json
-# 139 examples, 166 tests -> lsi-smoke.json   (lsi-verification-method 2a9aa2f)
+# 139 examples, 166 tests -> lsi-smoke.json
 ```
 
 計画は、ツールが作る計画の形式である JSON で書きます。`--out` を `.toml` で終えると、同じ計画を TOML で書きます。`--profile nightly` と `--seed N` で、登録表でプロファイルに対応すると宣言したランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。Git の管理情報を含まないコピーでは、コミット欄は空になります。登録表が変わったら計画を作り直してください。

@@ -99,4 +99,4 @@ It gives the planned local pool four CPU slots. With `cpus = 2` per test, at mos
 
 ### Where will CI run the regression, and how will I find an earlier result?
 
-The approved plan keeps GitHub as the source of record. L1 will run unit tests and lint on Linux and macOS. L2 will run the acceptance regression on the Linux GitLab Runner. To find an earlier result, use the commit SHA and GitLab pipeline ID, then open the JUnit report or download the job artifacts for `results.jsonl` and logs. Runs needed for M4 history must be archived before artifacts expire. [Local CI milestones](PLAN.md#milestones) · [Retention policy](PLAN.md#local-gitlab-ci)
+The approved local CI proposal keeps GitHub as the source of record. L1 will run unit tests and lint on Linux and macOS. L2 will run the acceptance regression on the Linux GitLab Runner. To find an earlier result, use the commit SHA and GitLab pipeline ID, then open the JUnit report or download the job artifacts for `results.jsonl` and logs. Runs needed for M4 history must be archived before artifacts expire. [Local CI milestones](PLAN.md#milestones) · [Retention policy](PLAN.md#local-gitlab-ci)

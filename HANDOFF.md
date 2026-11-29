@@ -24,7 +24,7 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 ## 2. State on 2026-11-29
 
 - The regression tool is still at the proposal stage. The example plan generator and its unit tests are implemented.
-- The plan is proposed, not approved. It was reviewed on 2026-11-29 in three passes and two corrections (commits `22c78d9`, `17799cd`, `a15a08d`, `ccc6fb7` and `7ddff36`). Its last section, "Review record", lists what changed, what was checked against which commits, and what is not confirmed.
+- The plan is proposed, not approved. It was reviewed on 2026-11-29 in three passes and two corrections (commits `22c78d9`, `17799cd`, `a15a08d`, `ccc6fb7` and `7ddff36`), then in a further review (`722d52a`) and a check against kirimasim (`c402e1a`). Its last section, "Review record", lists what changed, what was checked against which commits, and what is not confirmed.
 - The maintainer adopted the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) on 2026-11-29. The contributor rules, CI and Python package are still pending. [Licence text](LICENSE)
 - The maintainer approved openpyxl on 2026-11-29 for reading Excel plans in M1d and writing Excel reports in M2. Its required dependency is et_xmlfile.
 - On 2026-11-29 the maintainer approved local GitLab CI (L1 and L2) between M1e and M2. Setup follows M1e acceptance. [Approved proposal](docs/notes/local-gitlab-ci-proposal.md)
@@ -112,10 +112,10 @@ Each part has its own proposal (`docs/notes/m1a-proposal.md` and so on), then th
 
 | Part | Content | Sections of the plan | Done when |
 | --- | --- | --- | --- |
-| M1a | The plan in memory, read from TOML, JSON and CSV with the standard library; `plan validate`; `plan export --json`; seeds | "Verification plan", "Seeds", "Checking a plan" | Every error and warning of "Checking a plan" has a test; the plan that `make_plan.py` writes is valid |
+| M1a | The plan in memory, read from TOML, JSON and CSV with the standard library; `plan validate`; `plan export --json`; seeds | "Verification plan", "Seeds", "Checking a plan" | Every error and warning of "Checking a plan" that applies to TOML, JSON or CSV has a test; the plan that `make_plan.py` writes is valid |
 | M1b | Running: the job pool with `cpus`, the order, selection, `run --list`, ending a job with every process it started, time limits, interrupts; the files of "Outputs of a regression"; the tool's exit codes | "Running", "Outputs of a regression" | `-j 1` and `-j N` give the same classes. On Linux and macOS, use small scripts to test both timeout and interrupt. The stop handler starts a child in a new session and exits immediately. The child records its PID and ignores SIGINT. Check that the child is gone before reusing the slot or returning from the interrupt. During a single job’s timeout, verify that a parallel job continues. A same-seed rerun keeps both attempts' logs and result rows and receives a fresh output directory |
 | M1c | Pass rules and adapters for runner scripts with JUnit, Icarus Verilog and kirimasim | "Tests that are runner scripts", "Judging" | Test each row of the verdict table. Check actual result files against exit codes on a P10 M1 build. Exercise the exit-code and diagnostic fallback on the older acceptance baseline. |
-| M1d | Read a workbook with openpyxl and apply its mapping. Implement `plan export` to TOML, `plan check`, `plan dump` | "Excel layout", "Keeping an Excel plan under version control" | The TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the same plan gives the same bytes twice |
+| M1d | Read a workbook with openpyxl and apply its mapping. Implement `plan export` to TOML, `plan check`, `plan dump` | "Excel layout", "Keeping an Excel plan under version control" | The workbook errors of "Checking a plan" have tests; the TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the same plan gives the same bytes twice |
 | M1e | Acceptance on the corpus, with Icarus Verilog and with kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. Compare each job with the reference runner at matching revisions and limits |
 
 ### L. Local GitLab CI
