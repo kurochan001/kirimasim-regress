@@ -284,10 +284,40 @@ In this example, second 60 is when shutdown starts. The scheduler can reuse the 
 
 A report is the user's own `.xlsx` template plus a mapping file that says where each result goes: a sheet and starting cell for each table (items, tests, failures, coverage), the column of each field, and single cells for summary values. The tool fills a copy of the template and never changes the template itself.
 
+### Settings of an environment
+
+Settings come from three places, by what they are.
+
+| Kind of setting | Examples | Where it is given |
+| --- | --- | --- |
+| What to verify and how to judge it | Tests, arguments, seeds, time limits, pass rules, settings files, the variables a test needs | The plan |
+| How this environment runs it | Which command a simulator's name means, local adapters, the backend (the local pool or Slurm) and its options, the default `-j`, the grace period, where mappings and report templates are | A configuration file |
+| This run only | The selection of tests, `-j`, `--out`, how seeds are chosen | Arguments |
+
+- The configuration file is TOML. A project keeps one under version control, and a person or a machine can have one more that is not committed. An argument overrides the personal file, which overrides the project's file.
+- A plan names a simulator, as in `simulator = "kirimasim"`, and the configuration says which command that name means on this machine. So a plan holds no path of one machine and can be used in another environment.
+- A key that the tool does not know is an error, so that a misspelt key is not ignored in silence.
+- The settings that a run used, each with the place it came from, are written to `regression.json`, and `run --list` prints them. Nothing is a hidden default (principle 5), and a run can be repeated (principle 4).
+- What a machine needs before a simulator runs, such as `module load` or a licence variable, is prepared in the shell that starts the tool, and the jobs inherit it. The tool starts no shell. Of its own, the tool reads at most one environment variable, which names the configuration file for CI. Secrets do not go in a committed file.
+- The names of the file and of its keys are drafts, fixed in the proposals of M1a and M1b. The keys of a backend come with M5.
+
+```toml
+# kirimasim-regress.toml, committed with the project
+[simulator.kirimasim]
+command = "kirimasim"        # found in PATH; a path of one machine goes in the personal file
+
+[run]
+jobs = 8
+grace = "10s"
+
+[plan]
+mapping = "plans/mapping.toml"
+```
+
 ## Running
 
 - A local job pool runs up to `-j N` jobs at once; the default is the number of CPUs that the process may use. A test that uses several CPUs itself (a runner that builds in parallel, a simulator with threads) says so with `cpus` and takes that many of the N places. Each unique build runs once and is reused by its tests; a build is a job like any other. An adapter for a simulator that has no separate build step, as kirimasim's command line has none today (kirimasim's CLI.md, section 1), has an empty build, and each run starts from the sources.
-- Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command or settings file is missing is recorded as error without being started; the other tests still run. `run --list` prints the jobs with their commands and runs nothing.
+- Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command or settings file is missing is recorded as error without being started; the other tests still run. `run --list` prints the settings in effect and the jobs with their commands, and runs nothing.
 - Selecting. `--item`, `--test`, `--tag` and `--priority` choose a part of the plan. The tests that are not selected stay in the results as not run, with the reason "not selected", and the report says at its top that the run was partial (principle 6).
 - Order: higher-priority items first (1 is the highest); within a priority, longer tests first when earlier runs give their times.
 - Each job starts in its own session. The tool tracks its descendants from launch through shutdown, including children that start a new session during the grace period and outlive their parent. On a timeout, Ctrl-C or SIGTERM, send the simulator its graceful stop signal once (SIGINT for kirimasim, which can then write its result and exit with code 130). After the configured grace period, kill the remaining processes of that job. Release its slots only after verifying that no member can still run or create a child. Record a timeout at the time limit. On an interrupt, stop launching jobs, write the results so far and mark the regression incomplete.
@@ -434,7 +464,7 @@ One regression writes one directory, named by `--out`. The directory must not ex
 
 | File | Content |
 | --- | --- |
-| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
+| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the settings in effect with the place each came from, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
 | `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files, design fingerprint, and settings files with their SHA-256 |
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
@@ -520,7 +550,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `plan check <workbook> <toml>` | Fails when the TOML is not what the workbook gives now | M1 |
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
 | `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed` | M1 |
-| `run --list` | Prints the jobs with their commands and runs nothing | M1 |
+| `run --list` | Prints the settings in effect and the jobs with their commands, and runs nothing | M1 |
 | An option of `run`, named in the M1b proposal | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory>` | Writes the reports again from the results | M2 |
 | `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
@@ -540,8 +570,8 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
-| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. |
-| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its settings files. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, and each attempt records the file's SHA-256. |
+| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. Read the configuration file of the project and the personal one. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. A personal configuration file overrides the project's, an argument overrides both, and an unknown key is an error. |
+| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its settings files. Record the settings in effect. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, and each attempt records the file's SHA-256. `regression.json` and `run --list` give the settings in effect with the place each came from. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
 | M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control, and `plan export --xlsx`, which writes a workbook in the generic layout from a TOML, JSON or CSV plan. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. A workbook written from a TOML copy reads back as the same plan, with the same digest, and `plan export` of it gives the copy again byte for byte. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
@@ -766,6 +796,12 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 - Its content is recorded by its SHA-256, because a file that changed under the same name would otherwise look like the same test.
 - The plan says how a file reaches the test, because testbenches differ: some take a path in an argument, and others read a fixed file name.
 
+### Three places for settings
+
+- Arguments alone would make a long command line for each environment, kept in CI settings and shell scripts where it is neither reviewed nor easy to repeat.
+- Environment variables alone would hide what is in effect, and the tool does not record the whole environment, which can hold secrets.
+- A path of one machine in a plan would tie the plan to that machine. So the plan names a simulator and the configuration file says where it is.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -777,7 +813,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
-5. The plan file and the report mapping formats, as each milestone fixes them.
+5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1). On 2026-11-29, the maintainer chose that the tool uses the latest main of kirimasim.
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
 8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery. On 2026-11-30 the maintainer also approved the division of work between GitLab and the cluster scheduler: one CI job starts one regression, and the tool's local pool or its M5 backend places the tests.
@@ -845,3 +881,5 @@ On 2026-11-30 the maintainer approved the division of work between GitLab and th
 Five figures were added on 2026-11-30: the loop in which a team uses the tool, the milestones with what each waits for, how a run and an item get their verdicts, how a job is ended, and the counting of coverage in the FIFO example. "Outputs of a regression" gained the directory as a tree, and "Report" an example of the report's rows.
 
 On 2026-11-30 the maintainer chose that a test names its settings files in the plan, most often a register settings file. A new section, "Settings files of a test", says how the files are written by kind, how one reaches the test (in an argument, or as a copy under a fixed name), that a missing file is an error before the test starts, and that each attempt records the file's SHA-256. M1a reads them and M1b gives them to the tests.
+
+On 2026-11-30 the maintainer chose that settings come from three places: the plan for what to verify, a configuration file for how an environment runs it, and arguments for one run. A new section, "Settings of an environment", gives the two levels of the file, the order in which they override, the error on an unknown key, and the record of the settings in effect in `regression.json` and `run --list`.

@@ -19,6 +19,7 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 - Check the plan before anything runs, and report every error with its sheet and cell, or its line (M1).
 - Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, end each job with every process it started, and show the progress in the terminal (M1).
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
+- Take what differs between machines, such as where a simulator is, from a configuration file, so that a plan holds no path of one machine (M1).
 - Record what it takes to reproduce each run: the command line, the seed, the simulator and tool versions, the times and a fingerprint of the design (M1).
 - Write the results into a copy of the plan's workbook or a team's report template, which CI places in a shared folder (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
 

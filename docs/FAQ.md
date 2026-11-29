@@ -49,6 +49,10 @@ Not through this repository. It keeps no adapter for a commercial simulator, and
 
 Read it first. A plan is code: running it runs the commands it names, with your rights. The tool starts every command as a list of arguments without a shell, so the text of a cell is never interpreted by a shell, but the command itself can still do anything you can. [Principles](PLAN.md#principles)
 
+### Where do we set what differs between machines?
+
+In a configuration file, not in the plan and not in long command lines. The plan says what to verify and how to judge it. The configuration file says how this environment runs it: which command a simulator's name means, the backend, the default `-j`, the grace period, and where mappings and templates are. Arguments are for one run: the selection, `-j` and `--out`. A project commits one configuration file, and a person or a machine can override it with one that is not committed. The settings that a run used are written to `regression.json`. [Settings of an environment](PLAN.md#settings-of-an-environment)
+
 ## Plan files and workbooks
 
 ### We do not use Excel. Can we write the plan in TOML only?
