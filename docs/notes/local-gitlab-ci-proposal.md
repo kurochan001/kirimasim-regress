@@ -2,13 +2,21 @@
 
 [日本語](local-gitlab-ci-proposal.ja.md) · [Design plan](../PLAN.md)
 
-The English text is the original. On 2026-11-29 the maintainer approved option A (L1 and L2 after M1e and before M2) and two developer remotes with GitHub as the source of record. The text below preserves the proposal as approved. [Adopted exit criteria](../PLAN.md#milestones)
+The English text is the original. On 2026-11-29 the maintainer approved option A (L1 and L2 after M1e and before M2) and two developer remotes with GitHub as the source of record. The new division of scheduler responsibilities below awaits approval. [Adopted exit criteria](../PLAN.md#milestones)
 
 ## Purpose
 
 Run the P10 regression workload on local cores with `run -j N`. In the reference smoke job, 139 examples expanded to 166 configurations. With the build included, it took 39 min 19 s on the corpus at `2a9aa2f` and kirimasim at `6b45c57`. One configuration failed. M1e and later work will repeat runs of this size. GitLab Runner would start a CI job and kirimasim-regress would schedule the tests inside it. Local capacity would let the operator set CI timeouts around the measured run, independently of hosted CI limits. [Acceptance corpus](../PLAN.md#acceptance-corpus) · [Reference job][smoke]
 
 GitHub would remain the public source of record. A local GitLab server would retain `results.jsonl`, JUnit and logs from M1, then `report.xlsx` from M2. M4 could compare saved runs of identified commits and seeds. [Planned outputs](../PLAN.md#outputs-of-a-regression)
+
+## GitLab and cluster schedulers
+
+GitLab CI decides when to start a regression and which pipeline to run, for example on a push or a schedule. It publishes the test report and artifacts. The shell Runner accepts eligible jobs up to its configured concurrency limits. Those limits do not track free cores, memory or licence tokens across machines. A cluster scheduler such as Slurm or LSF queues resource requests, applies priorities and fair-share policy, and chooses compute nodes. [Pipeline triggers][pipelines] · [Runner concurrency][concurrency] · [Slurm scheduling][schedule]
+
+We propose one GitLab job per regression. It starts `kirimasim-regress run` once. On one machine the tool schedules tests and seeds with `-j N`. On a cluster its M5 backend submits that work to the scheduler. In both cases the tool assigns attempt numbers, judges each run, merges coverage and writes the result files. [Running](../PLAN.md#running)
+
+Jacamar CI v0.32.0 offers a GitLab custom executor that can submit a CI job to Slurm. Its licence is Apache-2.0 OR MIT. It could place an entire regression on a batch system. We propose leaving cluster submission to the M5 backend so the same command also works outside CI. Making one CI job per test or seed would split retries, verdicts and coverage across GitLab and the tool. [Jacamar executors][jac-exec] · [Release][jac-rel] · [Licence][jac-license]
 
 ## Where to add the stage
 
@@ -57,6 +65,8 @@ Prefer separate server and worker machines when available. A shared machine save
 
 ## Text to add to PLAN after approval
 
+Proposed addition for approval. One GitLab job starts one regression. The tool assigns tests and seeds through its local pool or its M5 backend and owns the attempt records, verdicts and results.
+
 ### Milestones
 
 Insert the following rows after M1e and before M2. Both stages are proposals.
@@ -95,6 +105,8 @@ Checked on 2026-11-29. GitLab feature and administration links below use the 19.
 - [Backup scope][backup] · [Restore requirements][restore] · [Required upgrade stops][upgrade]
 - [kirimasim P10 at 8310cb83][p10] · [Corpus selection at 2a9aa2f][corpus] · [Reference smoke job with kirimasim 6b45c57][smoke]
 
+- GitLab EE 19.6.2 [pipelines][pipelines] and Runner 19.6.1 [concurrency settings][concurrency]. Jacamar CI [v0.32.0 release][jac-rel], [licence at that tag][jac-license] and [executor guide][jac-exec] (unversioned). Slurm [26.11 scheduling overview][schedule].
+
 [ee]: https://about.gitlab.com/gitlab-community-edition/
 [price]: https://about.gitlab.com/pricing/
 [license]: https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/LICENSE
@@ -126,3 +138,10 @@ Checked on 2026-11-29. GitLab feature and administration links below use the 19.
 [p10]: https://github.com/kurochan001/kirimasim/blob/8310cb83/docs/notes/p10-regression-outputs-plan.md
 [corpus]: https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/run_kirimasim_examples.py
 [smoke]: https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967
+
+[pipelines]: https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/doc/ci/pipelines/_index.md
+[concurrency]: https://gitlab.com/gitlab-org/gitlab-runner/-/blob/v19.6.1/docs/configuration/advanced-configuration.md
+[schedule]: https://slurm.schedmd.com/overview.html
+[jac-exec]: https://ecp-ci.gitlab.io/docs/admin/jacamar/executors.html
+[jac-rel]: https://gitlab.com/ecp-ci/jacamar-ci/-/releases/v0.32.0
+[jac-license]: https://gitlab.com/ecp-ci/jacamar-ci/-/blob/v0.32.0/LICENSE

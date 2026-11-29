@@ -2,13 +2,21 @@
 
 [English](local-gitlab-ci-proposal.md) · [設計計画](../PLAN.ja.md)
 
-英語版を正本とします。2026-11-29 に、保守者が A 案（M1e の後、M2 の前に L1・L2 を置く）と、GitHub を正本にした 2 リモート運用を承認しました。以下は承認時の提案文です。[計画に反映した完了条件](../PLAN.ja.md#マイルストーン)
+英語版を正本とします。2026-11-29 に、保守者が A 案（M1e の後、M2 の前に L1・L2 を置く）と、GitHub を正本にした 2 リモート運用を承認しました。今回追記したスケジューラとの役割分担は承認待ちです。[計画に反映した完了条件](../PLAN.ja.md#マイルストーン)
 
 ## 目的
 
 P10 に関わる回帰を、手元の CPU コアを使って `run -j N` で流します。比較元の smoke ジョブでは 139 例が 166 構成に展開されました。題材は `2a9aa2f`、kirimasim は `6b45c57` で、ビルド込みで 39 分 19 秒かかり、1 構成が不合格でした。M1e 以降、この規模の回帰を繰り返します。GitLab Runner が CI ジョブを起動し、その中で kirimasim-regress が各テストを並列に実行します。手元で実測した時間に合わせて CI の上限を決められ、ホスト型 CI の時間制限に左右されずに回帰を流せます。[受入用の題材](../PLAN.ja.md#受入用の題材) · [比較元の CI 記録][smoke]
 
 公開するコミットの正本は GitHub に置きます。手元の GitLab サーバーには、M1 から `results.jsonl`、JUnit、ログを残し、M2 から `report.xlsx` も残します。M4 ではコミットとシードを特定して過去の回帰と比較できます。[回帰の出力](../PLAN.ja.md#回帰の出力)
+
+## GitLab とクラスタのスケジューラ
+
+GitLab CI はプッシュやスケジュールを契機に、いつ、どの回帰を起動するかを決め、テストレポートと成果物を残します。shell executor の Runner は、条件に合う CI ジョブを設定した並列数まで実行します。この上限では、複数の計算機の空きコア、メモリ、ライセンスの残数は追跡できません。Slurm や LSF のようなクラスタのスケジューラは、資源要求を待ち行列に入れ、優先度や利用者間の公平な配分を考慮して計算ノードを選びます。[パイプラインの起動][pipelines] · [Runner の並列数][concurrency] · [Slurm のスケジューリング][schedule]
+
+回帰全体を GitLab の 1 ジョブにし、`kirimasim-regress run` を 1 回起動する案です。1 台ではツールのジョブプールが `-j N` でテストと種を割り振ります。複数台では M5 のバックエンドがスケジューラに投入します。どちらも試行番号の付与、実行ごとの判定、カバレッジの集計、結果ファイルの作成はツールが担当します。[実行](../PLAN.ja.md#実行)
+
+Jacamar CI v0.32.0 は GitLab のカスタム executor から Slurm に CI ジョブを直接投入できます。ライセンスは Apache-2.0 OR MIT です。回帰全体をクラスタに送る使い方もできますが、CI の外でも同じコマンドを使えるよう、投入は M5 のバックエンドに持たせる案です。テストや種ごとに GitLab のジョブを作ると、再試行、判定、カバレッジの管理が GitLab とツールに分かれます。[Jacamar の executor][jac-exec] · [リリース][jac-rel] · [ライセンス][jac-license]
 
 ## 段階を入れる位置
 
@@ -57,6 +65,8 @@ GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です�
 
 ## 承認後に PLAN に加える文案
 
+追加の承認を求める文案です。GitLab の 1 ジョブが回帰を 1 回起動します。ツールはローカルのジョブプールか M5 のバックエンドでテストと種を割り振り、試行記録、判定、結果を管理します。
+
 ### マイルストーン
 
 次の 2 行を M1e の後、M2 の前に加えます。いずれも提案です。
@@ -95,6 +105,8 @@ GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です�
 - [バックアップ対象][backup] · [復元要件][restore] · [必須の中継版][upgrade]
 - [kirimasim 8310cb83 の P10 計画][p10] · [題材 2a9aa2f の選択規則][corpus] · [kirimasim 6b45c57 の比較元 smoke ジョブ][smoke]
 
+- GitLab EE 19.6.2 の[パイプライン][pipelines]、Runner 19.6.1 の[並列数の設定][concurrency]。Jacamar CI の [v0.32.0 リリース][jac-rel]、[同じタグのライセンス][jac-license]、[executor の手引き][jac-exec]（版の表示なし）。Slurm [26.11 のスケジューリング概要][schedule]。
+
 [ee]: https://about.gitlab.com/gitlab-community-edition/
 [price]: https://about.gitlab.com/pricing/
 [license]: https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/LICENSE
@@ -126,3 +138,10 @@ GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です�
 [p10]: https://github.com/kurochan001/kirimasim/blob/8310cb83/docs/notes/p10-regression-outputs-plan.md
 [corpus]: https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/run_kirimasim_examples.py
 [smoke]: https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967
+
+[pipelines]: https://gitlab.com/gitlab-org/gitlab/-/blob/v19.6.2-ee/doc/ci/pipelines/_index.md
+[concurrency]: https://gitlab.com/gitlab-org/gitlab-runner/-/blob/v19.6.1/docs/configuration/advanced-configuration.md
+[schedule]: https://slurm.schedmd.com/overview.html
+[jac-exec]: https://ecp-ci.gitlab.io/docs/admin/jacamar/executors.html
+[jac-rel]: https://gitlab.com/ecp-ci/jacamar-ci/-/releases/v0.32.0
+[jac-license]: https://gitlab.com/ecp-ci/jacamar-ci/-/blob/v0.32.0/LICENSE
