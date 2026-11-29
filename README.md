@@ -69,7 +69,7 @@ In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/
 | M2 | Excel reports from a verification workbook or a team's template |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
 | M4 | Compare regressions, reproduce failures by seed and explore seeds for unmet goals |
-| M5 | Submit jobs to cluster schedulers such as LSF and Slurm |
+| M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
 The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The handoff lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)

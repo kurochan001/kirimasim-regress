@@ -2,9 +2,9 @@
 
 [日本語](m5-workload-manager-proposal.ja.md) · [Design plan](../PLAN.md#milestones) · [GitLab and cluster schedulers](local-gitlab-ci-proposal.md#gitlab-and-cluster-schedulers)
 
-## Decision requested
+## Decision
 
-Shortlist Slurm for the first cluster backend and HTCondor as the second choice. M5 planning still starts after M4. This note proposes a test version and exit criteria. It does not authorize installation or implementation.
+On 2026-11-29 the maintainer selected Slurm for M5. The project will run regressions on Linux. macOS remains a target for development checks such as unit tests and lint. After M4, the maintainer will decide the installation version, backend design and acceptance criteria.
 
 One GitLab CI job starts one regression. A developer can start the same command without GitLab. The regression tool decides which builds, tests and seeds to run. The local pool or cluster backend places the work. The tool keeps the verdicts, attempts and coverage. [Running](../PLAN.md#running)
 
@@ -43,9 +43,9 @@ NVIDIA announced its acquisition of SchedMD on 2025-12-15 and said it would cont
 
 ## Recommendation and interface boundary
 
-Choose Slurm 26.11.0 as the review baseline. It covers array throttling, CPU and memory requests, shared tokens and per-element accounting through documented commands. Its queue model is close to LSF. Linux is the acceptance platform. On macOS the native local pool remains available. A Linux VM on a Mac tests the Linux backend. [Slurm platforms][sos] · [LSF shared resources][lsf]
+The selection used Slurm 26.11.0 as its review baseline. It covers array throttling, CPU and memory requests, shared tokens and per-element accounting through documented commands. Its queue model is close to LSF. Cluster acceptance will compare the local pool and Slurm on Linux. [Slurm platforms][sos] · [LSF shared resources][lsf]
 
-HTCondor 26.0.1 LTS is the second choice if native macOS workers become necessary. Its one-machine installation and independent-job model fit development. Measure dispatch overhead on the shortest tests before choosing it for that reason. [HTCondor installation][hos] · [Job duration guidance][hshort]
+HTCondor 26.0.1 LTS was the runner-up for its native macOS worker support. Its one-machine installation and independent-job model fit development. Its manual notes the scheduling overhead of very short jobs. [HTCondor installation][hos] · [Job duration guidance][hshort]
 
 Use a scheduler-neutral request for the command arguments, working directory, resources and deadline. Submission returns an opaque handle. The backend polls, cancels and collects evidence through the manager's CLI. Launch programs with argument lists. Do not link libraries or import bindings. The Python tool gains no new package dependency. Design from official manuals and, during acceptance, command output. The clean-room rule excludes reading candidate source code. LSF is commercial. This repository will neither install nor test it. Users can implement an LSF backend privately against the same interface, as with the adapter boundary in principle 2. Use synthetic tokens for all tests. [Project principles](../PLAN.md#principles) · [IBM LSF batch jobs][lsfbatch]
 
@@ -72,13 +72,13 @@ For example, capture the handle with `sbatch --parsable`, poll active elements w
 
 | Decision for the maintainer | Risk or evidence needed |
 | --- | --- |
-| Select Slurm as optional development and acceptance infrastructure. Record the chosen server and client patch versions before installation. Recheck support after M4. | Accounting retention, output fields and state flags vary by version or site. Pin the reference version and retest parsing and missing records after an upgrade. |
+| Slurm is selected. After M4, review supported patches and record the server and client versions chosen for acceptance. | Accounting retention, output fields and state flags vary by version or site. Pin the reference version and retest parsing and missing records after an upgrade. |
 | Approve the CLI-only backend, resource mapping, existing verdict classes and proposed reasons after M4. | Check shared paths, permissions, atomic publication and recovery when a worker or the coordinator disappears. Measure dispatch cost and the impact of grouping requests on utilization. |
-| Use Linux for cluster acceptance and retain native local tests on Linux and macOS. | Native Slurm on macOS is unavailable in the reviewed version. Confirm the VM or CI runner has sufficient resources and can verify descendant cleanup. The cost and timing of a second backend remain open. |
+| Run regressions on Linux and development checks on Linux and macOS. | Confirm the Linux VM or CI runner has sufficient resources and can verify descendant cleanup. |
 
 ## Proposed PLAN text after approval
 
-Replace only the M5 row when approved. The full milestone design and its implementation proposal follow M4.
+The PLAN records the scheduler selection. The following draft gives the detailed M5 exit criteria for review after M4.
 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |

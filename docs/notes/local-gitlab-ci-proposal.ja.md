@@ -49,8 +49,8 @@ Self-Managed Free のサブスクリプション料金は無料です。マシ�
 | 決めること | おすすめ | 別案と制約 |
 | --- | --- | --- |
 | GitLab 本体 | 対応する Linux の実機または仮想マシンに EE の Linux パッケージを入れる。必要なサービスがまとまり、OS のパッケージ管理で更新できる。 | 公式 Docker イメージは版を指定してコンテナを入れ替えやすい。コンテナの実行環境、ポート、データ・設定・ログの永続ボリュームも運用する。[Linux パッケージ][pkg] · [Docker での導入][docker] |
-| 回帰の executor | 最初は、レビュー済みのコミットを扱う専用機に、このプロジェクト専用の shell executor を置く。ホストに入れた kirimasim、Icarus Verilog、Verilator を呼び出せ、Linux・macOS それぞれのネイティブ環境を検証できる。GitLab は shell をメンテナンスモードとしており、ジョブ間の隔離は限定的。 | Docker executor は各ジョブを同じイメージから再現できる。シミュレータを含むイメージの作成と更新が要る。Mac の Linux コンテナで検証する対象は Linux のユーザー環境になる。ツールをイメージ化する際は Linux 向けに再検討する。[shell][shell] · [Docker executor][execdocker] |
-| Runner の OS | GitLab 本体は Linux に置く。GitLab Runner は Linux と macOS の両方に導入できる。各 Runner には OS のタグを付ける。 | macOS 版はユーザーの LaunchAgent としてログイン時に起動し、ログアウト時に停止する。無人で受入回帰を回すときはこの条件を織り込む。[Linux 版 Runner][linux] · [macOS 版 Runner][mac] |
+| 回帰の executor | 最初は、レビュー済みのコミットを扱う専用機に、このプロジェクト専用の shell executor を置く。ホストに入れた kirimasim、Icarus Verilog、Verilator を呼び出し、Linux で回帰を実行できる。GitLab は shell をメンテナンスモードとしており、ジョブ間の隔離は限定的。 | Docker executor は各ジョブを同じイメージから再現できる。シミュレータを含むイメージの作成と更新が要る。Mac の Linux コンテナで検証する対象は Linux のユーザー環境になる。ツールをイメージ化する際は Linux 向けに再検討する。[shell][shell] · [Docker executor][execdocker] |
+| Runner の OS | GitLab 本体は Linux に置く。GitLab Runner は Linux と macOS の両方に導入できる。各 Runner には OS のタグを付ける。 | macOS 版はユーザーの LaunchAgent としてログイン時に起動し、ログアウト時に停止する。L1 の検査を無人で流すときはこの条件を織り込む。[Linux 版 Runner][linux] · [macOS 版 Runner][mac] |
 
 GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です。メモリが限られる場合の目安として 8 GB も挙げています。ディスクはアプリケーション用の 40 GB、PostgreSQL 用の 5〜12 GB、Gitaly 用の全リポジトリの合計容量以上を足します。さらに成果物、Runner のビルド、バックアップ用の SSD 容量を見積もります。別の低メモリ向け資料は、開発者 5 人まで、各リポジトリ 100 MB 以下を想定しています。Puma の単一プロセス化や Sidekiq の並列度を下げる設定が載っています。並列シミュレーションの容量は別に見積もります。[公式要件][req] · [低メモリ環境の設定][mem]
 
@@ -74,7 +74,7 @@ GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です�
 | マイルストーン | 内容 | 完了条件 |
 | --- | --- | --- |
 | L1 · ローカル CI | Linux に GitLab EE Free を導入する。プロジェクト用の Linux・macOS Runner を登録する。M0 の `unittest` と lint を、GitHub CI と同じコマンド・同じ対応 Python 版で実行する。 | 公開した同一コミットについて、OS ごとに GitHub と GitLab の SHA と M0 の検査結果が一致する。GitLab で意図的に失敗する検査がジョブの失敗になり、修正コミットで通ることを確かめる。ツールの版を記録する。 |
-| L2 · 手元での受入 | M1e と同じ題材を Runner で Icarus Verilog と kirimasim により実行する。`junit.xml` を `artifacts:reports:junit` で登録し、結果ディレクトリ全体を `artifacts:paths` と `when: always` で残す。 | 版、シード、時間制限をそろえ、166 構成すべての判定を比較元と照合する。`-j 1` と `-j N` の判定が一致し、時間切れの実行の子プロセスが残らない。GitLab に表示されたケース数と失敗が保存した JUnit ファイルと一致する。不合格で終了したジョブの終了コードが非ゼロで、取得した成果物から `results.jsonl`、ログ、最初のエラーを確認できる。過去の結果を SHA とパイプライン ID で取り出せる。 |
+| L2 · 手元での受入 | M1e と同じ題材を Linux Runner で Icarus Verilog と kirimasim により実行する。`junit.xml` を `artifacts:reports:junit` で登録し、結果ディレクトリ全体を `artifacts:paths` と `when: always` で残す。 | 版、シード、時間制限をそろえ、166 構成すべての判定を比較元と照合する。`-j 1` と `-j N` の判定が一致し、時間切れの実行の子プロセスが残らない。GitLab に表示されたケース数と失敗が保存した JUnit ファイルと一致する。不合格で終了したジョブの終了コードが非ゼロで、取得した成果物から `results.jsonl`、ログ、最初のエラーを確認できる。過去の結果を SHA とパイプライン ID で取り出せる。 |
 
 ### この計画に必要な承認
 

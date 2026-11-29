@@ -28,6 +28,7 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 - The maintainer adopted the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) on 2026-11-29. The contributor rules, CI and Python package are still pending. [Licence text](LICENSE)
 - The maintainer approved openpyxl on 2026-11-29 for reading Excel plans in M1d and writing Excel reports in M2. Its required dependency is et_xmlfile.
 - On 2026-11-29 the maintainer approved local GitLab CI (L1 and L2) between M1e and M2. Setup follows M1e acceptance. [Approved proposal](docs/notes/local-gitlab-ci-proposal.md)
+- On 2026-11-29 the maintainer selected Slurm for cluster regressions on Linux. Plan M5 after M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md)
 - kirimasim implements P10 M1. Its result file (`--result=<file>`) and `--fail-on-error` were verified in 0.3.0 at `5e41c1d1`. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
 - lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations. The reference CI run passed 165 of them. The plan gives the run and simulator revisions, time and invocation counts. [CI run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 

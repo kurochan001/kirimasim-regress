@@ -26,7 +26,7 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 
 ## Where it runs
 
-- Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Windows is not supported at first: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
+- Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Project regressions run on Linux. Both systems run development checks, including unit tests and lint. Windows is not supported at first: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
 - The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name is a draft). The standard library is enough to read a CSV, TOML or JSON plan, to run it, and to write the results file, the Markdown summary and the JUnit file. openpyxl is needed only to read and write `.xlsx`.
 
 ## Inputs
@@ -235,7 +235,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - Every run goes in its own directory with its log and result files; one results file (JSON Lines) per regression holds all of them. Later milestones read earlier regressions from these files. A build test runs in its own directory, with the paths of the plan resolved against the plan's root.
 - Logs are kept for every run. The waveforms and other large files of passing runs are removed, or never written, by the plan's rule; those of failing runs are kept.
 - Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
-- The pool sits behind a backend interface, so that cluster schedulers (LSF, Slurm and the like) can be added (M5).
+- The local pool and the planned Linux Slurm backend share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
 
 ## Judging
 
@@ -438,7 +438,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M1d · Excel plans | Read Excel plans and their mappings. Support `plan export`, `plan check` and `plan dump` for version control. | Cover the workbook validation errors. Reading exported TOML with `tomllib` yields the same plan as the workbook. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). |
 | L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
-| L2 · Local acceptance | Run the M1e corpus on the Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
+| L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
 | M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
 | M3a · Log goals | Count log hits against each item's named goals, using the minima in the corpus's `requirements.json` files. The logs supply all the coverage data for this step. | For the Icarus Verilog examples, the goals reached from the saved logs match the runner's `coverage.json`. |
 | M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5 and P10 M2) and the Verilator adapter. | Coverage merged across seeds matches kirimasim's documented merge rule. |
@@ -446,7 +446,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M3 · All three | Apply the counting and merge rules and write a report sheet for each kind of coverage. Each part can be proposed separately. | Count only passing runs. Show excluded and unmeasured points separately. With all runs passing, a required goal at 90% against 100%, or an unmeasured required goal, gives exit 1. Meeting all required goals gives exit 0. |
 | M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Keep each failed seed in the original regression, including when a diagnostic rerun passes. If the same test and seed fail in a later regression, report the failure separately from the earlier pass. |
 | M4 · Exploring seeds | Run seeds in rounds until goals are met or the budget is spent. List failed seeds and rank runs by the coverage they add. | Exploring seeds agree for `-j 1` and `-j N`. For a constructed set of runs, the stopping round, ranking and smallest set agree with a hand calculation. |
-| M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
+| M5 | Slurm for cluster regressions on Linux. [Selection and proposed tests](notes/m5-workload-manager-proposal.md) | Define the backend and its acceptance criteria after M4. |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
 
 ## Triage
@@ -643,7 +643,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
-   - Any library for cluster backends.
+   - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
 5. The plan file and the report mapping formats, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1).
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).

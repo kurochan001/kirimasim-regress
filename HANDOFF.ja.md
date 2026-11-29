@@ -28,6 +28,7 @@
 - 2026-11-29 に、保守者が Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）を採用しました。開発ルール、CI、Python パッケージは今後整備します。[ライセンス全文](LICENSE)
 - 2026-11-29 に、保守者が openpyxl の採用を承認しました。M1d で Excel の計画を読み、M2 で Excel の報告書を書きます。必須の依存は et_xmlfile です。
 - 2026-11-29 に、保守者が M1e と M2 の間に置くローカル GitLab CI（L1・L2）を承認しました。導入は M1e の受入後です。[承認済みの提案](docs/notes/local-gitlab-ci-proposal.ja.md)
+- 2026-11-29 に、保守者が Linux でのクラスタ回帰に Slurm を採用しました。M5 の計画は M4 の後に始めます。[選定理由](docs/notes/m5-workload-manager-proposal.ja.md)
 - kirimasim の P10 M1 は実装済みです。0.3.0（`5e41c1d1`）で `--result=<file>` と `--fail-on-error` の動作を確認しました。本線の外のマイルストーンの順序は、P10 M1、P8 M1、P8 M1b、P8 M3、その後に P9 と決まっています。機能カバレッジ（P5.5）と制約付きランダム化は P5 の予定です。ASSERTION_COVERAGE_SPEC のカバレッジの 2 つの節はまだ書かれておらず、RANDOMIZE_SPEC は見出しだけです。kirimasim には、デザインのコードカバレッジの計画がありません。
 - lsi-verification-method（`2a9aa2f` を読みました）が、受入用の題材です。`make_plan.py` は、その 166 構成の計画を書きます。 比較元の CI では、そのうち 165 構成が合格しました。計画に使用した版、所要時間、起動回数を記載しています。[CI の実行記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
