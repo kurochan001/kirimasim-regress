@@ -97,11 +97,19 @@ class MakePlanTests(unittest.TestCase):
     def test_invalid_registry_preserves_existing_output(self):
         good = REGISTRY["examples"][1]
         no_script = {k: v for k, v in good.items() if k != "script"}
+        expanded = dict(good, id="local-a", matrix={"w": [1]})
+        plain = dict(good, id="local-a-w1")
+        ambiguous = dict(good, id="local-b", matrix={"x": ["1", "1-y2"], "y": ["2-y3", "3"]})
         invalid_inputs = [
             (dict(REGISTRY, schema_version=2), "schema_version"),
             (dict(REGISTRY, schema_version=True), "schema_version"),
             (dict(REGISTRY, examples=[no_script]), "script"),
             (dict(REGISTRY, examples=[dict(good, matrix={"depth": "10"})]), "matrix"),
+            (dict(REGISTRY, examples=[expanded, plain]), "duplicate test name: local-a-w1"),
+            (dict(REGISTRY, examples=[ambiguous]), "duplicate test name: local-b-x1-y2-y3"),
+            (dict(REGISTRY, examples=[dict(good, matrix={"mode": ["on/off"]})]), "on/off"),
+            (dict(REGISTRY, examples=[dict(good, matrix={"bad/key": [1]})]), "bad/key"),
+            (dict(REGISTRY, examples=[dict(good, id="..")]), "example id"),
             (dict(REGISTRY, examples=[dict(good, summary=["not text"])]), "summary"),
             (dict(REGISTRY, examples=[dict(good, summary="\ud800")]), "utf-8"),
         ]
@@ -133,6 +141,14 @@ class MakePlanTests(unittest.TestCase):
                                  "b-matrix-depth3-width8", "b-matrix-depth3-width16"])
         self.assertEqual(plan["item"][1]["test"][1]["args"],
                          ["--profile", "smoke", "--seed", "17", "--depth", "1", "--width", "16"])
+
+    def test_matrix_preserves_valid_text_and_integer_arguments(self):
+        entry = dict(REGISTRY["examples"][0], matrix={"bus-mode": ["AXI4_lite-v2"], "offset": [-1]})
+        plan = make_plan.make_plan(dict(REGISTRY, examples=[entry]), profile="smoke", seed=17,
+                                   registry_sha256="0" * 64, commit="abc")
+        test = plan["item"][0]["test"][0]
+        self.assertEqual(test["name"], "b-matrix-bus-modeAXI4_lite-v2-offset-1")
+        self.assertEqual(test["args"][-4:], ["--bus-mode", "AXI4_lite-v2", "--offset", "-1"])
 
     def test_timeout_argument_only_when_supported(self):
         plan, _, _ = self.plan()

@@ -23,6 +23,7 @@ import hashlib
 import itertools
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -57,6 +58,8 @@ def select(registry):
             if not isinstance(entry.get(key), str) or not entry[key]:
                 raise ValueError(f"examples[{index}].{key} must be a nonempty string")
         name = entry["id"]
+        if name in (".", "..") or not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+            raise ValueError(f"invalid example id: {name!r}")
         if name in seen:
             raise ValueError(f"duplicate example id: {name}")
         seen.add(name)
@@ -76,8 +79,13 @@ def configurations(entry):
     if not isinstance(matrix, dict):
         raise ValueError(f"{entry['id']}.matrix must be an object")
     for key, values in matrix.items():
-        if not isinstance(values, list) or not values or any(type(v) not in (int, str) for v in values):
+        if not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9-]*", key):
+            raise ValueError(f"{entry['id']}: invalid matrix key {key!r}")
+        if not isinstance(values, list) or not values:
             raise ValueError(f"{entry['id']}.matrix.{key} must be a nonempty list of integers or strings")
+        for value in values:
+            if type(value) not in (int, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", str(value)):
+                raise ValueError(f"{entry['id']}.matrix.{key}: invalid matrix value {value!r}")
         if len(set(map(str, values))) != len(values):
             raise ValueError(f"{entry['id']}.matrix.{key} has duplicate values")
     for values in itertools.product(*matrix.values()):
@@ -117,14 +125,19 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit):
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise ValueError(f"--seed must be an integer between 0 and {MAX_SEED}")
     items = []
+    test_names = set()
     for entry in select(registry):
         item = {"id": entry["id"]}
         if entry.get("summary"):
             item["title"] = entry["summary"]
         item["test"] = []
         for configuration in configurations(entry):
+            name = test_name(entry, configuration)
+            if name in test_names:
+                raise ValueError(f"duplicate test name: {name}")
+            test_names.add(name)
             test = {
-                "name": test_name(entry, configuration),
+                "name": name,
                 "script": entry["script"],
                 "args": test_args(entry, configuration, profile, seed),
                 "out_arg": "--out",
