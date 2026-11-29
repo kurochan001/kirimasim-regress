@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="740" height="396" viewBox="0 0 740 396">
-  <title id="title">GitLab とスケジューラの役割分担案</title>
+  <title id="title">GitLab とスケジューラの役割分担</title>
   <desc id="desc">プッシュかスケジュールで回帰全体の CI ジョブが一つ起動する。Runner が起動した回帰ツールは試行番号を付け、1 台ならローカルのジョブプール、クラスタなら M5 で計画する Slurm を使う。どちらも回帰ツールが判定し、GitLab が JUnit レポートを表示し、成果物を保存する。</desc>
   <defs>
     <style>

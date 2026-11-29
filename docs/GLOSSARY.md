@@ -72,7 +72,7 @@ The example generator already writes verification plans. The terms for reading a
 
 | Term | Meaning in kirimasim-regress |
 | --- | --- |
-| GitLab Runner | The agent that executes a GitLab CI job. The proposal has one CI job start one regression. A runner script inside the plan drives an individual test. |
+| GitLab Runner | The agent that executes a GitLab CI job. One CI job starts one regression. A runner script inside the plan drives an individual test. |
 | <a id="cpu-budget"></a>Job pool / CPU budget | On one machine, `-j N` gives the pool N CPU slots. A job requesting `cpus = 2` occupies two slots while it runs. Shared builds also consume slots. |
 | Backend | The part of the regression tool that schedules work. It can use the local pool or submit work to a cluster. The simulator adapter handles how each test runs and how to read its result. |
 | Slurm / job array | Slurm is the selected workload manager for M5 on Linux. An array submits several jobs with the same initial resource request. In `--array=0-15%4`, the indices identify 16 jobs and the limit allows four to run together. |

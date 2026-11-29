@@ -2,7 +2,7 @@
 
 [日本語](local-gitlab-ci-proposal.ja.md) · [Design plan](../PLAN.md)
 
-The English text is the original. On 2026-11-29 the maintainer approved option A (L1 and L2 after M1e and before M2) and two developer remotes with GitHub as the source of record. The new division of scheduler responsibilities below awaits approval. [Adopted exit criteria](../PLAN.md#milestones)
+The English text is the original. On 2026-11-29 the maintainer approved option A (L1 and L2 after M1e and before M2) and two developer remotes with GitHub as the source of record. On 2026-11-30 the maintainer also approved the division of scheduler responsibilities below. [Adopted exit criteria](../PLAN.md#milestones)
 
 ## Purpose
 
@@ -16,7 +16,7 @@ GitLab CI decides when to start a regression and which pipeline to run, for exam
 
 We propose one GitLab job per regression. It starts `kirimasim-regress run` once. On one machine the tool schedules tests within the CPU budget set by `-j N`. On a cluster its M5 backend submits that work to the scheduler. In both cases the tool assigns attempt numbers, judges each run, merges coverage and writes the result files. [Running](../PLAN.md#running)
 
-![Proposed CI flow. One GitLab job starts the regression. Tests use the local pool or the Slurm backend. The tool judges both paths and GitLab publishes the results.](../images/ci-scheduling.svg)
+![The CI flow. One GitLab job starts the regression. Tests use the local pool or the Slurm backend. The tool judges both paths and GitLab publishes the results.](../images/ci-scheduling.svg)
 
 Jacamar CI v0.32.0 offers a GitLab custom executor that can submit a CI job to Slurm. Its licence is Apache-2.0 OR MIT. It could place an entire regression on a batch system. We propose leaving cluster submission to the M5 backend so the same command also works outside CI. Making one CI job per test or seed would split retries, verdicts and coverage across GitLab and the tool. [Jacamar executors][jac-exec] · [Release][jac-rel] · [Licence][jac-license]
 
@@ -67,7 +67,7 @@ Prefer separate server and worker machines when available. A shared machine save
 
 ## Text to add to PLAN after approval
 
-Proposed addition for approval. One GitLab job starts one regression. The tool assigns tests and seeds through its local pool or its M5 backend and owns the attempt records, verdicts and results.
+Approved on 2026-11-30. One GitLab job starts one regression. The tool assigns tests and seeds through its local pool or its M5 backend and owns the attempt records, verdicts and results.
 
 ### Milestones
 

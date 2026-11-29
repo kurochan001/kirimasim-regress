@@ -185,7 +185,7 @@ M4 から、探索用のシードをラウンドに分けて実行します。�
 
 ### シードごとに GitLab のジョブを作りますか？Slurm はどこで使いますか？
 
-提案では、GitLab の 1 ジョブが回帰全体を起動します。GitLab Runner がコマンドを実行し、GitLab が JUnit レポートと成果物を保存します。1 台ではツールのジョブプールがビルドと試行を割り振ります。Linux のクラスタ回帰には M5 で Slurm を採用し、バックエンドの仕様と受入条件は M4 の後に決めます。どちらも試行番号と判定は回帰ツールが管理します。[GitLab とクラスタのスケジューラ](notes/local-gitlab-ci-proposal.ja.md#gitlab-とクラスタのスケジューラ) · [M5 の決定事項](notes/m5-workload-manager-proposal.ja.md#決定事項)
+承認済みの設計では、GitLab の 1 ジョブが回帰全体を起動します。GitLab Runner がコマンドを実行し、GitLab が JUnit レポートと成果物を保存します。1 台ではツールのジョブプールがビルドと試行を割り振ります。Linux のクラスタ回帰には M5 で Slurm を採用し、バックエンドの仕様と受入条件は M4 の後に決めます。どちらも試行番号と判定は回帰ツールが管理します。[GitLab とクラスタのスケジューラ](notes/local-gitlab-ci-proposal.ja.md#gitlab-とクラスタのスケジューラ) · [M5 の決定事項](notes/m5-workload-manager-proposal.ja.md#決定事項)
 
 ### `-j 4` なら、いつも 4 件のテストが同時に動きますか？
 

@@ -702,7 +702,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 5. The plan file and the report mapping formats, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1). On 2026-11-29, the maintainer chose that the tool uses the latest main of kirimasim.
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
-8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery.
+8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery. On 2026-11-30 the maintainer also approved the division of work between GitLab and the cluster scheduler: one CI job starts one regression, and the tool's local pool or its M5 backend places the tests.
 
 ## Review record
 
@@ -761,3 +761,5 @@ On 2026-11-29 the maintainer chose to have no GUI of its own for now. M1b shows 
 On 2026-11-30 the maintainer chose how the status reaches a shared Excel. The tool writes the report of each regression, and CI places it in a shared folder (M2); the plan's own workbook is never written to. Updating a shared workbook in place is proposed only if that is not enough.
 
 A review on 2026-11-30 removed what the decisions of these two days had left behind. The kirimasim table no longer says "on supported versions", and the answer to kirimasim's review says that M1c requires P10 M1. The sentence on a missing result file moved to the bullet on `--result`. "A plan without Excel" says which commands a TOML plan does not need. The M1b and L2 rows name the JUnit check of "Outputs of a regression", which L2 runs in a GitLab job. The dates at the top and above the reasons cover both days.
+
+On 2026-11-30 the maintainer approved the division of work between GitLab and the cluster scheduler that the local CI note proposed: one CI job starts one regression, and the tool places its tests through the local pool or the M5 backend. The note, the approval entry, the FAQ, the glossary and the figure now say so.

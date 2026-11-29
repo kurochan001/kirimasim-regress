@@ -185,7 +185,7 @@ No. From M4 it ranks the passing runs by the goals and points that only they rea
 
 ### Will GitLab create a job for every seed? Where does Slurm fit?
 
-The proposal starts one whole regression in a GitLab CI job. GitLab Runner starts the command and GitLab keeps the JUnit report and artifacts. On one machine, the tool’s job pool schedules the builds and attempts. Slurm was selected for cluster runs on Linux in M5. Its backend and acceptance criteria will be designed after M4. In both cases the regression tool owns the attempt numbers and verdicts. [GitLab and cluster schedulers](notes/local-gitlab-ci-proposal.md#gitlab-and-cluster-schedulers) · [M5 decision](notes/m5-workload-manager-proposal.md#decision)
+The approved design starts one whole regression in a GitLab CI job. GitLab Runner starts the command and GitLab keeps the JUnit report and artifacts. On one machine, the tool’s job pool schedules the builds and attempts. Slurm was selected for cluster runs on Linux in M5. Its backend and acceptance criteria will be designed after M4. In both cases the regression tool owns the attempt numbers and verdicts. [GitLab and cluster schedulers](notes/local-gitlab-ci-proposal.md#gitlab-and-cluster-schedulers) · [M5 decision](notes/m5-workload-manager-proposal.md#decision)
 
 ### Does `-j 4` always mean four tests run at once?
 
