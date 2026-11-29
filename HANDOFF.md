@@ -23,11 +23,11 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 
 ## 2. State on 2026-11-29
 
-- Nothing is implemented. The repository holds the plan (`docs/PLAN.md` and `docs/PLAN.ja.md`), `examples/lsi-verification-method/make_plan.py` with its unit tests in `tests/`, and this note.
+- The regression tool is still at the proposal stage. The example plan generator and its unit tests are implemented.
 - The plan is proposed, not approved. It was reviewed on 2026-11-29 in three passes and two corrections (commits `22c78d9`, `17799cd`, `a15a08d`, `ccc6fb7` and `7ddff36`). Its last section, "Review record", lists what changed, what was checked against which commits, and what is not confirmed.
 - There is no licence, no `CLAUDE.md`, no CI and no Python package yet.
 - kirimasim, read at `4c1f661`: P10 M1 (the result file, `--result=<file>`, and `--fail-on-error`) was approved on 2026-11-29 and is not implemented. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
-- lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations.
+- lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations. The reference CI run passed 165 of them. The plan gives the run and simulator revisions, time and invocation counts. [CI run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
 ## 3. What waits for the maintainer
 
@@ -114,10 +114,10 @@ Each part has its own proposal (`docs/notes/m1a-proposal.md` and so on), then th
 | Part | Content | Sections of the plan | Done when |
 | --- | --- | --- | --- |
 | M1a | The plan in memory, read from TOML, JSON and CSV with the standard library; `plan validate`; `plan export --json`; seeds | "Verification plan", "Seeds", "Checking a plan" | Every error and warning of "Checking a plan" has a test; the plan that `make_plan.py` writes is valid |
-| M1b | Running: the job pool with `cpus`, the order, selection, `run --list`, ending a job with every process it started, time limits, interrupts; the files of "Outputs of a regression"; the tool's exit codes | "Running", "Outputs of a regression" | `-j 1` and `-j N` give the same classes; after a timeout and after an interrupt no process is left, also for a job that starts children in sessions of their own and for one that ignores SIGINT. The tests use small scripts, no simulator |
+| M1b | Running: the job pool with `cpus`, the order, selection, `run --list`, ending a job with every process it started, time limits, interrupts; the files of "Outputs of a regression"; the tool's exit codes | "Running", "Outputs of a regression" | `-j 1` and `-j N` give the same classes. On Linux and macOS, use small scripts to test both timeout and interrupt. The stop handler starts a child in a new session and exits immediately. The child records its PID and ignores SIGINT. Check that the child is gone before reusing the slot or returning from the interrupt. During a single job’s timeout, verify that a parallel job continues. A same-seed rerun keeps both attempts' logs and result rows and receives a fresh output directory |
 | M1c | Judging and adapters: the pass rules, runner scripts with JUnit, Icarus Verilog, and kirimasim by its exit code and the lines of its CLI.md, section 4 | "Tests that are runner scripts", "Judging" | Each row of the table of classes has a test. Until kirimasim writes the result file, the adapter is tested with files written by hand from the schema of kirimasim's CLI.md, section 2.8 |
 | M1d | Excel, after openpyxl is approved: reading a workbook and a mapping, `plan export` to TOML, `plan check`, `plan dump` | "Excel layout", "Keeping an Excel plan under version control" | The TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the same plan gives the same bytes twice |
-| M1e | Acceptance on the corpus, with Icarus Verilog and with kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. The figures of the CI run that the plan marks as not confirmed are checked or corrected |
+| M1e | Acceptance on the corpus, with Icarus Verilog and with kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. Compare each job with the reference runner at matching revisions and limits |
 
 ### T4. M2 to M6
 
@@ -134,19 +134,21 @@ They follow the plan in its order. Each begins with its proposal. M3a (named goa
 
 From "Review record" of the plan. Check each when the means exist, and correct the plan where it is wrong.
 
-- The figures of the CI run in "Acceptance corpus" (1,834 lowerings, 3,559 simulations, about 40 minutes, 165 of 166, kirimasim `6b45c57`), and the state of kirimasim issue 144. They need GitHub Actions and the issue, which the review could not read.
+- M1b must verify on both Linux and macOS that shutdown reaches children started in a new session during the grace period, even after the runner exits.
 - What Excel does: the bytes of an unchanged workbook after a save, the encodings of its two CSV forms, text such as `1-3` turned into a date, the stored values of formulas, the names of its lock files.
 - What Verilator and Icarus Verilog measure as coverage, beyond what the corpus's examples use with Verilator 5.052.
 - Whether kirimasim ends in a defined way on SIGTERM.
 
 ## 7. What the review found that is easy to get wrong
 
-- The corpus's `run.py` files refuse an output directory that exists, are not executable, and are started from that repository's root.
-- Their `--timeout` limits one simulation, not the job. The job's limit is the tool's own.
+The follow-up check reproduced the workbook and text conversion cases below with openpyxl 3.1.5 and Git 2.55.0 in temporary files. The UVM summary format was checked at commit `78c0654`. [UVM report server](https://github.com/accellera-official/uvm-core/blob/78c0654/src/base/uvm_report_server.svh#L996)
+
+- At corpus revision `2a9aa2f`, all 139 selected scripts have mode `100644`. The reference runner starts them with Python from the repository root. The APB runner rejects an existing output directory. Pass a fresh directory to each attempt.
+- In the corpus at `2a9aa2f`, the APB runner applies `--timeout` to each tool probe, compile and simulation command. The scheduler enforces the whole-job limit. [APB runner](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/examples/local-apb/run.py#L145-L179)
 - Their common runner starts its tools in sessions of their own. Ending the runner's process group does not end them.
 - That repository's runner passes a job on more than the exit code and the JUnit file. A difference from it is listed with its cause.
 - UVM's summary has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`. A pattern of only `UVM_FATAL` finds them.
 - openpyxl 3.1.5 stores a string that starts with `=` as a formula, drops a text box without a warning, and keeps a picture only with Pillow.
-- A workbook saved again has other bytes. Compare the plan's content, not the file.
+- Saving a workbook can change its bytes even when the plan is unchanged. Use the plan's content digest for comparisons. The earlier review checked this with openpyxl 3.1.5. Excel's save behavior is not confirmed.
 - When git's text conversion fails, `git diff` shows nothing; and git gives the conversion a temporary copy, so nothing is found beside the workbook.
 - Coverage is counted from runs that passed only, and kinds of coverage are never added into one number.
