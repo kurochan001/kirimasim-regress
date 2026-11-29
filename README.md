@@ -20,7 +20,7 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 - Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, end each job with every process it started, and show the progress in the terminal (M1).
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
 - Record what it takes to reproduce each run: the command line, the seed, the simulator and tool versions, the times and a fingerprint of the design (M1).
-- Write the results into a copy of the plan's workbook or a team's report template (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
+- Write the results into a copy of the plan's workbook or a team's report template, which CI places in a shared folder (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
 
 It does not change any simulator, and it does not measure coverage, make stimulus or sign anything off: simulators and testbenches do the measuring, and people approve the results. [Out of scope](docs/PLAN.md#out-of-scope)
 

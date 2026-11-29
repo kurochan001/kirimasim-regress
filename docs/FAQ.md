@@ -198,3 +198,7 @@ The approved local CI proposal keeps GitHub as the source of record. L1 will run
 ### What happens when a GitLab Runner is offline?
 
 Record the SHA and the attempt of each job that waits or was cut off, and run the same SHA again on the matching OS when its Runner is back. The record of the interrupted attempt stays. If GitHub and GitLab give different results for one SHA, match the OS, tools, seeds and limits and rerun; L2 acceptance stays open until the difference is explained. [Local GitLab CI](PLAN.md#local-gitlab-ci)
+
+### Can the regression status go into our shared Excel?
+
+Yes, as a report. From M2 the tool writes the report of each regression, a copy of the plan's workbook with result columns, and CI places it in the shared folder, as a file for each regression and as the latest one. Each report names its commit, CI run and plan digest. The plan's own workbook is never written to. Updating a shared status workbook in place is proposed only if the report files are not enough. [Report](PLAN.md#report)

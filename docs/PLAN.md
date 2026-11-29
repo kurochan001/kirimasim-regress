@@ -434,6 +434,8 @@ The M1 draft returns 1 for known failures alone, with an option to allow them.
 - `kirimasim-regress report <directory>` writes the reports again from `results.jsonl` without running anything, for example with another template.
 - A Markdown summary from the standard library, for CI logs and pull requests.
 - A static HTML report, one file that needs no server, is a candidate for the proposal of M2 or M4: the verdict of each item, links to the logs, filters, and the trends across regressions. It would be kept as a CI artifact and opened in a browser.
+- Sharing the report (M2). CI places the report of each regression in a folder that the team shares, as a file for each regression and as the latest one. Each report names its commit, the CI run that made it, the plan's digest and its start time, so that it can be traced to its results. How CI reaches the folder, a file share or SharePoint for example, is set by each team. The plan's own workbook is never written to, and only the tool's rules fill the verdict columns.
+- Updating chosen columns of a shared status workbook in place, a workbook apart from the plan, needs credentials and a new link to the service that holds it (Microsoft Graph for SharePoint, for example). It is proposed only if the shared report files are not enough.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
 
 ## Command line
@@ -473,7 +475,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
 | L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
 | L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
-| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
+| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results; CI places each report in a shared folder | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text; a report placed in the shared folder names its commit, CI run and plan digest |
 | M3a · Log goals | Count log hits against each item's named goals, using the minima in the corpus's `requirements.json` files. The logs supply all the coverage data for this step. | For the Icarus Verilog examples, the goals reached from the saved logs match the runner's `coverage.json`. |
 | M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5 and P10 M2) and the Verilator adapter. | Coverage merged across seeds matches kirimasim's documented merge rule. |
 | M3c · Code coverage | Read measured code coverage by design scope and apply the exclusions sheet. | For `local-code-coverage`, the merged counters equal the sums of the included runs' counters. |
@@ -681,6 +683,11 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 - The outputs are files with numbered schemas, so a GUI can be added later without changing the tool.
 - What was missing is the state of a running regression, which matters most for a long one. The terminal shows it from M1b.
 
+### A shared report, written by the tool
+
+- Teams look at shared Excel files, so the report goes there. The plan's own workbook is not written to: that would break the digest and the check against its TOML copy, and an automatic writer would edit it alongside people.
+- Copying report files from CI needs nothing new. Updating a shared workbook in place needs credentials and a link to the service that holds it, so it waits until it is needed.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -750,3 +757,5 @@ A new section, "A plan without Excel", says that a team that does not use Excel 
 On 2026-11-29 the maintainer chose that a workbook can also be written from a plan. `plan export --xlsx` (M1d) writes the generic layout from a TOML, JSON or CSV plan, for a workbook that git cannot restore, a move to Excel, or a generated plan. A workbook written from a TOML copy must read back as the same plan and give the copy again byte for byte. The new workbook becomes the master; writing into a team's own layout is left to M2.
 
 On 2026-11-29 the maintainer chose to have no GUI of its own for now. M1b shows the progress of a running regression in the terminal, and a static HTML report without a server is a candidate for the proposal of M2 or M4; a web server or dashboard stays out of scope.
+
+On 2026-11-30 the maintainer chose how the status reaches a shared Excel. The tool writes the report of each regression, and CI places it in a shared folder (M2); the plan's own workbook is never written to. Updating a shared workbook in place is proposed only if that is not enough.
