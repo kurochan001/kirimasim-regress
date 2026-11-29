@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="350" viewBox="0 0 800 350">
   <title id="title">How an Excel plan and a TOML plan relate</title>
-  <desc id="desc">With Excel, people edit plan.xlsx, the master. plan export generates plan.toml, a copy that is never edited and whose diff is reviewed in git, and plan check in CI confirms that the copy matches the workbook. Without Excel, people write and edit plan.toml by hand; it is the plan itself and is reviewed and merged in git like code. Either way, run reads one plan and gives the same checks and outputs.</desc>
+  <desc id="desc">With Excel, people edit plan.xlsx, the master. plan export generates plan.toml, a copy that is never edited and whose diff is reviewed in git, and plan check in CI confirms that the copy matches the workbook. To restore a workbook that git cannot, plan export --xlsx writes one back from the TOML, without its formatting. Without Excel, people write and edit plan.toml by hand; it is the plan itself and is reviewed and merged in git like code. Either way, run reads one plan and gives the same checks and outputs.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -9,6 +9,7 @@
       .small { font-size: 14px; }
       .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
       .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .back { fill: none; stroke: #526a79; stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#head); }
       .check { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
     </style>
     <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
@@ -18,22 +19,24 @@
   <rect x="0.5" y="0.5" width="799" height="349" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="20" y="36" class="heading">With Excel</text>
   <g>
-    <rect x="20" y="52" width="210" height="108" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+    <rect x="20" y="52" width="200" height="108" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
     <text x="36" y="80" class="heading">plan.xlsx</text>
     <text x="36" y="104" class="label">The master</text>
     <text x="36" y="126" class="label">People edit it,</text>
     <text x="36" y="148" class="label">one at a time</text>
   </g>
-  <path d="M230 106h93" class="arrow"/>
-  <text x="280" y="96" text-anchor="middle" class="code">plan export</text>
+  <path d="M220 96h113" class="arrow"/>
+  <text x="280" y="86" text-anchor="middle" class="code">plan export</text>
+  <path d="M340 124h-113" class="back"/>
+  <text x="280" y="144" text-anchor="middle" class="small"><tspan class="code">--xlsx</tspan> restore</text>
   <g>
-    <rect x="330" y="52" width="230" height="108" rx="8" fill="#f5f8fa" stroke="#84aabc" stroke-dasharray="6 4"/>
-    <text x="346" y="80" class="heading">plan.toml · copy</text>
-    <text x="346" y="104" class="label">Generated, never edited</text>
-    <text x="346" y="126" class="label">Its diff is reviewed</text>
-    <text x="346" y="148" class="label">in git</text>
+    <rect x="340" y="52" width="220" height="108" rx="8" fill="#f5f8fa" stroke="#84aabc" stroke-dasharray="6 4"/>
+    <text x="356" y="80" class="heading">plan.toml · copy</text>
+    <text x="356" y="104" class="label">Generated, never edited</text>
+    <text x="356" y="126" class="label">Its diff is reviewed</text>
+    <text x="356" y="148" class="label">in git</text>
   </g>
-  <path d="M125 160v22h320v-22" class="check"/>
+  <path d="M120 160v22h330v-22" class="check"/>
   <text x="285" y="202" text-anchor="middle" class="small">plan check in CI: the copy matches the workbook</text>
   <text x="20" y="238" class="heading">Without Excel</text>
   <g>

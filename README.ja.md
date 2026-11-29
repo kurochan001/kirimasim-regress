@@ -64,7 +64,7 @@ python3 -m unittest discover -s tests
 | FIFO-001 | 背圧時に順序を保つ | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; ^UVM_ERROR(?! :); ^UVM_FATAL(?! :) |
 | | | | fifo_overflow | fifo_tb | +N=50 | 5 | 5m | 0 | ^ERROR |
 
-同じ計画を TOML で書くと、次のようになります。`plan export` はこのような写しをブックの横に書き、git で何が変わったかを見られるようにします。
+同じ計画を TOML で書くと、次のようになります。`plan export` はこのような写しをブックの横に書き、git で何が変わったかを見られるようにします。失われたブックは git から戻せ、`plan export --xlsx` で TOML から書き直すこともできます（書式は戻りません）。
 
 ```toml
 [plan]
@@ -104,7 +104,7 @@ top = "tb"
 
 Excel を使わないチームは、この TOML だけを手で書いて計画にできます。そのとき TOML のファイルは計画そのもので、コードと同じように git でレビューし、合わせておくブックもありません。[Excel と TOML の比較](docs/PLAN.ja.md#excel-を使わない計画)
 
-![Excel を使う場合、人は plan.xlsx を編集し、plan export が git で差分を見る TOML の写しを生成し、CI の plan check が 2 つを合わせる。Excel を使わない場合、人は plan.toml を手で編集する。どちらでも、run は 1 つの計画を読む。](docs/images/excel-toml.ja.svg)
+![Excel を使う場合、人は plan.xlsx を編集し、plan export が git で差分を見る TOML の写しを生成し、CI の plan check が 2 つを合わせる。git で戻せないブックは、plan export --xlsx で TOML から書き直す。Excel を使わない場合、人は plan.toml を手で編集する。どちらでも、run は 1 つの計画を読む。](docs/images/excel-toml.ja.svg)
 
 ## 回帰テストの流れ
 

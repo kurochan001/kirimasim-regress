@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="350" viewBox="0 0 800 350">
   <title id="title">Excel の計画と TOML の計画の関係</title>
-  <desc id="desc">Excel を使う場合、人は正本の plan.xlsx を編集する。plan export が写しの plan.toml を生成する。写しは編集せず、git でその差分をレビューする。CI の plan check が、写しがブックと一致するかを確かめる。Excel を使わない場合、人は plan.toml を手で書いて編集する。それは計画そのもので、コードと同じように git でレビューし、マージする。どちらでも、run は 1 つの計画を読み、同じ検査と出力になる。</desc>
+  <desc id="desc">Excel を使う場合、人は正本の plan.xlsx を編集する。plan export が写しの plan.toml を生成する。写しは編集せず、git でその差分をレビューする。CI の plan check が、写しがブックと一致するかを確かめる。git で戻せないブックは、plan export --xlsx で TOML から書き直せる。書式は戻らない。Excel を使わない場合、人は plan.toml を手で書いて編集する。それは計画そのもので、コードと同じように git でレビューし、マージする。どちらでも、run は 1 つの計画を読み、同じ検査と出力になる。</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -9,6 +9,7 @@
       .small { font-size: 14px; }
       .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
       .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .back { fill: none; stroke: #526a79; stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#head); }
       .check { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
     </style>
     <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
@@ -18,22 +19,24 @@
   <rect x="0.5" y="0.5" width="799" height="349" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="20" y="36" class="heading">Excel を使う場合</text>
   <g>
-    <rect x="20" y="52" width="210" height="108" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+    <rect x="20" y="52" width="200" height="108" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
     <text x="36" y="80" class="heading">plan.xlsx</text>
     <text x="36" y="104" class="label">正本</text>
     <text x="36" y="126" class="label">人が編集する</text>
     <text x="36" y="148" class="label">一度に 1 人</text>
   </g>
-  <path d="M230 106h93" class="arrow"/>
-  <text x="280" y="96" text-anchor="middle" class="code">plan export</text>
+  <path d="M220 96h113" class="arrow"/>
+  <text x="280" y="86" text-anchor="middle" class="code">plan export</text>
+  <path d="M340 124h-113" class="back"/>
+  <text x="280" y="144" text-anchor="middle" class="small"><tspan class="code">--xlsx</tspan>（復旧）</text>
   <g>
-    <rect x="330" y="52" width="230" height="108" rx="8" fill="#f5f8fa" stroke="#84aabc" stroke-dasharray="6 4"/>
-    <text x="346" y="80" class="heading">plan.toml（写し）</text>
-    <text x="346" y="104" class="label">生成する。編集しない</text>
-    <text x="346" y="126" class="label">git で差分を</text>
-    <text x="346" y="148" class="label">レビューする</text>
+    <rect x="340" y="52" width="220" height="108" rx="8" fill="#f5f8fa" stroke="#84aabc" stroke-dasharray="6 4"/>
+    <text x="356" y="80" class="heading">plan.toml（写し）</text>
+    <text x="356" y="104" class="label">生成する。編集しない</text>
+    <text x="356" y="126" class="label">git で差分を</text>
+    <text x="356" y="148" class="label">レビューする</text>
   </g>
-  <path d="M125 160v22h320v-22" class="check"/>
+  <path d="M120 160v22h330v-22" class="check"/>
   <text x="285" y="202" text-anchor="middle" class="small">CI の plan check：写しがブックと一致するかを確かめる</text>
   <text x="20" y="238" class="heading">Excel を使わない場合</text>
   <g>

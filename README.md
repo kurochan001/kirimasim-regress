@@ -64,7 +64,7 @@ A team writes its plan in an Excel workbook: one row per test in the sheet `plan
 | FIFO-001 | FIFO keeps order under back-pressure | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; ^UVM_ERROR(?! :); ^UVM_FATAL(?! :) |
 | | | | fifo_overflow | fifo_tb | +N=50 | 5 | 5m | 0 | ^ERROR |
 
-In TOML, the same plan reads as below. `plan export` writes such a copy beside the workbook, so that git can show what changed.
+In TOML, the same plan reads as below. `plan export` writes such a copy beside the workbook, so that git can show what changed. A lost workbook is restored from git, and `plan export --xlsx` can also write one again from the TOML, without its formatting.
 
 ```toml
 [plan]
@@ -104,7 +104,7 @@ An item is one thing to verify, with an ID and a priority. Each of its tests nam
 
 A team that does not use Excel can write this TOML alone, by hand. The TOML file is then the plan itself: it is reviewed in git like code, and there is no workbook to keep in step with it. [Excel and TOML compared](docs/PLAN.md#a-plan-without-excel)
 
-![With Excel, people edit plan.xlsx, plan export generates the TOML copy whose diff git shows, and plan check in CI keeps the two in step. Without Excel, people edit plan.toml by hand. Either way, run reads one plan.](docs/images/excel-toml.svg)
+![With Excel, people edit plan.xlsx, plan export generates the TOML copy whose diff git shows, and plan check in CI keeps the two in step. plan export --xlsx writes a workbook back from the TOML when git cannot restore one. Without Excel, people edit plan.toml by hand. Either way, run reads one plan.](docs/images/excel-toml.svg)
 
 ## How a regression will work
 

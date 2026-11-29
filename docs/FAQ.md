@@ -57,7 +57,7 @@ Read it first. A plan is code: running it runs the commands it names, with your 
 
 ### We do not use Excel. Can we write the plan in TOML only?
 
-Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. The plan check, the run and the outputs are the same as for a workbook, and `plan export`, `plan check` and `plan dump` are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
+Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. The plan check, the run and the outputs are the same as for a workbook, and `plan export`, `plan check` and `plan dump` are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
 ### Why is our CSV plan rejected with an encoding error?
 
@@ -70,6 +70,10 @@ Excel turns text such as `1-3` into a date as it is typed, so the planned reader
 ### Why does `git diff` stop on our workbook?
 
 If git's text conversion command fails, `git diff` stops with `fatal: unable to read files to diff` and shows nothing (checked with git 2.43.0). So point the pattern in `.gitattributes` only at plan workbooks, such as `plans/*.xlsx`, and not at report workbooks or templates. Git also gives the command a temporary copy in another directory, so name the mapping with `plan dump --map <file>` or keep it in the workbook. GitHub does not use a local text conversion; review the TOML copy there. [Keeping an Excel plan under version control](PLAN.md#keeping-an-excel-plan-under-version-control)
+
+### Our workbook is broken. Can we get it back from the TOML?
+
+First restore it from git. The workbook and its TOML copy are committed together, so `git checkout <commit> -- plan.xlsx` brings back a committed version with its formatting, and a workbook that cannot be read fails `plan check` before it is merged. If git cannot help, the planned `plan export plan.toml --xlsx plan.xlsx` (M1d) writes a workbook in the generic layout from the TOML copy. The items, tests, builds, defaults, pass rules, seeds and notes come back; formatting, comments, other sheets and a company's own layout do not. The new workbook is then the master, and the TOML is generated again from it. [Keeping an Excel plan under version control](PLAN.md#keeping-an-excel-plan-under-version-control)
 
 ## Runs and verdicts
 
