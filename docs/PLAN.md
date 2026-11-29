@@ -270,6 +270,10 @@ The tool measures no coverage and makes no stimulus: the simulator and the testb
 
 ### Three kinds of coverage
 
+Each verification item focuses on functional coverage. It tracks which conditions in the specification the passing tests reached. For a FIFO, the goals might be to reach empty, reach full and wrap a pointer. Function coverage records which functions were called. [FIFO hit counts](#how-coverage-is-counted)
+
+M3a counts named goals from testbench logs. M3b reads functional coverage from the simulator, including covergroups and assertion cover statements. M3c reports RTL code coverage by design scope, such as which lines and branches ran. [Milestones](#milestones)
+
 | Kind | What it shows | Where the plan writes the goal | Where the numbers come from |
 | --- | --- | --- | --- |
 | Named goals in the log | That the testbench reached a condition it names, by printing a line such as `COVER reset/empty` | For each item, in Coverage goals | The run's log, through a pattern of the plan. It needs nothing from the simulator, so it works with Icarus Verilog and with kirimasim as it is today. The testbenches of the corpus report their goals in this way |
