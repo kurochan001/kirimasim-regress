@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="788" height="236" viewBox="0 0 788 236">
+  <title id="title">A timeout in one of three FIFO test runs</title>
+  <desc id="desc">The plan item FIFO-001 runs fifo_order with three seeds. Seeds 1 and 3 pass. Seed 2 times out, which gives the item a timeout verdict.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #1e3446; }
+      .heading { font-size: 17px; font-weight: 650; }
+      .code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .seed { font-size: 16px; font-weight: 600; }
+      .pass { font-size: 15px; fill: #195e47; font-weight: 650; }
+      .timeout { font-size: 15px; fill: #794411; font-weight: 650; }
+    </style>
+    <marker id="arrow" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#627989" stroke-width="1.4" stroke-linejoin="round"/>
+    </marker>
+    <symbol id="pass" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="8.3" fill="#e7f4ec" stroke="#267258" stroke-width="1.4"/>
+      <path d="m5.8 10 2.8 2.9 5.4-6" fill="none" stroke="#267258" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="timeout" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="8.3" fill="#fff2d9" stroke="#97601d" stroke-width="1.4"/>
+      <path d="M10 4.9V10l3.9 2.6" fill="none" stroke="#97601d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+  <rect x="0.5" y="0.5" width="787" height="235" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <g class="heading">
+    <text x="24" y="33">Plan item</text>
+    <text x="285" y="33">Individual runs</text>
+    <text x="568" y="33">Item verdict</text>
+  </g>
+  <g fill="none" stroke="#627989" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M210 135h71" marker-end="url(#arrow)"/>
+    <path d="M245 135V77h36" marker-end="url(#arrow)"/>
+    <path d="M245 135v58h36" marker-end="url(#arrow)"/>
+    <path d="M489 77h37v116h-37"/>
+    <path d="M489 135h75" marker-end="url(#arrow)"/>
+  </g>
+  <g>
+    <rect x="24" y="82" width="186" height="106" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+    <text x="40" y="113" class="code" font-size="23" font-weight="650">FIFO-001</text>
+    <text x="40" y="139" font-size="15">Keep FIFO order</text>
+    <text x="40" y="169" class="code" font-size="16" fill="#3e5b74">fifo_order</text>
+  </g>
+  <g transform="translate(285 54)">
+    <rect width="204" height="46" rx="8" fill="#ffffff" stroke="#9ac7b9"/>
+    <text x="15" y="29" class="seed">Seed 1</text>
+    <path d="M85 11v24" stroke="#d9e1e8"/>
+    <use href="#pass" x="92" y="14" width="18" height="18"/>
+    <text x="115" y="28.5" class="pass">Pass</text>
+  </g>
+  <g transform="translate(285 112)">
+    <rect width="204" height="46" rx="8" fill="#ffffff" stroke="#d59d58"/>
+    <text x="15" y="29" class="seed">Seed 2</text>
+    <path d="M85 11v24" stroke="#d9e1e8"/>
+    <use href="#timeout" x="92" y="14" width="18" height="18"/>
+    <text x="115" y="28.5" class="timeout">Timeout</text>
+  </g>
+  <g transform="translate(285 170)">
+    <rect width="204" height="46" rx="8" fill="#ffffff" stroke="#9ac7b9"/>
+    <text x="15" y="29" class="seed">Seed 3</text>
+    <path d="M85 11v24" stroke="#d9e1e8"/>
+    <use href="#pass" x="92" y="14" width="18" height="18"/>
+    <text x="115" y="28.5" class="pass">Pass</text>
+  </g>
+  <g>
+    <rect x="568" y="82" width="196" height="106" rx="8" fill="#fff3dc" stroke="#c59252"/>
+    <text x="584" y="117" font-size="23" font-weight="700" style="fill: #764413">Timeout</text>
+    <text x="584" y="145" font-size="15">2 of 3 runs passed</text>
+    <text x="584" y="170" font-size="15">Timeout on seed 2</text>
+  </g>
+</svg>

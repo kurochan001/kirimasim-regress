@@ -2,14 +2,73 @@
 
 [日本語](README.ja.md)
 
-A planned regression runner and report generator for SystemVerilog verification. It will run the tests of a verification plan in parallel, judge each run by the plan's rules, and write the results as an Excel verification report in a format the user defines, with a Markdown summary.
+[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Handoff](HANDOFF.md)
 
-Status (2026-11-29): planning only. Nothing is implemented yet. See the [plan](docs/PLAN.md).
+[![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
+[![Target platforms: Linux and macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.md#where-it-runs)
+[![License: undecided](https://img.shields.io/badge/license-undecided-5E6670)](docs/PLAN.md#approvals-this-plan-needs)
 
-- It drives simulators as external commands and reads only their documented outputs, so it is separate from any simulator.
-- It starts with [kirimasim](https://github.com/kurochan001/kirimasim) and Icarus Verilog, through adapters that other simulators can use as well.
-- Company report templates and verification plans stay with the user; this repository will carry only generic examples.
+kirimasim-regress is a proposed regression runner for SystemVerilog verification. Its purpose is to take a verification plan, run its tests across seeds, and show which requirements passed. From a row in the Excel report, a reviewer will be able to find the failing seed, the first error and the command that reproduces it.
 
-The first acceptance corpus is the examples of [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method): [`examples/lsi-verification-method`](examples/lsi-verification-method/README.md) writes a plan of its 166 configurations. Plans can be written in Excel, CSV, TOML or JSON ([plan](docs/PLAN.md#verification-plan)).
+As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
 
-The licence of this repository is not decided yet.
+## Generate an example plan
+
+From the root of this repository, use Git and Python 3.11 or later. The generator uses the Python standard library and runs without a simulator. The following commands create a fresh checkout of the example collection and pin it to the revision used for acceptance.
+
+```sh
+git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
+git -C ../lsi-regress-example switch --detach 2a9aa2f
+python3 examples/lsi-verification-method/make_plan.py \
+    --lsi ../lsi-regress-example --out lsi-smoke.json
+```
+
+```text
+139 examples, 166 tests -> lsi-smoke.json
+```
+
+The generator reads `tools/regressions.json`, selects simulation examples that use only `iverilog` and `vvp`, and expands each parameter combination into a named test. Three entries from the pinned registry show how 139 examples become 166 tests. [Source registry at 2a9aa2f](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
+
+| Example | Parameters in the registry | Tests in the plan |
+| --- | --- | --- |
+| `local-fifo` | Depth 1, 3 or 8 × width 8 or 16 | 6, including `local-fifo-depth3-width8` |
+| `local-apb` | Wait cycles 0, 1 or 3 | 3, including `local-apb-wait0` |
+| `local-cordic` | One configuration | 1, named `local-cordic` |
+
+Open `lsi-smoke.json` and look for a test name to find its runner script and arguments. The defaults are `--profile smoke` and `--seed 17`. Use `--out lsi-smoke.toml` to write the same plan as TOML. Both forms record the source commit and the registry's SHA-256. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
+
+The generator's unit tests run from this repository alone.
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+## How a regression will work
+
+The proposed runner will read Excel, CSV, TOML or JSON into one plan. It will run selected tests in parallel, then check each run's exit code and required or forbidden log patterns. For a runner script it will also check the JUnit result. Each item will bring together the outcomes of its selected tests and seeds. [Plan formats](docs/PLAN.md#verification-plan) · [Judging rules](docs/PLAN.md#judging)
+
+![Example of the proposed verdict for FIFO-001. Seeds 1 and 3 pass, seed 2 times out, and the item is reported as a timeout.](docs/images/seed-verdict.svg)
+
+In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/`. A diagnostic rerun with the same seed gets its own attempt directory, so the first log and the rerun waveform can be inspected together.
+
+| Planned output | What it answers | Milestone |
+| --- | --- | --- |
+| `results.jsonl` | Which command ran with which seed, how did it end, and where are its logs? | M1 |
+| `summary.md` | Which items need attention, and was the regression partial or interrupted? | M1 |
+| `junit.xml` | Which runs should the CI system show as failed? | M1 |
+| `report.xlsx` | How did each verification item fare? Results appear beside the plan rows or in a copy of the team's template. | M2 |
+
+## Roadmap
+
+| Milestone | Proposed scope |
+| --- | --- |
+| M0 | Package layout, license, contributor rules and CI on Linux and macOS |
+| M1 | Plan validation, local parallel runs, judging, and acceptance against the reference runner |
+| M2 | Excel reports from a verification workbook or a team's template |
+| M3 | Named goals from logs, functional coverage and RTL code coverage |
+| M4 | Compare regressions, reproduce failures by seed and explore seeds for unmet goals |
+| M5 | Submit jobs to cluster schedulers such as LSF and Slurm |
+| M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
+
+The design plan gives the acceptance criteria for each milestone. The handoff lists the decisions awaiting approval, including the repository license and the Excel dependency. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)

@@ -2,14 +2,73 @@
 
 [English](README.md)
 
-SystemVerilog の検証のための、回帰テストの実行と報告書の生成を行うツールの計画です。検証計画のテストを並列に実行し、計画の規則で各実行を判定し、結果を利用者が決めた形式の Excel の検証結果報告書と Markdown の要約に書き出します。
+[サンプル計画の生成](#サンプル計画の生成) · [回帰テストの流れ](#回帰テストの流れ) · [ロードマップ](#ロードマップ) · [設計計画](docs/PLAN.ja.md) · [引き継ぎ](HANDOFF.ja.md)
 
-状態（2026-11-29）：計画のみで、まだ何も実装していません。[計画](docs/PLAN.ja.md)を参照してください。
+[![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
+[![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
+[![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
+[![ライセンスは未決定](https://img.shields.io/badge/license-undecided-5E6670)](docs/PLAN.ja.md#この計画に必要な承認)
 
-- シミュレータは外部のコマンドとして動かし、文書化された出力だけを読むので、どのシミュレータからも独立しています。
-- まず [kirimasim](https://github.com/kurochan001/kirimasim) と Icarus Verilog から始め、ほかのシミュレータも使えるアダプターの形にします。
-- 会社の報告書のテンプレートや検証計画は利用者の手元に置き、このリポジトリには一般的な見本だけを置きます。
+kirimasim-regress は、SystemVerilog の検証計画に沿ってテストを複数のシードで実行し、どの要求を満たしたかを報告するための回帰ツールです。Excel 報告書の項目から、失敗したシード、最初のエラー、再現用のコマンドまでたどれるようにする計画です。
 
-最初の受入用の題材は [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) の検証例です。[`examples/lsi-verification-method`](examples/lsi-verification-method/README.ja.md) が、その 166 構成の計画を書きます。計画は Excel、CSV、TOML、JSON のどれでも書けます（[計画](docs/PLAN.ja.md#検証計画)）。
+2026-11-29 時点で使えるのは、サンプルの検証計画を生成し、実行対象となるテストを確認する機能です。回帰の実行、シミュレータとの接続、報告書の生成は提案段階です。最初に対応する予定のシミュレータは kirimasim と Icarus Verilog で、どちらも外部コマンドとして起動します。各チームの検証計画と報告書テンプレートは利用者の手元に置きます。[シミュレータ本体の kirimasim](https://github.com/kurochan001/kirimasim) · [設計計画](docs/PLAN.ja.md)
 
-このリポジトリのライセンスはまだ決まっていません。
+## サンプル計画の生成
+
+このリポジトリのルートで、Git と Python 3.11 以降を使います。計画の生成に必要なのは Python の標準ライブラリだけで、シミュレータのインストールは不要です。次のコマンドで検証例を新しいディレクトリに取得し、受入用に選んだ版に固定します。
+
+```sh
+git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
+git -C ../lsi-regress-example switch --detach 2a9aa2f
+python3 examples/lsi-verification-method/make_plan.py \
+    --lsi ../lsi-regress-example --out lsi-smoke.json
+```
+
+```text
+139 examples, 166 tests -> lsi-smoke.json
+```
+
+生成スクリプトは `tools/regressions.json` を読み、`iverilog` と `vvp` だけを使うシミュレーション例を選びます。パラメータの組み合わせごとに名前を付けてテストを作るため、139 例から 166 件のテストができます。次の表は固定版に含まれる 3 例です。[固定版 2a9aa2f の登録表](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
+
+| 検証例 | 登録されているパラメータ | 計画に入るテスト |
+| --- | --- | --- |
+| `local-fifo` | 深さ 1・3・8 × 幅 8・16 | 6 件。例は `local-fifo-depth3-width8` |
+| `local-apb` | 待ちサイクル数 0・1・3 | 3 件。例は `local-apb-wait0` |
+| `local-cordic` | 1 構成 | `local-cordic` の 1 件 |
+
+`lsi-smoke.json` を開いてテスト名を検索すると、起動するスクリプトと引数が分かります。既定値は `--profile smoke` と `--seed 17` です。`--out lsi-smoke.toml` を指定すると、同じ計画を TOML で保存できます。どちらの形式にも、元のコミットと登録表の SHA-256 が記録されます。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+
+生成スクリプトの単体テストは、このリポジトリだけで実行できます。
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+## 回帰テストの流れ
+
+提案中の回帰ツールは、Excel・CSV・TOML・JSON を共通の検証計画として読み込みます。選択したテストを並列に実行し、終了コードと、ログに必要なパターン・禁止するパターンで各実行を判定します。ランナースクリプトを使う場合は JUnit の結果も確認します。最後に、選択したテストとシードの結果を検証項目ごとにまとめます。[検証計画の形式](docs/PLAN.ja.md#検証計画) · [判定規則](docs/PLAN.ja.md#判定)
+
+![検証項目 FIFO-001 の判定例。シード 1 と 3 は合格、シード 2 はタイムアウトとなり、項目全体の判定もタイムアウトになる。](docs/images/seed-verdict.ja.svg)
+
+この例でシード 2 の原因を調べるには、`runs/fifo_order/2/attempt-1/` を開きます。同じシードで診断用に再実行すると別の試行ディレクトリが作られるため、初回のログと再実行の波形を並べて調べられます。
+
+| 予定している出力 | 確認できること | 導入予定 |
+| --- | --- | --- |
+| `results.jsonl` | どのコマンドをどのシードで実行したか、どう終了したか、ログはどこにあるか | M1 |
+| `summary.md` | 確認が必要な項目はどれか、一部だけの実行か、途中で中断したか | M1 |
+| `junit.xml` | CI のテスト結果にどの実行を失敗として表示するか | M1 |
+| `report.xlsx` | 各検証項目の結果。検証計画の各行の横、またはチームのテンプレートのコピーに記入する | M2 |
+
+## ロードマップ
+
+| マイルストーン | 計画している内容 |
+| --- | --- |
+| M0 | パッケージ構成、ライセンス、開発ルール、Linux・macOS での CI |
+| M1 | 計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合 |
+| M2 | 検証計画のブックやチームのテンプレートから Excel 報告書を生成 |
+| M3 | ログに記録した目標の達成判定、機能カバレッジ、RTL のコードカバレッジ |
+| M4 | 回帰結果の比較、シードによる失敗の再現、未達の目標に向けたシードの探索 |
+| M5 | LSF・Slurm などのクラスタスケジューラへのジョブ投入 |
+| M6 | 波形、チェックポイント、実行間の比較を使った失敗の原因調査 |
+
+設計計画には各マイルストーンの受入条件があります。引き継ぎには、このリポジトリのライセンスや Excel 用ライブラリの採用など、承認待ちの事項をまとめています。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [引き継ぎ](HANDOFF.ja.md)
