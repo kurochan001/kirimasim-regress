@@ -5,12 +5,14 @@
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -47,6 +49,78 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual(json.loads(make_plan.to_json(plan)), plan)
         self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
 
+    def test_toml_preserves_empty_arrays(self):
+        plan, _, _ = self.plan()
+        plan["item"][0]["test"] = []
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+        plan["item"] = []
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+
+    def test_source_commit_belongs_to_the_requested_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", root], check=True)
+            subprocess.run(["git", "-C", root, "-c", "user.name=Test",
+                            "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                            "commit", "--allow-empty", "-qm", "Fixture"], check=True)
+            expected = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True)
+            self.assertEqual(make_plan.source_commit(root), expected.strip())
+            exported_corpus = root / "export"
+            exported_corpus.mkdir()
+            self.assertEqual(make_plan.source_commit(exported_corpus), "")
+            linked = root / "linked"
+            subprocess.run(["git", "-C", root, "worktree", "add", "-q", "--detach", linked], check=True)
+            with patch.dict(os.environ, {"GIT_DIR": str(root / ".git"),
+                                         "GIT_COMMON_DIR": str(root / "missing")}):
+                self.assertEqual(make_plan.source_commit(exported_corpus), "")
+                self.assertEqual(make_plan.source_commit(linked), expected.strip())
+
+    def test_cli_preserves_input_registry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            registry = root / "tools/regressions.json"
+            original = json.dumps(REGISTRY).encode()
+            registry.write_bytes(original)
+            hardlink = root / "hardlink.json"
+            hardlink.hardlink_to(registry)
+            symlink = root / "symlink.json"
+            symlink.symlink_to(registry)
+            for out in (registry, hardlink, symlink):
+                with self.subTest(out=out):
+                    result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root,
+                                             "--out", out], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("source registry", result.stderr)
+                    self.assertEqual(registry.read_bytes(), original)
+
+    def test_invalid_registry_preserves_existing_output(self):
+        good = REGISTRY["examples"][1]
+        no_script = {k: v for k, v in good.items() if k != "script"}
+        invalid_inputs = [
+            (dict(REGISTRY, schema_version=2), "schema_version"),
+            (dict(REGISTRY, schema_version=True), "schema_version"),
+            (dict(REGISTRY, examples=[no_script]), "script"),
+            (dict(REGISTRY, examples=[dict(good, matrix={"depth": "10"})]), "matrix"),
+            (dict(REGISTRY, examples=[dict(good, summary=["not text"])]), "summary"),
+            (dict(REGISTRY, examples=[dict(good, summary="\ud800")]), "utf-8"),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            for registry, message in invalid_inputs:
+                (root / "tools/regressions.json").write_text(json.dumps(registry), encoding="utf-8")
+                for fmt in ("json", "toml"):
+                    with self.subTest(message=message, fmt=fmt):
+                        out = root / f"saved.{fmt}"
+                        out.write_bytes(b"# previous output\n")
+                        result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root,
+                                                 "--out", out], capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn(message, result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+                        self.assertEqual(out.read_bytes(), b"# previous output\n")
+
     def test_selects_pure_icarus_simulation_only(self):
         plan, examples, tests = self.plan()
         self.assertEqual([i["id"] for i in plan["item"]], ["a-plain", "b-matrix"])
@@ -75,7 +149,7 @@ class MakePlanTests(unittest.TestCase):
     def test_summary_round_trips_in_both_formats(self):
         title = '検証🔬 "quoted" \\path ' + "".join(chr(n) for n in range(32)) + "\x7f"
         entry = dict(REGISTRY["examples"][1], summary=title)
-        plan = make_plan.make_plan({"examples": [entry]}, profile="smoke", seed=17,
+        plan = make_plan.make_plan(dict(REGISTRY, examples=[entry]), profile="smoke", seed=17,
                                    registry_sha256="0" * 64, commit="abc")
         self.assertEqual(json.loads(make_plan.to_json(plan))["item"][0]["title"], title)
         self.assertEqual(tomllib.loads(make_plan.to_toml(plan))["item"][0]["title"], title)
