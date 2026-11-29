@@ -37,7 +37,7 @@ There is one plan schema and four ways to write it. All four are read into the s
 
 | Form | For | Read with |
 | --- | --- | --- |
-| Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (a new dependency; approval is needed before M1) |
+| Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (approved for M1d) |
 | CSV (`.csv`) | The same table saved as CSV, read without any dependency | The standard library (`csv`) |
 | TOML (`.toml`) | Plans kept as text under version control, where differences are reviewed line by line | The standard library (`tomllib`, Python 3.11 and later) |
 | JSON (`.json`) | Plans that tools generate, such as `examples/lsi-verification-method/make_plan.py` | The standard library (`json`) |
@@ -384,7 +384,7 @@ The M1 draft returns 1 for known failures alone, with an option to allow them.
 - When the plan has Refs, a sheet lists each reference with its items and their results, and the items that have no reference.
 - From M3, coverage has sheets of its own, one for each kind and never one total: the goals of each item with what was needed and what was reached; and code coverage for each build, scope and metric, with the numbers of points reached, not reached, excluded and not measured, before and after the exclusions, and the list of the points not reached. Each sheet names the simulator and its version, and the runs that were not counted.
 - From M4, a sheet of seeds: the master seed, the fixed and the exploring seeds of each test, and the failed seeds with their commands.
-- Excel is written through openpyxl (MIT licence; a new dependency, the same approval as for reading).
+- M2 uses openpyxl to write Excel reports.
 - What openpyxl keeps when it reads a workbook and writes it again decides how good a filled copy is. Checked with openpyxl 3.1.5: merged cells, comments, data validation, conditional formatting, links, frozen panes, filters, hidden rows, column widths and a chart came through. A picture came through only with Pillow installed; without it, the picture was dropped with no warning. A text box that was put into the test workbook was lost, also with no warning: openpyxl reads charts and pictures from a sheet's drawing and nothing else. A company's template with a logo or a drawn approval box is therefore at risk, and so is a plan workbook that holds one. M2 measures this and decides (see "Risks and open questions").
 - Text that comes from a log, a plan or a file's name is written as text. openpyxl stores a string that starts with `=` as a formula (checked with 3.1.5), so the tool sets the cell's type to text for every such value.
 - `kirimasim-regress report <directory>` writes the reports again from `results.jsonl` without running anything, for example with another template.
@@ -573,9 +573,9 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 - Putting result columns beside each test's row lets a reader see a plan item and its results on the same line, in the file they already know. The original workbook is never changed, so a run cannot damage the plan.
 - A company's own report format is still filled from its template through a mapping file, because report formats are fixed by teams and customers.
 
-### openpyxl, with CSV as the way round
+### Why openpyxl for Excel and CSV for plain tables
 
-- Reading and writing `.xlsx` with the standard library alone would mean writing an Office Open XML implementation; openpyxl (MIT licence) is the common library for it. It is a new dependency and needs approval; until then, saving the workbook as CSV lets the tool read the plan without it.
+- Using openpyxl for `.xlsx` files saves the project from implementing Office Open XML. Teams that only need the plan table can export it as CSV and read it with the Python standard library.
 
 ### lsi-verification-method as the first corpus
 
@@ -615,7 +615,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 2. On 2026-11-29 the maintainer approved the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) for this repository. [Licence text](../LICENSE)
 3. The rules for contributors and AI assistants (M0).
 4. Each new dependency:
-   - openpyxl, needed from M1 to read Excel plans and from M2 to write Excel reports (until it is approved, an Excel plan can be saved as CSV and read that way). It brings one required dependency of its own, et_xmlfile. Both are under the MIT licence; the versions looked up on 2026-11-29 are openpyxl 3.1.5 and et_xmlfile 2.0.0.
+   - On 2026-11-29 the maintainer approved openpyxl for reading Excel plans in M1d and writing Excel reports in M2. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
    - Any library for cluster backends.

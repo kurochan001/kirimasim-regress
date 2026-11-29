@@ -71,7 +71,7 @@ In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/
 | M5 | Submit jobs to cluster schedulers such as LSF and Slurm |
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
-The design plan gives the acceptance criteria for each milestone. The handoff lists the decisions awaiting approval, including contributor rules and the Excel dependency. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)
+The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The handoff lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)
 
 ## License
 
