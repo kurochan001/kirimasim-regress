@@ -16,6 +16,34 @@ python3 examples/lsi-verification-method/make_plan.py \
 
 生成した計画のスクリプトパスは、題材のチェックアウトを基準とします。この例のように計画ファイルをチェックアウトの外に書く場合、M1 の実行コマンドには `--root ../lsi-verification-method` を指定します。
 
+## 計画に書くもの
+
+計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。TOML では、それぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。
+
+| キー | 内容 |
+| --- | --- |
+| `plan.name` | この題材の計画の決まった名前 |
+| `plan.profile`、`plan.seed` | 計画を作ったときの `--profile` と `--seed`。プロファイルに対応するランナーのテストでは、`args` にも入る |
+| `plan.source` | 計画の元。`repository`、`commit`（Git の管理情報がなければ空）、`registry`、`registry_sha256` |
+| `item.id`、`item.title` | 例の `id` と、登録表にあればその `summary` |
+| `test.name` | `tools/run_regression.py` のジョブの名前。例の `id` に、行列のキーごとの `-<key><value>` を続けたもの |
+| `test.script`、`test.args` | 題材のチェックアウトを基準にしたランナースクリプトのパスと、その引数 |
+| `test.out_arg`、`test.junit` | ツールは `--out` の後に新しい出力先を渡し、ランナーはそこに `junit.xml` を書く |
+| `test.timeout_arg` | `--timeout`。ツールは、計画の `command_timeout` をこれで渡す |
+| `test.pass.exit_codes` | `[0]` |
+
+## 比較元の CI と照合するには
+
+lsi-verification-method のワークフロー「Kirimasim latest」が、kirimasim の比較元です。その smoke ジョブは `tools/run_kirimasim_examples.py --profile smoke --seed 17 --jobs 2 --command-timeout 60 --job-timeout 900` を実行します。このスクリプトは、`tools/run_regression.py` に `--job-timeout 900`、`--command-timeout 70`（60 秒に 5 秒の余裕を 2 回足したもの）、`--child-timeout 900` を渡します。Icarus Verilog では、M1e が `tools/run_regression.py` を自分で実行します。[2a9aa2f のワークフロー](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/.github/workflows/kirimasim.yml)
+
+- ツールの `timeout` は `--job-timeout` に、`command_timeout` は `--command-timeout` にあたります。照合するときは、どちらも比較元と同じ値にします。
+- 計画には、`--child-timeout` を渡すフィールドがありません。これを受け取るのは `local-regression-report` だけで、その既定は 600 秒です。M1e でこれに比較元と同じ値をどう渡すかは、決まっていません。
+- 決まった kirimasim のコミットでの比較元の実行は、ワークフローを手で起動して作ります。そのリポジトリへの書き込みの権限が要ります。`commit` を空にすると、最新の main を使います。実行は、起動したブランチの題材を使います。2026-11-29 の時点では `2a9aa2f` です。
+
+```sh
+gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
+```
+
 ## 確かめたこと（2026-11-29）
 
 - 166 件のテストの名前、スクリプト、引数が、lsi-verification-method `2a9aa2f` で同じ 139 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。

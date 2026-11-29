@@ -18,6 +18,10 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 The generator writes JSON or TOML with the standard library. The proposed runner will also read CSV. For teams using Excel, openpyxl is approved for reading plans in M1d and writing reports in M2. A mapping will identify the sheet, header row and columns in an existing workbook. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
+### Which kirimasim will the runner need?
+
+The planned kirimasim adapter targets the latest main of kirimasim. It reads the result file of `--result=<file>` and passes `--fail-on-error`, which kirimasim added in P10 M1 on 2026-11-29. The 0.3.0 release of 2026-11-26 has neither, and the tool will not start tests on such a kirimasim. The project version on main is still 0.3.0, so tell builds apart by the commit that `kirimasim --version` prints. Plan generation needs no simulator. [kirimasim adapter](PLAN.md#judging) · [kirimasim phases](GLOSSARY.md#kirimasim-phases-and-terms)
+
 ### How can I generate a nightly plan and check which inputs it used?
 
 After the README checkout step, run this command from the root of this repository. It writes a new TOML plan with seed 23.

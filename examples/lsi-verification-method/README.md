@@ -16,6 +16,34 @@ The plan is written as JSON, the form for plans that tools generate; an `--out` 
 
 Script paths in the generated plan are relative to the corpus checkout. When the plan is written outside that checkout as above, the planned M1 run command needs `--root ../lsi-verification-method`.
 
+## What the plan contains
+
+The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them. In the TOML they are the tables `[plan]`, `[[item]]` and `[[item.test]]`.
+
+| Key | What it holds |
+| --- | --- |
+| `plan.name` | A fixed name for this corpus plan |
+| `plan.profile`, `plan.seed` | The `--profile` and `--seed` the plan was made with. Each test whose runner takes a profile has them in its `args` too |
+| `plan.source` | Where the plan came from: `repository`, `commit` (empty without Git metadata), `registry` and `registry_sha256` |
+| `item.id`, `item.title` | The example's `id` and, when the registry has one, its `summary` |
+| `test.name` | The job name of `tools/run_regression.py`: the example's `id`, then `-<key><value>` for each matrix key |
+| `test.script`, `test.args` | The runner script, relative to the corpus checkout, and its arguments |
+| `test.out_arg`, `test.junit` | The tool passes a new output directory after `--out`; the runner writes `junit.xml` in it |
+| `test.timeout_arg` | `--timeout`. The tool passes the plan's `command_timeout` through it |
+| `test.pass.exit_codes` | `[0]` |
+
+## Comparing with the reference CI
+
+The "Kirimasim latest" workflow of lsi-verification-method is the reference for kirimasim. Its smoke job runs `tools/run_kirimasim_examples.py --profile smoke --seed 17 --jobs 2 --command-timeout 60 --job-timeout 900`. That script runs `tools/run_regression.py` with `--job-timeout 900`, `--command-timeout 70` (60 s plus twice a margin of 5 s) and `--child-timeout 900`. For Icarus Verilog, M1e runs `tools/run_regression.py` itself. [Workflow at 2a9aa2f](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/.github/workflows/kirimasim.yml)
+
+- The tool's `timeout` matches `--job-timeout`, and its `command_timeout` matches `--command-timeout`. Set both to the reference's values when comparing.
+- The plan has no field for `--child-timeout`. Only `local-regression-report` takes it, with a default of 600 s. How M1e gives it the reference's value is not decided.
+- A reference run at a given kirimasim commit is made by starting the workflow by hand, which needs write access to that repository. An empty `commit` uses the latest main. The run uses the corpus of the branch it starts on; on 2026-11-29 that is `2a9aa2f`.
+
+```sh
+gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
+```
+
 ## What was checked (2026-11-29)
 
 - The 166 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 139 examples at lsi-verification-method `2a9aa2f`.

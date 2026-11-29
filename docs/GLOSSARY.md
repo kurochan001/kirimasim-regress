@@ -4,7 +4,7 @@
 
 The example generator already writes verification plans. The terms for running tests, judging results and reporting coverage describe the proposed runner.
 
-[Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Coverage](#coverage) · [CI and scheduling](#ci-and-scheduling)
+[Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Coverage](#coverage) · [CI and scheduling](#ci-and-scheduling) · [kirimasim phases and terms](#kirimasim-phases-and-terms)
 
 ## Plans and tests
 
@@ -61,3 +61,19 @@ The example generator already writes verification plans. The terms for running t
 | CI artifact | A file or directory retained by CI after a job ends. L2 plans to retain logs and machine-readable results even for a completed failing job. The commit SHA and pipeline ID identify the run. |
 
 [Local GitLab milestones](PLAN.md#milestones) · [Slurm decision and proposed mapping](notes/m5-workload-manager-proposal.md#mapping-the-local-plan-to-slurm)
+
+## kirimasim phases and terms
+
+| Term | Meaning in kirimasim-regress |
+| --- | --- |
+| Phase / milestone | kirimasim divides its work into phases P0 to P11, and a phase into milestones such as P10 M1. This tool's own milestones are M0 to M6, with L1 and L2. |
+| P5 / P5.5 | kirimasim's planned testbench phase: constrained randomization, concurrent assertions and coverage. P5.5 is its coverage milestone. M3b reads functional coverage from it and from P10 M2. |
+| P8 | Design introspection, proposed: the design hierarchy and a saved design database. Its milestone P8 M1b gives the design fingerprint. Until then the tool uses the SHA-256 of the input files. |
+| P9 | Control of a simulation from Python, proposed. M6 uses it to open a failing run for interactive debugging. |
+| P10 | Stable outputs for regression tools. M1, the result file of `--result=<file>` and `--fail-on-error`, is on kirimasim's main. M2, the coverage JSON and its merge rule, and M3, the fingerprint in the result file, are proposed. |
+| P11 | Checkpoints, snapshots and a per-slot state digest, proposed. M6 uses them to rerun around a failure and to find where two runs first differ. |
+| P12 | A phase this project proposes to kirimasim for code coverage of the design. kirimasim has no plan for it yet. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) |
+| Tier 1 / tier 2 | kirimasim's execution tiers. Tier 1 runs the design on its VM. Tier 2 runs C++ generated for eligible RTL, with `--tier=native`. The plan expects the same result file from both and asks the same of coverage counts. |
+| Latest main | The newest commit on kirimasim's main branch. The tool targets it, because the 0.3.0 release has no P10 M1. The project version of main is still 0.3.0, so record the commit that `kirimasim --version` prints. |
+
+[kirimasim phases](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/README.md#phases) · [What this tool needs from kirimasim](PLAN.md#what-this-tool-needs-from-kirimasim)

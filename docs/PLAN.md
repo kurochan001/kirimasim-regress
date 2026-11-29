@@ -418,6 +418,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
 | `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed` | M1 |
 | `run --list` | Prints the jobs with their commands and runs nothing | M1 |
+| An option of `run`, named in the M1b proposal | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory>` | Writes the reports again from the results | M2 |
 | `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
@@ -435,7 +436,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
 | M1a · Plan | Read TOML, JSON and CSV into one model. Expand seeds and support `plan validate` and `plan export --json`. | Test the validation rules for these formats. The plan written by `make_plan.py` passes validation. |
-| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, cleanup leaves no child running after either, even if a stop handler starts one in a new session and immediately exits. |
+| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, cleanup leaves no child running after either, even if a stop handler starts one in a new session and immediately exits. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. |
 | M1d · Excel plans | Read Excel plans and their mappings. Support `plan export`, `plan check` and `plan dump` for version control. | Cover the workbook validation errors. Reading exported TOML with `tomllib` yields the same plan as the workbook. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). |
@@ -695,3 +696,5 @@ A later check used kirimasim at `5e41c1d1`, the latest main on 2026-11-29. It co
 A reading of the plan against its Japanese version and the other documents corrected the following. The reasons for fail now include the "unsupported" and "resource limit" reasons of the kirimasim table. M6 features that use P9 wait for it, as those that use P11 do. The field list of runner scripts includes `junit_skipped`. A sentence on function coverage stood between the FIFO example and its link; it now says how function coverage differs. The Japanese text of the priority column, the same-seed comparison, the TOML comments and the corpus revision now says what the English says.
 
 The tag v0.3.0 of kirimasim points to `f0abaff`, the release of 2026-11-26, whose CLI.md has neither `--result` nor `--fail-on-error`. The checks that this plan recorded as made in 0.3.0 were made at `5e41c1d1`, 78 commits later, whose project version is still 0.3.0. On 2026-11-29 the maintainer chose that the tool uses the latest main of kirimasim. "Judging", "Acceptance corpus", "What this tool needs from kirimasim" and "Risks and open questions" now say so, and the fallback for a kirimasim without P10 M1 is removed. Checked against kirimasim `f0abaff`, `6b45c57`, `3a11271` and `5e41c1d1`, and the workflow `kirimasim.yml` of lsi-verification-method at `2a9aa2f` with its runs on 2026-11-29.
+
+M1b and the command table now name the rerun with waveforms in the same regression, as the M1b check of `junit.xml` uses one.
