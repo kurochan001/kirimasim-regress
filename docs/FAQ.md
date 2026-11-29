@@ -155,6 +155,10 @@ For an ordinary planned run, `seeds = [4, 9]` runs seeds 4 and 9. With `defaults
 
 The planned report preserves the failed attempt and links the diagnostic rerun beside it. Compare the two logs for the same test and seed. If the test has a `known_issue`, its failure is still visible and counted separately. By default, the M1 draft gives the regression exit code 1 even when all failures are known. [Rerun policy](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes)
 
+### How do we run UVM tests?
+
+Write one build for the testbench and one row for each UVM test, with the test's name in a parameter column `UVM_TESTNAME`. UVM ends a simulation with `$finish` also after an error, so the exit code cannot tell a pass from a fail. In the plan's defaults, forbid the message lines of `UVM_ERROR` and `UVM_FATAL` and require the line `--- UVM Report Summary ---`. The place of the UVM library is a named path in the configuration file, which the plan writes as `{uvm_home}`. kirimasim plans UVM in P5 and P7, and Icarus Verilog does not run it. Until an adapter does, a UVM test runs as a runner-script test, as the UVM examples of the corpus do with Verilator. [UVM tests](PLAN.md#uvm-tests)
+
 ### How do I run only part of the plan?
 
 Choose tests with `--item`, `--test`, `--tag` or `--priority`. The tests that are not selected stay in the results as not run, with the reason "not selected", and the summary says at its top that the regression was partial, even when every selected test passes. `run --list` prints the jobs and their commands without running anything. [Running](PLAN.md#running)

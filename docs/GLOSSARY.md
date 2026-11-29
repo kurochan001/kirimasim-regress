@@ -28,6 +28,7 @@ The example generator already writes verification plans. The terms for reading a
 | Settings file | A file that one test reads, most often a register settings file. The plan names it by kind, such as `REGFILE`, and says how it reaches the test: in an argument, or as a copy under a fixed name. Each attempt records its SHA-256. |
 | Parameter | A named value of one test, such as a mode number or a baud rate, written in a column of its own and passed by a rule such as `+{name}={value}`. A parameter that is fixed when the design is built is a build, not one of these. |
 | Configuration file | A TOML file that says how one environment runs a plan: which command a simulator's name means, the backend, the default `-j`, the grace period. A project commits one, and a person or a machine can override it. It is apart from the plan, which says what to verify, and from a test's settings file. |
+| Named path | A path that differs between machines, such as where the UVM library is. The configuration file gives it a name, and the plan writes the name in braces, as in `{uvm_home}`. |
 
 ## Runs and results
 

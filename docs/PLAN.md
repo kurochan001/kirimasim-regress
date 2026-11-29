@@ -76,7 +76,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 | Test | `name` | Test | The test's name, unique in the plan. Letters, digits, `_`, `-` and `.` only, as it names the directory of the run | The item has no test, and is reported so |
 | Build | `build` | Test | A row of the sheet `builds` | Needed unless Script is given |
 | Script | `script` | Test | A runner script (see "Tests that are runner scripts") | Needed unless Build is given |
-| Args | `args` | Test | The arguments of the run, split at white space with the quoting of a POSIX shell. Nothing is expanded | None |
+| Args | `args` | Test | The arguments of the run, split at white space with the quoting of a POSIX shell. Nothing is expanded but the names of paths from the configuration file, such as `{uvm_home}` | None |
 | Settings files | `inputs` | Test | The files that the test reads, such as a register settings file, one column for each kind (see "Settings files of a test") | None |
 | Parameters | `params` | Test | Named values of the test, such as a mode number, one column for each (see "Parameters of a test") | None |
 | Seeds | `seeds` | Test | A count or a list (see "Seeds") | One run, with no seed passed |
@@ -200,7 +200,7 @@ A test often takes a few values of its own as well, such as a mode number or a b
 
 - A test lists its parameters by name. In a workbook each parameter has a column of its own, like each kind of settings file.
 - `param_arg` says how a value reaches the test, for example `+{name}={value}`, which gives `+MODE=3`. Without it, the tool only records the values, and the test's own `args` carry them.
-- An empty cell means that the test does not have that parameter.
+- A parameter in `defaults` applies to every test, and a test that names the same parameter replaces its value. An empty cell means that the test has no value of its own for that parameter.
 - The values are written to the results of each attempt and stand in the report, so that a failure shows the values it ran with.
 - A parameter that is fixed when the design is built is not one of these. Each such configuration is a build of its own.
 
@@ -356,7 +356,7 @@ Settings come from three places, by what they are.
 | Kind of setting | Examples | Where it is given |
 | --- | --- | --- |
 | What to verify and how to judge it | Tests, arguments, parameters, seeds, time limits, pass rules, settings files, the variables a test needs | The plan |
-| How this environment runs it | Which command a simulator's name means, local adapters, the backend (the local pool or Slurm) and its options, the default `-j`, the grace period, where mappings and report templates are | A configuration file |
+| How this environment runs it | Which command a simulator's name means, local adapters, the backend (the local pool or Slurm) and its options, the default `-j`, the grace period, where mappings and report templates are, named paths such as the UVM library | A configuration file |
 | This run only | The selection of tests, `-j`, `--out`, how seeds are chosen | Arguments |
 
 - The configuration file is TOML. A project keeps one under version control, and a person or a machine can have one more that is not committed. An argument overrides the personal file, which overrides the project's file.
@@ -364,6 +364,7 @@ Settings come from three places, by what they are.
 - A key that the tool does not know is an error, so that a misspelt key is not ignored in silence.
 - The settings that a run used, each with the place it came from, are written to `regression.json`, and `run --list` prints them. Nothing is a hidden default (principle 5), and a run can be repeated (principle 4).
 - What a machine needs before a simulator runs, such as `module load` or a licence variable, is prepared in the shell that starts the tool, and the jobs inherit it. The tool starts no shell. Of its own, the tool reads at most one environment variable, which names the configuration file for CI. Secrets do not go in a committed file.
+- A path that differs between machines, such as where the UVM library is, has a name in the configuration file. The plan refers to it by that name in braces, as in `{uvm_home}`, in a build's files and options and in a test's arguments. A name that the configuration does not define is an error before any job starts. Such a path is recorded as the configuration file writes it.
 - The names of the file and of its keys are drafts, fixed in the proposals of M1a and M1b. The keys of a backend come with M5.
 
 ```toml
@@ -377,6 +378,9 @@ grace = "10s"
 
 [plan]
 mapping = "plans/mapping.toml"
+
+[paths]
+uvm_home = "third_party/uvm"   # a plan writes {uvm_home}; a path of one machine goes in the personal file
 ```
 
 ## Running
@@ -405,7 +409,7 @@ The steps that end a job, in order:
 - A note on UVM. The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, so a pattern of only `UVM_FATAL` fails every UVM test. The patterns of the example, `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, find the messages and leave the summary out. This was checked in the source of the UVM library (`uvm_report_server.svh` writes the counts as `%s :%5d`, and a message as the severity, a space, and the file or `@`).
 - The adapter targets the latest main of kirimasim. It requests `--result=<file>` and uses the `kirimasim.result/1` record and the process outcome to apply the table below. The result file and `--fail-on-error` were verified at `5e41c1d1`, the latest main on 2026-11-29. If a requested result file is missing or unreadable, classify the run as error, preserving any timeout or interruption already recorded by the scheduler. [kirimasim CLI specification](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/docs/spec/CLI.md)
 - A kirimasim without P10 M1 is not supported. That includes the 0.3.0 release (`f0abaff`, 2026-11-26), which has neither `--result` nor `--fail-on-error`, and the `6b45c57` of the reference CI run (see "Acceptance corpus"). Before starting any job, the tool checks that the kirimasim it found has these options; if not, it records the tests that use it as errors without starting them. The version number cannot tell them apart, as `5e41c1d1` still has the project version 0.3.0. M1c decides how the tool checks.
-- The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
+- The first failure message, with its simulation time and source position when the simulator gives them, goes into the report. For a run that fails on a forbidden pattern, it is the first line that matches one.
 - The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design, the same simulator version and the same content of the settings files; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
 - Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
 
@@ -437,6 +441,43 @@ The classes of the kirimasim adapter. The names of stages and of kinds of the fi
 | 6 | Fail, with the reason "resource limit" | A limit on resources reached, or memory ran out. Whether the design or the limit is at fault is for a person to decide |
 | 130 | Timeout when the tool sent the signal at the run's time limit; otherwise not run (interrupted) | The first SIGINT. kirimasim still writes the result file |
 | Ended by a signal, or requested result file missing or unreadable | Timeout if stopped at the deadline. Not run (interrupted) if stopped by a regression interrupt. Otherwise error | Use the recorded stop reason and process outcome |
+
+### UVM tests
+
+UVM tests need rules of their own, because UVM ends a simulation with `$finish` also after `UVM_FATAL` or too many errors: its `die` prints the summary and calls `$finish` (uvm-core at `78c0654`). So the exit code is the same for a test that passes and one that fails, and the log decides.
+
+- Pass rules. Forbid the message lines of `UVM_ERROR` and `UVM_FATAL`, and require the line of the summary, so that a run that ended before UVM finished does not pass. A test that checks something should also require a line of its own, as any random test does (see "Random verification").
+- The test. One build runs many tests, chosen with `+UVM_TESTNAME`. The name is a parameter with a column of its own (see "Parameters of a test").
+- Arguments of every test. A parameter in `defaults`, such as `UVM_VERBOSITY`, is passed to every test.
+- The library. Where the UVM library is differs between machines, so the plan writes `{uvm_home}` and the configuration file says where that is (see "Settings of an environment").
+- The first error. UVM writes its messages to the log, so the first error of a failing run is the first line that matches a forbidden pattern. That line carries the file, the line number and the time.
+- Simulators. kirimasim plans UVM in P5 and P7, and Icarus Verilog does not run UVM. Until an adapter runs UVM, a UVM test is a runner-script test; the UVM examples of the corpus use Verilator in that way. The Verilator adapter comes with M3.
+
+```toml
+[defaults]
+param_arg = "+{name}={value}"
+params = { UVM_VERBOSITY = "UVM_LOW" }                  # for every test
+pass.exit_codes = [0]
+pass.require = ['^--- UVM Report Summary ---']          # UVM reached its end
+pass.forbid = ['^UVM_ERROR(?! :)', '^UVM_FATAL(?! :)']  # messages, not the lines of the summary
+
+[[build]]
+name = "uart_uvm"
+simulator = "verilator"
+files = ["+incdir+{uvm_home}/src", "{uvm_home}/src/uvm_pkg.sv", "-f", "uart_uvm.f"]
+top = "tb"
+
+[[item]]
+id = "UART-010"
+
+  [[item.test]]
+  name = "uart_smoke"
+  build = "uart_uvm"
+  params = { UVM_TESTNAME = "uart_smoke_test" }
+  seeds = 5
+```
+
+The example is an illustration, and its names are drafts.
 
 ## Coverage and random verification
 
@@ -563,7 +604,7 @@ For the M1b JUnit check, let `fifo_order/1/attempt-1` pass, `fifo_order/2/attemp
 - Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
 - A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.
 - The digest of the plan's content is the one in the header of the TOML copy, so a report can be traced to the copy that was reviewed in git.
-- Paths in these files are relative to the regression's directory or to the plan's root. The tool writes no host name and no user name unless it is asked to, and it never writes the whole environment, which can hold secrets: it writes only the variables that the plan sets.
+- Paths in these files are relative to the regression's directory or to the plan's root. A path that the configuration file gives is written as it stands there. The tool writes no host name and no user name unless it is asked to, and it never writes the whole environment, which can hold secrets: it writes only the variables that the plan sets.
 
 ### Regression exit codes
 
@@ -635,9 +676,9 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
-| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's parameters and its settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. Read the configuration file of the project and the personal one. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. A personal configuration file overrides the project's, an argument overrides both, and an unknown key is an error. |
+| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's parameters and its settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. Read the configuration file of the project and the personal one. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. A personal configuration file overrides the project's, an argument overrides both, and an unknown key is an error, as is the name of a path that the configuration does not define. |
 | M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its parameters and settings files. Record the settings in effect. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, a parameter reaches the test through `param_arg`, and each attempt records the parameters and the file's SHA-256. `regression.json` and `run --list` give the settings in effect with the place each came from. |
-| M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
+| M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. With the rules for UVM, a log with UVM's summary and no error message passes, one with a `UVM_ERROR` message fails and one without the summary fails; the first error of such a run is the first line that matches a forbidden pattern. |
 | M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control, and `plan export --xlsx`, which writes a workbook in the generic layout from a TOML, JSON or CSV plan. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. A workbook written from a TOML copy reads back as the same plan, with the same digest, and `plan export` of it gives the copy again byte for byte. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
 | L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
@@ -868,6 +909,12 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 - Environment variables alone would hide what is in effect, and the tool does not record the whole environment, which can hold secrets.
 - A path of one machine in a plan would tie the plan to that machine. So the plan names a simulator and the configuration file says where it is.
 
+### UVM is judged by its log
+
+- UVM ends with `$finish` whether a test passed or failed, so no exit code can judge it. The rules forbid its error messages and require its summary.
+- The summary is required because a log without errors is also what a run leaves when it stops early.
+- The library's place has a name in the configuration file, because a build needs it on its command line and a plan must not hold a path of one machine.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -957,3 +1004,5 @@ On 2026-11-30 the example generator gained the workbook, as plans are read from 
 `make_plan.py --headings ja` writes the same workbook with the Japanese headings of the column table. A workbook with either set of headings reads back as the same plan.
 
 On 2026-11-30 the maintainer chose how the values in a workbook reach a test. A new section, "Parameters of a test", gives a test's own values, such as a mode number, a column each and a rule that passes them (`param_arg`). "Settings files of a test" now says that the test receives an absolute path while the results record the path relative to the plan's root. "How the testbench receives them" shows the testbench's side with `$value$plusargs`.
+
+On 2026-11-30 the maintainer chose what UVM tests need. A new section, "UVM tests", gives the pass rules (forbid the error messages, require `--- UVM Report Summary ---`), checked against uvm-core at `78c0654`, where `die` ends a simulation with `$finish`. A parameter in `defaults` applies to every test. The configuration file names a path that differs between machines, and a plan writes it as `{uvm_home}`. The first error of a run that fails on a pattern is the first line that matches one. At corpus revision `2a9aa2f`, 15 entries take the place of the UVM library as `--uvm-home`, and all of them use Verilator.
