@@ -27,14 +27,12 @@ import sys
 from pathlib import Path
 
 TOOLS = {"iverilog", "vvp"}
+MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
 
 
 def toml_string(value):
-    """A TOML basic string; the registry holds plain identifiers and paths."""
-    escaped = str(value).replace("\\", "\\\\").replace('"', '\\"')
-    if any(ord(c) < 0x20 for c in escaped):
-        raise ValueError(f"control character in {value!r}")
-    return f'"{escaped}"'
+    """Quote a TOML basic string, escaping control characters and DEL."""
+    return json.dumps(str(value), ensure_ascii=False).replace("\x7f", r"\u007f")
 
 
 def toml_list(values):
@@ -78,6 +76,8 @@ def source_commit(root):
 
 def make_plan(registry, *, profile, seed, registry_sha256, commit):
     """The plan as a dictionary of the plan schema (the draft of docs/PLAN.md)."""
+    if type(seed) is not int or not 0 <= seed <= MAX_SEED:
+        raise ValueError(f"--seed must be an integer between 0 and {MAX_SEED}")
     items = []
     for entry in select(registry):
         item = {"id": entry["id"]}
@@ -157,7 +157,8 @@ def main(argv=None):
     p.add_argument("--lsi", type=Path, required=True,
                    help="a checkout of lsi-verification-method")
     p.add_argument("--profile", choices=("smoke", "nightly"), default="smoke")
-    p.add_argument("--seed", type=int, default=17)
+    p.add_argument("--seed", type=int, default=17,
+                   help=f"runner seed from 0 to {MAX_SEED} (default: %(default)s)")
     p.add_argument("--out", type=Path, required=True,
                    help="the plan to write: .json (for generated plans) or .toml")
     a = p.parse_args(argv)
@@ -165,10 +166,14 @@ def main(argv=None):
     data = path.read_bytes()
     if a.out.suffix not in (".json", ".toml"):
         p.error("--out must end in .json or .toml")
-    plan = make_plan(json.loads(data), profile=a.profile, seed=a.seed,
-                     registry_sha256=hashlib.sha256(data).hexdigest(),
-                     commit=source_commit(a.lsi))
-    a.out.write_text(to_json(plan) if a.out.suffix == ".json" else to_toml(plan))
+    try:
+        plan = make_plan(json.loads(data), profile=a.profile, seed=a.seed,
+                         registry_sha256=hashlib.sha256(data).hexdigest(),
+                         commit=source_commit(a.lsi))
+    except ValueError as error:
+        p.error(str(error))
+    a.out.write_text(to_json(plan) if a.out.suffix == ".json" else to_toml(plan),
+                     encoding="utf-8")
     examples, tests = counts(plan)
     print(f"{examples} examples, {tests} tests -> {a.out}")
     return 0

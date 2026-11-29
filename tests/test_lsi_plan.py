@@ -5,6 +5,9 @@
 
 import importlib.util
 import json
+import subprocess
+import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -69,9 +72,34 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual(plan["item"][0]["title"], "plain example")
         self.assertEqual(plan["item"][0]["test"][0]["pass"]["exit_codes"], [0])
 
-    def test_rejects_control_characters(self):
-        with self.assertRaises(ValueError):
-            make_plan.toml_string("a\nb")
+    def test_summary_round_trips_in_both_formats(self):
+        title = '検証🔬 "quoted" \\path ' + "".join(chr(n) for n in range(32)) + "\x7f"
+        entry = dict(REGISTRY["examples"][1], summary=title)
+        plan = make_plan.make_plan({"examples": [entry]}, profile="smoke", seed=17,
+                                   registry_sha256="0" * 64, commit="abc")
+        self.assertEqual(json.loads(make_plan.to_json(plan))["item"][0]["title"], title)
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan))["item"][0]["title"], title)
+
+    def test_cli_seed_bounds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            (root / "tools/regressions.json").write_text(json.dumps(REGISTRY), encoding="utf-8")
+            for seed, accepted in [(0, True), (2147483644, True), (-1, False), (2147483645, False)]:
+                with self.subTest(seed=seed):
+                    out = root / f"plan-{seed}.json"
+                    result = subprocess.run(
+                        [sys.executable, make_plan.__file__, "--lsi", root,
+                         "--seed", str(seed), "--out", out], capture_output=True, text=True)
+                    if accepted:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        plan = json.loads(out.read_text(encoding="utf-8"))
+                        self.assertEqual(plan["plan"]["seed"], seed)
+                        self.assertIn(str(seed), plan["item"][0]["test"][0]["args"])
+                    else:
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn("--seed", result.stderr)
+                        self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
