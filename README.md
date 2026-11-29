@@ -15,7 +15,7 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 
 ## What it will do
 
-- Read the verification plan from an Excel workbook, as teams write it. A workbook in a team's own layout is read through a mapping, and CSV, TOML and JSON are read into the same plan. A TOML copy generated beside the workbook lets git show what changed (M1).
+- Read the verification plan from an Excel workbook, as teams write it. A workbook in a team's own layout is read through a mapping, and CSV, TOML and JSON are read into the same plan. A TOML copy generated beside the workbook lets git show what changed, and a team that does not use Excel can write the plan in TOML alone (M1).
 - Check the plan before anything runs, and report every error with its sheet and cell, or its line (M1).
 - Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, and end each job with every process it started (M1).
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
@@ -102,6 +102,10 @@ top = "tb"
 
 An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run of `fifo_order` passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. A Seeds value of 20 runs the test 20 times, with seeds 1 to 20. The build `fifo_tb` stands in the sheet `builds`. A workbook in a team's own layout is read through a mapping. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
 
+A team that does not use Excel can write this TOML alone, by hand. The TOML file is then the plan itself: it is reviewed in git like code, and there is no workbook to keep in step with it. [Excel and TOML compared](docs/PLAN.md#a-plan-without-excel)
+
+![With Excel, people edit plan.xlsx, plan export generates the TOML copy whose diff git shows, and plan check in CI keeps the two in step. Without Excel, people edit plan.toml by hand. Either way, run reads one plan.](docs/images/excel-toml.svg)
+
 ## How a regression will work
 
 The proposed runner will read Excel, CSV, TOML or JSON into one plan. It will run selected tests in parallel, then check each run's exit code and required or forbidden log patterns. For a runner script it will also check the JUnit result. The report will group the outcomes by verification item. [Plan formats](docs/PLAN.md#verification-plan) · [Judging rules](docs/PLAN.md#judging)
@@ -127,7 +131,7 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | kirimasim, latest main | The kirimasim adapter, which reads the result file of P10 M1 | M1 |
 | Verilator | The Verilator adapter, which also measures code coverage | M3 |
 
-The runner targets Linux and macOS. Windows is not supported at first. [Where it runs](docs/PLAN.md#where-it-runs) · [Which kirimasim](docs/FAQ.md#which-kirimasim-will-the-runner-need)
+Excel itself is not needed to run a plan, and a plan written in TOML needs no Excel at all. The runner targets Linux and macOS. Windows is not supported at first. [Where it runs](docs/PLAN.md#where-it-runs) · [Which kirimasim](docs/FAQ.md#which-kirimasim-will-the-runner-need)
 
 ## Roadmap
 

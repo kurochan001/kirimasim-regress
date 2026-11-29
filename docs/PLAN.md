@@ -33,7 +33,7 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 
 ### Verification plan
 
-There is one plan schema and four ways to write it. All four are read into the same schema, and the tool can write the plan it read as JSON, so that a team can see exactly what was understood. The workbook is the form that teams are expected to use, and the plan's model is made for it first, in M1a.
+There is one plan schema and four ways to write it. All four are read into the same schema, and the tool can write the plan it read as JSON, so that a team can see exactly what was understood. The workbook is the form that teams are expected to use, and the plan's model is made for it first, in M1a. A team that does not use Excel can write its plan in TOML alone (see "A plan without Excel").
 
 | Form | For | Read with |
 | --- | --- | --- |
@@ -166,6 +166,31 @@ Warnings, which do not stop a run:
 - a test with no time limit, as a run that never ends would hold its place in the job pool for ever;
 - an item with no test;
 - a column that the tool does not know.
+
+#### A plan without Excel
+
+A team that does not use Excel can write its plan in TOML alone, by hand, in the form of the example above.
+
+- The TOML file is then the plan itself, not a copy. It is edited by hand and reviewed in git like code, and its comments stay, as nothing generates the file again. `plan export`, `plan check` and `plan dump`, which serve workbooks, are not needed.
+- The schema, the plan check, the run and the outputs are the same as for a workbook. Builds and defaults are the tables `[[build]]` and `[defaults]`.
+- Excel itself is not needed. openpyxl is still installed with the tool; from M2 it writes the Excel report of a TOML plan too, from the generic layout, beside the Markdown summary and the JUnit file.
+- CSV and JSON can be used without Excel as well: CSV for a table exported from another tool, JSON for plans that tools generate. TOML is the form for a plan written by hand.
+
+The two ways compared:
+
+![With Excel, people edit plan.xlsx, plan export generates the TOML copy whose diff git shows, and plan check in CI keeps the two in step. Without Excel, people edit plan.toml by hand. Either way, run reads one plan.](images/excel-toml.svg)
+
+| | With Excel | TOML only |
+| --- | --- | --- |
+| The master | `plan.xlsx` | `plan.toml` |
+| `plan.toml` | A copy that `plan export` generates; never edited | The plan itself, edited by hand |
+| What people edit | The workbook, one person at a time | The TOML |
+| What git reviews | The diff of the TOML copy; locally also `plan dump` | The diff of the TOML |
+| Keeping files in step | `plan check` in CI; `run` warns about a stale copy | Nothing to keep in step |
+| Notes and comments | In the workbook's Notes column; comments in the copy are lost | Comments in the TOML stay |
+| Merging | No merge; a conflict is resolved in the workbook | Merged in git like code; `plan validate` checks the result |
+| Excel | Needed to edit the workbook, not to run | Not needed |
+| Report, from M2 | A copy of the plan's workbook with result columns | A workbook in the generic layout |
 
 ### Keeping an Excel plan under version control
 
@@ -589,7 +614,8 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 - git can store a workbook but treats it as binary: a diff shows only that the file changed, and two people's edits cannot be merged. Reviewing who changed which item's pass rule is part of verification, so a readable diff is needed.
 - TOML rather than JSON: one value per line with few brackets and quotes makes the diff easier to review, and the tool can write comments (each item's ID and title) that show at once which item a change belongs to. JSON allows no comments.
 - TOML rather than YAML: Python's standard library reads TOML (`tomllib`, Python 3.11 and later), while YAML needs a new dependency, and the implicit typing of YAML 1.1, which PyYAML follows (`no` read as false, `010` as octal), can change a plan's meaning without anyone noticing.
-- The TOML is generated, never edited: a hand edit would make the two files disagree, and a comment written by hand would be lost the next time the file is generated. Notes that should last go in the workbook's Notes column, which the TOML copies.
+- The TOML copy beside a workbook is generated, never edited: a hand edit would make the two files disagree, and a comment written by hand would be lost the next time the file is generated. Notes that should last go in the workbook's Notes column, which the TOML copies.
+- A TOML plan without a workbook is different: it is the plan itself, written and edited by hand, so its comments stay (see "A plan without Excel").
 - Deterministic output, so that a diff shows only real changes and not reordering; the digest of the plan's content in the header, so that the copy, the workbook's content and a regression's record can be matched. The digest is not taken over the workbook's bytes, because saving a workbook again changes its bytes without changing the plan, and the check in CI would then fail for nothing.
 - `plan check` in CI, because a person can forget to generate the copy again; without the check, the copy reviewed in git could differ from the workbook that is run.
 - `plan dump` as git's text conversion, because a generic converter shows cell positions, while this shows items, tests, seeds and pass rules in item order. It is a local git setting and GitHub cannot use it; that is why the TOML copy is committed as well.
@@ -704,3 +730,5 @@ M1b and the command table now name the rerun with waveforms in the same regressi
 The handoff note is removed. The milestone table now holds the M1 criteria that only that note had: how M1b tests cleanup, a parallel job and a same-seed rerun; the checks of M1c on the latest main; the same bytes in M1d; and what M1e compares and records.
 
 On 2026-11-29 the maintainer chose that plans are read from Excel from the start, with openpyxl as a required dependency. M1a now reads workbooks through mappings, with the generic layout built in, and applies the rules for reading cells. M1d keeps the version control of workbooks. M1e also runs the corpus from a workbook that `make_plan.py` writes. "Where it runs", "Verification plan", the milestone table, "Acceptance corpus", "Risks and open questions", two reasons and the approval of openpyxl now say so.
+
+A new section, "A plan without Excel", says that a team that does not use Excel can write its plan in TOML alone, by hand. Such a TOML file is the plan itself, not a copy, and the rule that the TOML copy is never edited applies only to the copy beside a workbook. A figure and a table compare the two ways.

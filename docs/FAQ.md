@@ -16,7 +16,7 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 ### Will my team need Excel or openpyxl?
 
-The runner will need openpyxl from its first milestone, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
+The runner will need openpyxl from its first milestone, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan, so a team that does not use Excel can write its plan in TOML alone. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
 ### Which kirimasim will the runner need?
 
@@ -54,6 +54,10 @@ Not through this repository. It keeps no adapter for a commercial simulator, and
 Read it first. A plan is code: running it runs the commands it names, with your rights. The tool starts every command as a list of arguments without a shell, so the text of a cell is never interpreted by a shell, but the command itself can still do anything you can. [Principles](PLAN.md#principles)
 
 ## Plan files and workbooks
+
+### We do not use Excel. Can we write the plan in TOML only?
+
+Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. The plan check, the run and the outputs are the same as for a workbook, and `plan export`, `plan check` and `plan dump` are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
 ### Why is our CSV plan rejected with an encoding error?
 
