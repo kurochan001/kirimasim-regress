@@ -206,6 +206,56 @@ Later milestones use more of that repository: `local-plan-traceability` (require
 - Changing any simulator.
 - A requirements management system, and a web server or dashboard (a later proposal may add a static HTML report).
 
+## Why it is designed this way
+
+The main decisions of this plan, each with the reason it was made (2026-11-29).
+
+### A repository of its own
+
+- The tool should drive other simulators too, including the commercial ones used at work. kirimasim's repository does not run commercial simulators or hold their output, so the tool cannot live there.
+- Its dependencies (openpyxl and later ones) then do not touch kirimasim's dependency rules or its C++ build, and a Python tool gets a light CI and its own releases instead of kirimasim's four build presets and approval records.
+- kirimasim's test suites are already separate repositories (kirimasim-tests, kirimasim-uvm-tests); this follows the same split. kirimasim keeps only what the tool reads: stable, versioned outputs (kirimasim P10).
+
+### Simulators as external commands, through adapters
+
+- The tool must not change what a simulator does, and a simulator must know nothing of tests (kirimasim's rule "Do not put knowledge of the test suite in the simulator"). Reading only documented outputs keeps both true.
+- An adapter per simulator keeps the rest of the tool the same for every simulator, so that results from different simulators can be compared.
+- Runner-script tests exist because many verification repositories already have a runner per test that builds, runs and judges by itself; running those scripts reuses their judging instead of rewriting it.
+
+### Excel as the master of a plan
+
+- Verification plans have been written in Excel, and a table is easier to read than a text file: hundreds of items fit on a screen, filters and sorting work at once, people who do not write software can review it, and columns for owners, approval and colour coding fit a team's own practice.
+- So Excel is read from M1 rather than as a later import, and a company's own layout is read through a mapping file instead of being rearranged.
+
+### A generated TOML copy beside the workbook
+
+- git can store a workbook but treats it as binary: a diff shows only that the file changed, and two people's edits cannot be merged. Reviewing who changed which item's pass rule is part of verification, so a readable diff is needed.
+- TOML rather than JSON: one value per line with few brackets and quotes makes the diff easier to review, and the tool can write comments (each item's ID and title) that show at once which item a change belongs to. JSON allows no comments.
+- TOML rather than YAML: Python's standard library reads TOML (`tomllib`, Python 3.11 and later), while YAML needs a new dependency, and YAML's implicit typing (`no` read as false, `010` as octal) can change a plan's meaning without anyone noticing.
+- The TOML is generated, never edited: a hand edit would make the two files disagree, and a comment written by hand would be lost the next time the file is generated. Notes that should last go in the workbook's Notes column, which the TOML copies.
+- Deterministic output, so that a diff shows only real changes and not reordering; the SHA-256 of the workbook in the header, so that the copy names exactly what it was made from.
+- `plan check` in CI, because a person can forget to generate the copy again; without the check, the copy reviewed in git could differ from the workbook that is run.
+- `plan dump` as git's text conversion, because a generic converter shows cell positions, while this shows items, tests, seeds and pass rules in item order. It is a local git setting and GitHub cannot use it; that is why the TOML copy is committed as well.
+- Workbooks are not merged and the TOML is not merged by hand, because neither merge can be checked: the only safe way is to edit the workbook and generate the copy again.
+- No Git LFS: a plan's workbook is small, and LFS would add a server-side quota and a client setting for no gain.
+
+### JSON only where tools write plans
+
+- The standard library writes JSON but not TOML, so plans generated in bulk (for example by `examples/lsi-verification-method/make_plan.py`) are written as JSON. TOML is still offered there for people who want to read the generated plan.
+
+### The report as a copy of the plan's workbook
+
+- Putting result columns beside each test's row lets a reader see a plan item and its results on the same line, in the file they already know. The original workbook is never changed, so a run cannot damage the plan.
+- A company's own report format is still filled from its template through a mapping file, because report formats are fixed by teams and customers.
+
+### openpyxl, with CSV as the way round
+
+- Reading and writing `.xlsx` with the standard library alone would mean writing an Office Open XML implementation; openpyxl (MIT licence) is the common library for it. It is a new dependency and needs approval; until then, saving the workbook as CSV lets the tool read the plan without it.
+
+### lsi-verification-method as the first corpus
+
+- It is large (166 configurations, thousands of simulations per run), it has a real failure (`local-cordic`, kirimasim #144), and its own runner gives every job's result, so the tool's classification can be compared job by job against a known answer on both Icarus Verilog and kirimasim.
+
 ## Approvals this plan needs
 
 1. This plan.
