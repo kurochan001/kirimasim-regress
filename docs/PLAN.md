@@ -262,6 +262,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - A failed test can be run again with waveforms on. Within a regression, the scheduler assigns attempt numbers starting at 1 for each test and seed before launch. A waveform rerun gets the next number and its own log, runner output and result row. The report links both attempts and keeps the original failure even if the diagnostic rerun passes.
 - Every run goes in its own directory with its log and result files; one results file (JSON Lines) per regression holds all of them. Later milestones read earlier regressions from these files. A build test runs in its own directory, with the paths of the plan resolved against the plan's root.
 - Logs are kept for every run. The waveforms and other large files of passing runs are removed, or never written, by the plan's rule; those of failing runs are kept.
+- Progress. While a regression runs, the tool prints its progress in the terminal: the runs finished out of all, the count of each class so far, the jobs running and the time elapsed. Each failure, error or timeout is printed as one line as soon as it is known, with its test, seed and attempt directory, so that it can be looked at before the regression ends. The lines are plain text, so a CI log keeps them; their exact form is decided in the M1b proposal.
 - Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
 - The local pool and the Linux Slurm backend planned for M5 share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
 
@@ -432,6 +433,7 @@ The M1 draft returns 1 for known failures alone, with an option to allow them.
 - Text that comes from a log, a plan or a file's name is written as text. openpyxl stores a string that starts with `=` as a formula (checked with 3.1.5), so the tool sets the cell's type to text for every such value.
 - `kirimasim-regress report <directory>` writes the reports again from `results.jsonl` without running anything, for example with another template.
 - A Markdown summary from the standard library, for CI logs and pull requests.
+- A static HTML report, one file that needs no server, is a candidate for the proposal of M2 or M4: the verdict of each item, links to the logs, filters, and the trends across regressions. It would be kept as a CI artifact and opened in a browser.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
 
 ## Command line
@@ -465,7 +467,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
 | M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Expand seeds and support `plan validate` and `plan export --json`. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. |
-| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. |
+| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
 | M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control, and `plan export --xlsx`, which writes a workbook in the generic layout from a TOML, JSON or CSV plan. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. A workbook written from a TOML copy reads back as the same plan, with the same digest, and `plan export` of it gives the copy again byte for byte. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
@@ -563,7 +565,7 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 
 - Adapters for commercial simulators in this repository at first, and any output of commercial simulators.
 - Changing any simulator.
-- A requirements management system, and a web server or dashboard (a later proposal may add a static HTML report).
+- A requirements management system, and a web server or dashboard. A static HTML report without a server is a candidate for a later proposal (see "Report").
 - Windows, at first (see "Where it runs").
 - Running a failed test again until it passes.
 - Sign-off. The report shows the results; people approve them.
@@ -672,6 +674,13 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 
 - A regression with new seeds can be run again only when its seeds are known. The recorded master seed, test name and seed index reproduce each seed, even at a different `-j`. To replay exactly the work completed under a wall-clock limit, use the saved seeds.
 
+### No GUI of its own
+
+- Teams already look at Excel and at their CI, so the results go there: the report in a workbook, the JUnit view and the Markdown summary.
+- A web server would need authentication, a host, care that design information does not leak, and upkeep.
+- The outputs are files with numbered schemas, so a GUI can be added later without changing the tool.
+- What was missing is the state of a running regression, which matters most for a long one. The terminal shows it from M1b.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -739,3 +748,5 @@ On 2026-11-29 the maintainer chose that plans are read from Excel from the start
 A new section, "A plan without Excel", says that a team that does not use Excel can write its plan in TOML alone, by hand. Such a TOML file is the plan itself, not a copy, and the rule that the TOML copy is never edited applies only to the copy beside a workbook. A figure and a table compare the two ways.
 
 On 2026-11-29 the maintainer chose that a workbook can also be written from a plan. `plan export --xlsx` (M1d) writes the generic layout from a TOML, JSON or CSV plan, for a workbook that git cannot restore, a move to Excel, or a generated plan. A workbook written from a TOML copy must read back as the same plan and give the copy again byte for byte. The new workbook becomes the master; writing into a team's own layout is left to M2.
+
+On 2026-11-29 the maintainer chose to have no GUI of its own for now. M1b shows the progress of a running regression in the terminal, and a static HTML report without a server is a candidate for the proposal of M2 or M4; a web server or dashboard stays out of scope.

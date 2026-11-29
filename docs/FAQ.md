@@ -143,6 +143,10 @@ No. A pass after reruns would hide a test that does not give the same result twi
 
 No. `--out` must name a directory that does not exist yet. Each attempt has its own directory under `runs/`, and `results.jsonl` gains a line as each run ends, so an interrupted regression still leaves a file that can be read. [Outputs of a regression](PLAN.md#outputs-of-a-regression)
 
+### Is there a GUI to watch a regression?
+
+Not a dedicated one. While a regression runs, the planned tool prints its progress in the terminal (M1b): the runs finished, the count of each class and the jobs running, and each new failure as one line with its test, seed and attempt directory. CI logs keep these lines. After the run, the Excel report (M2), `summary.md` and the JUnit view of GitLab (L2) show the results. A static HTML report, opened in a browser without a server, is a candidate for a later proposal; a web server or dashboard is out of scope. [Running](PLAN.md#running) · [Report](PLAN.md#report)
+
 ## Coverage goals
 
 ### Which coverage tells me whether the FIFO reached full?

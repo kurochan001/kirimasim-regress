@@ -17,7 +17,7 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 
 - Read the verification plan from an Excel workbook, as teams write it. A workbook in a team's own layout is read through a mapping, and CSV, TOML and JSON are read into the same plan. A TOML copy generated beside the workbook lets git show what changed, and a team that does not use Excel can write the plan in TOML alone (M1).
 - Check the plan before anything runs, and report every error with its sheet and cell, or its line (M1).
-- Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, and end each job with every process it started (M1).
+- Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, end each job with every process it started, and show the progress in the terminal (M1).
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
 - Record what it takes to reproduce each run: the command line, the seed, the simulator and tool versions, the times and a fingerprint of the design (M1).
 - Write the results into a copy of the plan's workbook or a team's report template (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
@@ -119,6 +119,7 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | `results.jsonl` | Which test ran, what command was used, how did it end, and where is its log? | M1 |
 | `summary.md` | Which items need attention, and was the regression partial or interrupted? | M1 |
 | `junit.xml` | Which runs should the CI system show as failed? | M1 |
+| Progress in the terminal | How far has the regression got, and what has failed so far? | M1 |
 | `report.xlsx` | How did each verification item fare? Results appear beside the plan rows or in a copy of the team's template. | M2 |
 
 ## Requirements
