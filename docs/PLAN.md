@@ -89,7 +89,30 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 | M2 | Excel reports from a template and a mapping file; a generic example template; plan import from Excel and CSV | The example template is filled correctly for a plan with passing, failing, timed-out and not-run tests |
 | M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage | Coverage merged across seeds matches kirimasim's documented merge rule |
 | M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed | Differences are reported for a constructed pair of regressions |
-| M5 | Cluster backends and failure triage: rerun with waveforms, and opening a failing run for interactive debugging through kirimasim P9 | Planned after M4 |
+| M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
+| M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
+
+## Triage
+
+Triage turns a list of failures into a short list of causes. Each feature below records what it ran, so that a person can repeat it.
+
+- Failure signatures. The first error of each failing run is normalized (numbers, times, paths and instance indices replaced by placeholders, by rules the plan can extend) and runs with the same signature are grouped. The report lists the signatures with their counts, first seen, and one run to look at.
+- Reruns with waveforms. A failing run is rerun with waveforms on. With kirimasim, the rerun restores a checkpoint taken shortly before the failure (kirimasim P11) and dumps only that window; with other simulators, the whole test is rerun.
+- Branch experiments. From one checkpoint, run variants that differ in a forced or deposited value, a plusarg, or the seed of later randomization, in parallel through the job pool, each in its own directory, and report which variants still fail. Variants are written in the plan file, for example:
+
+  ```toml
+  [[triage.variant]]
+  name = "hold_ready_high"
+  force = { "tb.dut.ready" = "1'b1" }
+
+  [[triage.variant]]
+  name = "other_seed"
+  reseed = 12345
+  ```
+
+- The first difference between two runs. For two kirimasim runs (a passing and a failing seed, two RTL versions, or tier 1 and tier 2), compare kirimasim's per-slot state digests (kirimasim P11 M4) to find the first time slot that differs, then rerun both with waveforms around it. For other simulators, compare their waveform files.
+- Bisecting RTL commits. For a test that passes at one commit and fails at a later one, build and run it at commits between them, halving the range each time, and report the first failing commit. The repository and build commands come from the plan; the tool only checks commits out in a separate working tree.
+- Interactive debugging. Open a failing run, or a checkpoint just before the failure, for interactive debugging through kirimasim P9's Python library.
 
 ## What this tool needs from kirimasim
 
@@ -101,6 +124,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 | Coverage in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the section exists, its content is not written yet), P5 and P10 M2 | Planned |
 | Design fingerprint | P8 M1b | Proposed |
 | Interactive debugging of a failure | P9 | Proposed |
+| Checkpoints, snapshots and branches; per-slot state digests | P11 | Proposed |
 
 ## Out of scope
 
