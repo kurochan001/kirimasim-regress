@@ -54,6 +54,23 @@ top = "tb"
 
 The schema is versioned; the example above is a draft.
 
+### Tests that are runner scripts
+
+Many verification repositories already have one runner script per test, which builds and runs its own simulations and writes a JUnit file. Such a test is written with `script` instead of `build`: the tool runs the script with `args`, gives it its own output directory through `out_arg` and, when the plan sets a time limit, the limit through `timeout_arg`, then judges the exit code and the JUnit file.
+
+```toml
+  [[item.test]]
+  name = "local-apb-wait0"
+  script = "examples/local-apb/run.py"
+  args = ["--profile", "smoke", "--seed", "17", "--wait", "0"]
+  out_arg = "--out"
+  timeout_arg = "--timeout"
+  junit = "junit.xml"
+  pass.exit_codes = [0]
+```
+
+Which simulator such a script uses is set by the environment the tool gives it (for example, the commands found first on `PATH`); how kirimasim is put in place of Icarus Verilog for these scripts is decided in M1.
+
 ### Report template and mapping
 
 A report is the user's own `.xlsx` template plus a mapping file that says where each result goes: a sheet and starting cell for each table (items, tests, failures, coverage), the column of each field, and single cells for summary values. The tool fills a copy of the template and never changes the template itself.
@@ -85,7 +102,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, CI with lint and `unittest`, Python 3.11 or later | Approved by the maintainer |
-| M1 | TOML plan, local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; kirimasim's own test suites are run through it as a first real user |
+| M1 | TOML plan, local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
 | M2 | Excel reports from a template and a mapping file; a generic example template; plan import from Excel and CSV | The example template is filled correctly for a plan with passing, failing, timed-out and not-run tests |
 | M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage | Coverage merged across seeds matches kirimasim's documented merge rule |
 | M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed | Differences are reported for a constructed pair of regressions |
@@ -113,6 +130,20 @@ Triage turns a list of failures into a short list of causes. Each feature below 
 - The first difference between two runs. For two kirimasim runs (a passing and a failing seed, two RTL versions, or tier 1 and tier 2), compare kirimasim's per-slot state digests (kirimasim P11 M4) to find the first time slot that differs, then rerun both with waveforms around it. For other simulators, compare their waveform files.
 - Bisecting RTL commits. For a test that passes at one commit and fails at a later one, build and run it at commits between them, halving the range each time, and report the first failing commit. The repository and build commands come from the plan; the tool only checks commits out in a separate working tree.
 - Interactive debugging. Open a failing run, or a checkpoint just before the failure, for interactive debugging through kirimasim P9's Python library.
+
+## Acceptance corpus
+
+The examples of [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) are the first large regression to run. That repository registers 228 entries in `tools/regressions.json` (188 simulation, 28 formal, 10 aggregate and 2 STA, at its commit `2a9aa2f`), and its `tools/run_kirimasim_examples.py` selects the 139 examples that need only Icarus Verilog, which expand to 166 configurations. One smoke run of these on kirimasim started 1,834 lowerings and 3,559 simulations, in that repository's daily CI ("Kirimasim latest", kirimasim `6b45c57`), whose whole job, building kirimasim included, took about 40 minutes; 165 of the 166 configurations passed, and `local-cordic` failed by a known kirimasim issue (kirimasim #144).
+
+[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) writes a plan of these 166 configurations, one script test each. Their names and arguments are those of that repository's `tools/run_regression.py`, so that results compare job by job; this was checked against `run_regression.py --list` for the same examples (166 of 166 identical).
+
+M1 is accepted on this corpus when:
+
+- with Icarus Verilog, every configuration gets the same classification as that repository's `tools/run_regression.py` on the same commit and the same Icarus Verilog;
+- with kirimasim, every configuration gets the same classification as that repository's kirimasim run for the same kirimasim commit, and the report lists `local-cordic` (or whatever fails then) with its first error;
+- `-j 1` and `-j N` agree, and a run cut short by a time limit is recorded as a timeout.
+
+Later milestones use more of that repository: `local-plan-traceability` (requirements mapped to verification items) and the `requirements.json` of its SoC examples for M2's plan import, `local-regression-report` (deliberate time-outs and reruns) for M4, and `local-failure-triage` (deliberately mixed RTL, expectation, assertion-setting, missing-tool and time-out failures) for M6.
 
 ## What this tool needs from kirimasim
 

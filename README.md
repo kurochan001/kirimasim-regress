@@ -10,4 +10,6 @@ Status (2026-11-29): planning only. Nothing is implemented yet. See the [plan](d
 - It starts with [kirimasim](https://github.com/kurochan001/kirimasim) and Icarus Verilog, through adapters that other simulators can use as well.
 - Company report templates and verification plans stay with the user; this repository will carry only generic examples.
 
+The first acceptance corpus is the examples of [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method): [`examples/lsi-verification-method`](examples/lsi-verification-method/README.md) writes a plan of its 166 configurations.
+
 The licence of this repository is not decided yet.
