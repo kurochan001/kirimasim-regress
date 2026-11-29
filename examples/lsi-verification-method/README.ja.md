@@ -7,11 +7,11 @@
 ```sh
 git clone https://github.com/kurochan001/lsi-verification-method ../lsi-verification-method
 python3 examples/lsi-verification-method/make_plan.py \
-    --lsi ../lsi-verification-method --out lsi-smoke.toml
-# 139 examples, 166 tests -> lsi-smoke.toml   (lsi-verification-method 2a9aa2f)
+    --lsi ../lsi-verification-method --out lsi-smoke.json
+# 139 examples, 166 tests -> lsi-smoke.json   (lsi-verification-method 2a9aa2f)
 ```
 
-`--profile nightly` と `--seed N` で、すべてのランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。そのリポジトリが変わったら、作り直してください。
+計画は、ツールが作る計画の形式である JSON で書きます。`--out` を `.toml` で終えると、同じ計画を TOML で書きます。`--profile nightly` と `--seed N` で、すべてのランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。そのリポジトリが変わったら、作り直してください。
 
 ## 確かめたこと（2026-11-29）
 

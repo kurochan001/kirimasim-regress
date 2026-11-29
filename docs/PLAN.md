@@ -22,7 +22,30 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 
 ### Verification plan
 
-The plan is a TOML file, which Python reads with its standard library (`tomllib`, Python 3.11 and later), so a plan can be kept under version control and reviewed as text. Importing a plan from an Excel sheet or a CSV file is added in M2 for plans that are kept that way today.
+There is one plan schema and four ways to write it. All four are read into the same schema, and the tool can write the plan it read as JSON, so that a team can see exactly what was understood.
+
+| Form | For | Read with |
+| --- | --- | --- |
+| Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (a new dependency; approval is needed before M1) |
+| CSV (`.csv`) | The same table saved as CSV, read without any dependency | The standard library (`csv`) |
+| TOML (`.toml`) | Plans kept as text under version control, where differences are reviewed line by line | The standard library (`tomllib`, Python 3.11 and later) |
+| JSON (`.json`) | Plans that tools generate, such as `examples/lsi-verification-method/make_plan.py` | The standard library (`json`) |
+
+#### Excel layout
+
+The generic layout has a sheet `plan` with one row per test:
+
+| ID | Title | Priority | Test | Build | Args | Seeds | Timeout | Pass exit codes | Forbid | Coverage goals | Owner | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FIFO-001 | FIFO keeps order under back-pressure | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; UVM_FATAL | fifo_cg 100% | | |
+| | | | fifo_overflow | fifo_tb | +N=50 | 5 | 5m | 0 | ^ERROR | | | |
+
+- A row with an empty ID belongs to the item above it, so that merged ID cells read as they look.
+- A cell that holds several values separates them with line breaks or `;`.
+- A sheet `builds` has one row per build: Name, Simulator, Files, Top, Options. Runner-script tests (below) use a Script column instead of Build.
+- An existing plan in a company's own layout is read through a mapping file that names the sheet, the header row, and which column holds which field, by the header's text, so the plan need not be rearranged. Columns the tool does not know are kept and copied to the report.
+
+The same item written in TOML:
 
 ```toml
 [plan]
@@ -93,7 +116,9 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 
 ## Report
 
-- Excel through openpyxl (MIT licence; adding it is a new dependency and needs approval). Sheets of the generic example: summary, items, tests, failures, coverage.
+- The default report is a copy of the plan's own workbook with result columns added to the right of each test's row (result, passed seeds, failed seeds, first error, rerun command, waveform), and a summary sheet, so that each plan item and its results are read on the same row. The original workbook is never changed. A plan written as CSV, TOML or JSON gets the same report built from the generic layout.
+- A company's own report format is filled from its template and a mapping file (see "Report template and mapping").
+- Excel is written through openpyxl (MIT licence; a new dependency, the same approval as for reading).
 - A Markdown summary from the standard library, for CI logs and pull requests.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
 
@@ -102,8 +127,8 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, CI with lint and `unittest`, Python 3.11 or later | Approved by the maintainer |
-| M1 | TOML plan, local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
-| M2 | Excel reports from a template and a mapping file; a generic example template; plan import from Excel and CSV | The example template is filled correctly for a plan with passing, failing, timed-out and not-run tests |
+| M1 | The plan in Excel, CSV, TOML or JSON, local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
+| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template | Both reports are correct for a plan with passing, failing, timed-out and not-run tests, and the plan's original workbook is unchanged |
 | M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage | Coverage merged across seeds matches kirimasim's documented merge rule |
 | M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed | Differences are reported for a constructed pair of regressions |
 | M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
@@ -168,5 +193,5 @@ Later milestones use more of that repository: `local-plan-traceability` (require
 1. This plan.
 2. The licence of this repository (M0). Not decided yet.
 3. The rules for contributors and AI assistants (M0).
-4. Each new dependency: openpyxl for M2, and any library for cluster backends.
+4. Each new dependency: openpyxl, needed from M1 to read Excel plans and from M2 to write Excel reports (until it is approved, an Excel plan can be saved as CSV and read that way), and any library for cluster backends.
 5. The plan file and the report mapping formats, as each milestone fixes them.

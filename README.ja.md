@@ -10,6 +10,6 @@ SystemVerilog の検証のための、回帰テストの実行と報告書の生
 - まず [kirimasim](https://github.com/kurochan001/kirimasim) と Icarus Verilog から始め、ほかのシミュレータも使えるアダプターの形にします。
 - 会社の報告書のテンプレートや検証計画は利用者の手元に置き、このリポジトリには一般的な見本だけを置きます。
 
-最初の受入用の題材は [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) の検証例です。[`examples/lsi-verification-method`](examples/lsi-verification-method/README.ja.md) が、その 166 構成の計画を書きます。
+最初の受入用の題材は [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) の検証例です。[`examples/lsi-verification-method`](examples/lsi-verification-method/README.ja.md) が、その 166 構成の計画を書きます。計画は Excel、CSV、TOML、JSON のどれでも書けます（[計画](docs/PLAN.ja.md#検証計画)）。
 
 このリポジトリのライセンスはまだ決まっていません。

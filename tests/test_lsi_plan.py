@@ -4,6 +4,7 @@
 """
 
 import importlib.util
+import json
 import tomllib
 import unittest
 from pathlib import Path
@@ -33,10 +34,15 @@ REGISTRY = {
 
 class MakePlanTests(unittest.TestCase):
     def plan(self, **kw):
-        text, examples, tests = make_plan.make_plan(
+        plan = make_plan.make_plan(
             REGISTRY, profile=kw.get("profile", "smoke"), seed=kw.get("seed", 17),
             registry_sha256="0" * 64, commit="abc")
-        return tomllib.loads(text), examples, tests
+        return plan, *make_plan.counts(plan)
+
+    def test_json_and_toml_hold_the_same_plan(self):
+        plan, _, _ = self.plan()
+        self.assertEqual(json.loads(make_plan.to_json(plan)), plan)
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
 
     def test_selects_pure_icarus_simulation_only(self):
         plan, examples, tests = self.plan()
