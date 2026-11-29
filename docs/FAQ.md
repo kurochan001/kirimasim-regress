@@ -16,7 +16,7 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 ### Will my team need Excel or openpyxl?
 
-The runner will need openpyxl from its first milestone, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan, so a team that does not use Excel can write its plan in TOML alone. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
+The runner will need openpyxl from M1a, the first part of M1, because a team's plan is expected to be an Excel workbook; it is a required dependency of the runner. Excel itself is not needed to run a plan, as the runner reads the `.xlsx` file. A mapping will identify the sheet, header row and columns of an existing workbook. CSV, TOML and JSON plans are read into the same plan, so a team that does not use Excel can write its plan in TOML alone. Today the example generator writes JSON or TOML with the standard library. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
 ### Which kirimasim will the runner need?
 
@@ -37,10 +37,6 @@ Open `lsi-nightly.toml`. Under `[plan]`, look for `profile = "nightly"` and `see
 
 For the README example, look under `../lsi-regress-example`. A path such as `examples/local-fifo/run.py` is relative to that corpus checkout. The planned M1 run command takes `--root ../lsi-regress-example` when the plan file is saved here. [Plan root](GLOSSARY.md#plan-root) · [Corpus example](../examples/lsi-verification-method/README.md)
 
-### Our plan is an Excel workbook. Which file should we edit when a test changes?
-
-In the M1d design, edit the workbook and regenerate the TOML copy. Commit both files together. Review the TOML diff to see which test or pass rule changed. The proposed `plan check` command detects when the two files disagree. [Versioning an Excel plan](PLAN.md#keeping-an-excel-plan-under-version-control)
-
 ### Does it run on Windows?
 
 Not at first. Ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too. Project regressions run on Linux; unit tests and lint run on Linux and macOS. [Where it runs](PLAN.md#where-it-runs)
@@ -57,7 +53,7 @@ Read it first. A plan is code: running it runs the commands it names, with your 
 
 ### We do not use Excel. Can we write the plan in TOML only?
 
-Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. The plan check, the run and the outputs are the same as for a workbook, and `plan export`, `plan check` and `plan dump` are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
+Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. Checking the plan with `plan validate`, the run and the outputs are the same as for a workbook. `plan export` to a TOML copy, `plan check` and `plan dump`, which keep a workbook and its copy in step, are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
 ### Why is our CSV plan rejected with an encoding error?
 
@@ -66,6 +62,10 @@ The planned reader reads CSV as UTF-8, with or without a byte-order mark, which 
 ### Why is a cell such as `1-3` an error?
 
 Excel turns text such as `1-3` into a date as it is typed, so the planned reader rejects every date or time cell instead of guessing what was meant. A formula is read as the value that Excel stored when it last saved; a formula without a stored value is an error. Hidden rows and sheets are read like any others, and full-width digits are reported, not converted. That Excel turns `1-3` into a date is not confirmed yet. [How cells are read](PLAN.md#excel-layout)
+
+### Our plan is an Excel workbook. Which file should we edit when a test changes?
+
+In the M1d design, edit the workbook and regenerate the TOML copy. Commit both files together. Review the TOML diff to see which test or pass rule changed. The proposed `plan check` command detects when the two files disagree. [Versioning an Excel plan](PLAN.md#keeping-an-excel-plan-under-version-control)
 
 ### Why does `git diff` stop on our workbook?
 
@@ -91,7 +91,7 @@ Look up the test and seed in the proposed `results.jsonl`. The record gives the 
 
 ### The script exited with code 0. Why would the test still fail?
 
-In M1, the plan checks the exit code, the log and the runner script’s JUnit file. These examples assume code 0 is allowed, the script finished in time and all other checks passed.
+In M1, the tool checks the exit code, the log and the runner script’s JUnit file. These examples assume code 0 is allowed, the script finished in time and all other checks passed.
 
 | Evidence from the attempt | Planned verdict |
 | --- | --- |
@@ -121,7 +121,7 @@ The planned tool stops launching jobs and sends each running simulator its grace
 
 ### Why do tests time out only at a higher `-j`?
 
-Time limits are wall-clock limits, so they depend on the load of the machine. A limit close to a test's usual time can expire when more jobs run at once. The plan check cannot see this; the report gives each run's time so that it can be seen. Set limits well above the measured times, as the acceptance runs do. [Running](PLAN.md#running) · [Risks](PLAN.md#risks-and-open-questions)
+Time limits are wall-clock limits, so they depend on the load of the machine. A limit close to a test's usual time can expire when more jobs run at once. `plan validate` cannot see this; the report gives each run's time so that it can be seen. Set limits well above the measured times, as the acceptance runs do. [Running](PLAN.md#running) · [Risks](PLAN.md#risks-and-open-questions)
 
 ### How do I pass a seed to a simulator or script without a `--seed` option?
 

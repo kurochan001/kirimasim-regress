@@ -2,7 +2,7 @@
 
 [日本語](GLOSSARY.ja.md) · [Project README](../README.md) · [FAQ](FAQ.md) · [Design plan](PLAN.md)
 
-The example generator already writes verification plans. The terms for running tests, judging results and reporting coverage describe the proposed runner.
+The example generator already writes verification plans. The terms for reading and checking plans, running tests, judging results and reporting coverage describe the proposed runner.
 
 [Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Coverage](#coverage) · [CI and scheduling](#ci-and-scheduling) · [kirimasim phases and terms](#kirimasim-phases-and-terms)
 
@@ -22,7 +22,7 @@ The example generator already writes verification plans. The terms for running t
 | Plan defaults | Values that apply to every test that does not set its own, such as the time limit, the pass rules and the first seed. They stand in the sheet `defaults` or the TOML table `[defaults]`. Every default that the plan does not set is documented; there are no hidden ones. |
 | Priority / tag | `priority` is a whole number for an item: 1 starts first, and items without one start after those with one. `tags` are names on a test, such as `smoke` or `nightly`, and `--tag` selects tests by them. |
 | Skip | A test with a `skip` reason is not run, and the report shows the reason apart from the passes. It is the only way to switch a test off: hidden rows, filtered rows and hidden sheets are read like any others. |
-| Plan check | `plan validate` reads a plan in any of its four forms and reports every problem with its sheet and cell, or its line. An error stops a run, for example a test name used twice or an invalid pattern. A warning does not, for example a test without a time limit. `run` makes the same check first. |
+| Plan validation | `plan validate` reads a plan in any of its four forms and reports every problem with its sheet and cell, or its line. An error stops a run, for example a test name used twice or an invalid pattern. A warning does not, for example a test without a time limit. `run` makes the same check first. |
 | TOML copy / plan digest | `plan export` writes `plan.toml` beside a workbook, so that git shows a plan's changes line by line. Its header holds the SHA-256 of the plan as normalized JSON, which does not change when an unchanged plan is saved again. `plan check` fails when the copy is stale. A TOML plan without a workbook is not a copy: it is the plan itself, edited by hand. `plan export --xlsx` writes a workbook back from a TOML plan, without the original formatting. |
 | Acceptance corpus / reference runner | The examples of lsi-verification-method at `2a9aa2f`, on which M1 is accepted. That repository's `tools/run_regression.py` and its "Kirimasim latest" workflow are the reference: M1e compares each job's verdict with theirs. |
 

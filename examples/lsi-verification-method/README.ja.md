@@ -18,7 +18,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 
 ## 計画に書くもの
 
-計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。TOML では、それぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。
+計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
 
 | キー | 内容 |
 | --- | --- |

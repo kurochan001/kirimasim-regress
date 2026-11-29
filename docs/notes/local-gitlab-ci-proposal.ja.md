@@ -76,7 +76,7 @@ GitLab 19.6.2 の単一サーバーの基準は 8 vCPU、メモリ 16 GB です�
 | マイルストーン | 内容 | 完了条件 |
 | --- | --- | --- |
 | L1 · ローカル CI | Linux に GitLab EE Free を導入する。プロジェクト用の Linux・macOS Runner を登録する。M0 の `unittest` と lint を、GitHub CI と同じコマンド・同じ対応 Python 版で実行する。 | 公開した同一コミットについて、OS ごとに GitHub と GitLab の SHA と M0 の検査結果が一致する。GitLab で意図的に失敗する検査がジョブの失敗になり、修正コミットで通ることを確かめる。ツールの版を記録する。 |
-| L2 · 手元での受入 | M1e と同じ題材を Linux Runner で Icarus Verilog と kirimasim により実行する。`junit.xml` を `artifacts:reports:junit` で登録し、結果ディレクトリ全体を `artifacts:paths` と `when: always` で残す。 | 版、シード、時間制限をそろえ、166 構成すべての判定を比較元と照合する。`-j 1` と `-j N` の判定が一致し、時間切れの実行の子プロセスが残らない。GitLab に表示されたケース数と失敗が保存した JUnit ファイルと一致する。不合格で終了したジョブの終了コードが非ゼロで、取得した成果物から `results.jsonl`、ログ、最初のエラーを確認できる。過去の結果を SHA とパイプライン ID で取り出せる。 |
+| L2 · 手元での受入 | M1e と同じ題材を Linux Runner で Icarus Verilog と kirimasim により実行する。`junit.xml` を `artifacts:reports:junit` で登録し、結果ディレクトリ全体を `artifacts:paths` と `when: always` で残す。M1b の JUnit の確認も、GitLab のジョブで実行する。 | 版、シード、時間制限をそろえ、166 構成すべての判定を比較元と照合する。`-j 1` と `-j N` の判定が一致し、時間切れの実行の子プロセスが残らない。GitLab に表示されたケース数と失敗が保存した JUnit ファイルと一致する。M1b の JUnit の確認では、3 件の試行が表示され、合格した再実行の横に元の不合格が残る。不合格で終了したジョブの終了コードが非ゼロで、取得した成果物から `results.jsonl`、ログ、最初のエラーを確認できる。過去の結果を SHA とパイプライン ID で取り出せる。 |
 
 ### この計画に必要な承認
 

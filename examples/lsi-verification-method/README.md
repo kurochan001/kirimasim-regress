@@ -18,7 +18,7 @@ Script paths in the generated plan are relative to the corpus checkout. When the
 
 ## What the plan contains
 
-The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them. In the TOML they are the tables `[plan]`, `[[item]]` and `[[item.test]]`.
+The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
 
 | Key | What it holds |
 | --- | --- |
