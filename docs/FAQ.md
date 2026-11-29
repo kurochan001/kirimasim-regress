@@ -55,6 +55,10 @@ Read it first. A plan is code: running it runs the commands it names, with your 
 
 Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. Checking the plan with `plan validate`, the run and the outputs are the same as for a workbook. `plan export` to a TOML copy, `plan check` and `plan dump`, which keep a workbook and its copy in step, are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
+### How do we give a test its register settings?
+
+Name the settings file in the plan, in a column of its own for each kind of file, with a path relative to the plan's root. The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The planned tool checks that the file exists before the test starts and records its SHA-256 with each attempt, so that a changed file is not taken for the same test. A few values can go in the test's arguments as plusargs instead. [Settings files of a test](PLAN.md#settings-files-of-a-test)
+
 ### Why is our CSV plan rejected with an encoding error?
 
 The planned reader reads CSV as UTF-8, with or without a byte-order mark, which is what Excel's "CSV UTF-8" writes. Excel's plain "CSV" writes the system's own encoding, Shift_JIS on a Japanese Windows. The tool does not guess: it reports the error and names the option for another encoding. A CSV plan has one file per sheet: `plan.csv`, with `builds.csv` and `defaults.csv` when they are needed. These Excel behaviors are not confirmed yet. [Excel layout](PLAN.md#excel-layout)

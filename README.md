@@ -106,7 +106,7 @@ files = ["-f", "fifo_tb.f"]
 top = "tb"
 ```
 
-An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run of `fifo_order` passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. A Seeds value of 20 runs the test 20 times, with seeds 1 to 20. The build `fifo_tb` stands in the sheet `builds`. A workbook in a team's own layout is read through a mapping. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
+An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run of `fifo_order` passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. A Seeds value of 20 runs the test 20 times, with seeds 1 to 20. The build `fifo_tb` stands in the sheet `builds`. A test can also name its settings files, such as a register settings file; the tool gives them to the test and records their SHA-256. A workbook in a team's own layout is read through a mapping. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
 
 A team that does not use Excel can write this TOML alone, by hand. The TOML file is then the plan itself: it is reviewed in git like code, and there is no workbook to keep in step with it. [Excel and TOML compared](docs/PLAN.md#a-plan-without-excel)
 

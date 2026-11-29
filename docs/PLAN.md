@@ -76,6 +76,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 | Build | `build` | Test | A row of the sheet `builds` | Needed unless Script is given |
 | Script | `script` | Test | A runner script (see "Tests that are runner scripts") | Needed unless Build is given |
 | Args | `args` | Test | The arguments of the run, split at white space with the quoting of a POSIX shell. Nothing is expanded | None |
+| Settings files | `inputs` | Test | The files that the test reads, such as a register settings file, one column for each kind (see "Settings files of a test") | None |
 | Seeds | `seeds` | Test | A count or a list (see "Seeds") | One run, with no seed passed |
 | Timeout | `timeout` | Test | The limit for one run: a number with `s`, `m` or `h` (`90s`, `10m`, `2h`) | The plan's default. With none, there is no limit, and the check of the plan warns |
 | Pass exit codes | `pass.exit_codes` | Test | The exit codes that pass | `0` |
@@ -88,7 +89,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 
 The headings of the generic layout are the column names of this table. The Japanese headings in the table of the Japanese version of this plan (ID, 項目, 優先度 and so on) name the same columns, so a plan can be written with either.
 
-The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `junit_skipped`, `seed_arg`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
+The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `junit_skipped`, `seed_arg`, `input_arg`, `input_copy`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
 
 How the cells of a workbook are read:
 
@@ -152,6 +153,34 @@ Each row shows the runs for one test. Here `defaults.first_seed` is 10.
 - For a count with `--random-seeds`, derive each seed from the master seed, the test name and the seed index. Set the master with `--master-seed` or draw it once at startup. Record the master seed in the regression record and the seeds used in the results and report. For the same master, test and index, the seed is the same at every `-j`. [Random verification](#random-verification)
 - How a seed reaches the simulator belongs to the adapter. kirimasim takes `--seed=<n>` (kirimasim's CLI.md, section 2.2). For a simulator without such an option, and for a runner script, `seed_arg` names the argument that carries the seed, for example `seed_arg = "+seed={seed}"`, which the testbench reads.
 - Each seed is one run. A test passes only when every one of its runs passes.
+
+#### Settings files of a test
+
+Many tests read a file of their own, most often a register settings file. The plan names these files, so that they are reviewed with the plan and a result can be reproduced.
+
+- A test lists its settings files by kind, for example `REGFILE` for register settings and `MEMFILE` for a memory image. In a workbook each kind has a column of its own. Paths are relative to the plan's root.
+- The plan says how a file reaches the test, as testbenches differ. `input_arg` passes the path in an argument, for example `+REGFILE=<path>`. `input_copy` places a copy in the run's directory under a fixed name, for a testbench that reads a fixed file name. Without either, the tool only checks and records the file, and the test's own `args` carry the path. There is no hidden default.
+- Before any job starts, a test whose settings file is missing is recorded as error without being started.
+- Each attempt records the path and the SHA-256 of every settings file it used (principle 4). The same seed is the same experiment only with the same content of these files (see "Judging").
+- The tool never changes a settings file. Each run works in its own directory.
+- Making settings files from sheets of the workbook is not part of this plan. A runner script, or a step before the regression, can make them.
+
+```toml
+[defaults]
+input_arg = "+{name}={path}"       # pass each file in an argument: +REGFILE=<path>
+# or, for a testbench that reads a fixed file name in its run directory:
+# input_copy = { REGFILE = "setting.hex" }
+
+[[item]]
+id = "UART-003"
+
+  [[item.test]]
+  name = "uart_loopback_mode3"
+  build = "uart_tb"
+  inputs = { REGFILE = "regs/uart_mode3.hex" }   # in a workbook, the column REGFILE
+```
+
+The names are drafts, fixed in M1a.
 
 #### Checking a plan
 
@@ -258,7 +287,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 ## Running
 
 - A local job pool runs up to `-j N` jobs at once; the default is the number of CPUs that the process may use. A test that uses several CPUs itself (a runner that builds in parallel, a simulator with threads) says so with `cpus` and takes that many of the N places. Each unique build runs once and is reused by its tests; a build is a job like any other. An adapter for a simulator that has no separate build step, as kirimasim's command line has none today (kirimasim's CLI.md, section 1), has an empty build, and each run starts from the sources.
-- Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command is missing is recorded as error without being started; the other tests still run. `run --list` prints the jobs with their commands and runs nothing.
+- Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command or settings file is missing is recorded as error without being started; the other tests still run. `run --list` prints the jobs with their commands and runs nothing.
 - Selecting. `--item`, `--test`, `--tag` and `--priority` choose a part of the plan. The tests that are not selected stay in the results as not run, with the reason "not selected", and the report says at its top that the run was partial (principle 6).
 - Order: higher-priority items first (1 is the highest); within a priority, longer tests first when earlier runs give their times.
 - Each job starts in its own session. The tool tracks its descendants from launch through shutdown, including children that start a new session during the grace period and outlive their parent. On a timeout, Ctrl-C or SIGTERM, send the simulator its graceful stop signal once (SIGINT for kirimasim, which can then write its result and exit with code 130). After the configured grace period, kill the remaining processes of that job. Release its slots only after verifying that no member can still run or create a child. Record a timeout at the time limit. On an interrupt, stop launching jobs, write the results so far and mark the regression incomplete.
@@ -282,7 +311,7 @@ The steps that end a job, in order:
 - The adapter targets the latest main of kirimasim. It requests `--result=<file>` and uses the `kirimasim.result/1` record and the process outcome to apply the table below. The result file and `--fail-on-error` were verified at `5e41c1d1`, the latest main on 2026-11-29. If a requested result file is missing or unreadable, classify the run as error, preserving any timeout or interruption already recorded by the scheduler. [kirimasim CLI specification](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/docs/spec/CLI.md)
 - A kirimasim without P10 M1 is not supported. That includes the 0.3.0 release (`f0abaff`, 2026-11-26), which has neither `--result` nor `--fail-on-error`, and the `6b45c57` of the reference CI run (see "Acceptance corpus"). Before starting any job, the tool checks that the kirimasim it found has these options; if not, it records the tests that use it as errors without starting them. The version number cannot tell them apart, as `5e41c1d1` still has the project version 0.3.0. M1c decides how the tool checks.
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
-- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design and the same simulator version; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
+- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design, the same simulator version and the same content of the settings files; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
 - Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
 
 The figure shows how a run is classified and how an item takes its verdict from its runs.
@@ -406,7 +435,7 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | File | Content |
 | --- | --- |
 | `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
-| `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files and design fingerprint |
+| `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files, design fingerprint, and settings files with their SHA-256 |
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
 | `report.xlsx` | The Excel report, from M2 |
@@ -511,8 +540,8 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
-| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Expand seeds and support `plan validate` and `plan export --json`. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. |
-| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. |
+| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. |
+| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its settings files. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, and each attempt records the file's SHA-256. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
 | M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control, and `plan export --xlsx`, which writes a workbook in the generic layout from a TOML, JSON or CSV plan. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. A workbook written from a TOML copy reads back as the same plan, with the same digest, and `plan export` of it gives the copy again byte for byte. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
@@ -731,6 +760,12 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 - Teams look at shared Excel files, so the report goes there. The plan's own workbook is not written to: that would break the digest and the check against its TOML copy, and an automatic writer would edit it alongside people.
 - Copying report files from CI needs nothing new. Updating a shared workbook in place needs credentials and a link to the service that holds it, so it waits until it is needed.
 
+### Settings files are named in the plan
+
+- A register settings file decides what a test does, so it is part of the test: it is named in the plan and reviewed with it, not given on the command line of one run.
+- Its content is recorded by its SHA-256, because a file that changed under the same name would otherwise look like the same test.
+- The plan says how a file reaches the test, because testbenches differ: some take a path in an argument, and others read a fixed file name.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -808,3 +843,5 @@ A review on 2026-11-30 removed what the decisions of these two days had left beh
 On 2026-11-30 the maintainer approved the division of work between GitLab and the cluster scheduler that the local CI note proposed: one CI job starts one regression, and the tool places its tests through the local pool or the M5 backend. The note, the approval entry, the FAQ, the glossary and the figure now say so.
 
 Five figures were added on 2026-11-30: the loop in which a team uses the tool, the milestones with what each waits for, how a run and an item get their verdicts, how a job is ended, and the counting of coverage in the FIFO example. "Outputs of a regression" gained the directory as a tree, and "Report" an example of the report's rows.
+
+On 2026-11-30 the maintainer chose that a test names its settings files in the plan, most often a register settings file. A new section, "Settings files of a test", says how the files are written by kind, how one reaches the test (in an argument, or as a copy under a fixed name), that a missing file is an error before the test starts, and that each attempt records the file's SHA-256. M1a reads them and M1b gives them to the tests.
