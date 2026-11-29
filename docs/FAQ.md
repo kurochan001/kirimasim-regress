@@ -67,7 +67,7 @@ In M1, the plan checks the exit code, the log and the runner script’s JUnit fi
 
 ### How do I reproduce the same seeds at a different parallelism?
 
-For an ordinary planned run, `seeds = [4, 9]` runs seeds 4 and 9. With `defaults.first_seed = 10`, a count of `seeds = 3` runs 10, 11 and 12. In exploration mode, retain the master seed as well as the plan, design fingerprint and simulator version. Individual seeds are derived from the master, test name and seed index, so changing `-j` does not change the sequence. [Seed rules](PLAN.md#seeds) · [Random verification](PLAN.md#random-verification)
+For an ordinary planned run, `seeds = [4, 9]` runs seeds 4 and 9. With `defaults.first_seed = 10`, a count of `seeds = 3` runs 10, 11 and 12. In exploration mode, retain the master seed as well as the plan, design fingerprint and simulator version. Individual seeds are derived from the master, test name and seed index, so both runs use the same seeds in rounds they both reach. A wall-clock limit can change how many rounds fit. To repeat the exact tests and seeds from a timed run, use the seeds in its saved results. [Seed rules](PLAN.md#seeds) · [Random verification](PLAN.md#random-verification)
 
 ### A waveform rerun passed. What happens to the original failure?
 
