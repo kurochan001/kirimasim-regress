@@ -27,6 +27,7 @@
 - 計画は提案で、承認されていません。2026-11-29 に、3 回の見直しと 2 回の訂正でレビューしました（コミット `22c78d9`、`17799cd`、`a15a08d`、`ccc6fb7`、`7ddff36`）。計画の最後の節「レビューの記録」に、何を変えたか、どのコミットと照らして確かめたか、何が未確認かを書いています。
 - 2026-11-29 に、保守者が Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）を採用しました。開発ルール、CI、Python パッケージは今後整備します。[ライセンス全文](LICENSE)
 - 2026-11-29 に、保守者が openpyxl の採用を承認しました。M1d で Excel の計画を読み、M2 で Excel の報告書を書きます。必須の依存は et_xmlfile です。
+- 2026-11-29 に、保守者が M1e と M2 の間に置くローカル GitLab CI（L1・L2）を承認しました。導入は M1e の受入後です。[承認済みの提案](docs/notes/local-gitlab-ci-proposal.ja.md)
 - kirimasim（`4c1f661` を読みました）：P10 M1（結果ファイル、`--result=<file>`、`--fail-on-error`）は 2026-11-29 に承認され、まだ実装されていません。本線の外のマイルストーンの順序は、P10 M1、P8 M1、P8 M1b、P8 M3、その後に P9 と決まっています。機能カバレッジ（P5.5）と制約付きランダム化は P5 の予定です。ASSERTION_COVERAGE_SPEC のカバレッジの 2 つの節はまだ書かれておらず、RANDOMIZE_SPEC は見出しだけです。kirimasim には、デザインのコードカバレッジの計画がありません。
 - lsi-verification-method（`2a9aa2f` を読みました）が、受入用の題材です。`make_plan.py` は、その 166 構成の計画を書きます。 比較元の CI では、そのうち 165 構成が合格しました。計画に使用した版、所要時間、起動回数を記載しています。[CI の実行記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
@@ -115,6 +116,10 @@ T1 の承認後、規則、パッケージの骨組み、CI、確認のスクリ
 | M1c | 判定とアダプター：合格の規則、JUnit を使うランナースクリプト、Icarus Verilog、kirimasim（終了コードと、その CLI.md の 4 節の行で判定する） | 「ランナースクリプトのテスト」「判定」 | 分類の表のどの行にもテストがある。kirimasim が結果ファイルを書くようになるまでは、kirimasim の CLI.md の 2.8 節のスキーマから手で書いたファイルで、アダプターをテストする |
 | M1d | openpyxl でブックを読み、対応づけを適用する。TOML への `plan export`、`plan check`、`plan dump` を実装する | 「Excel の配置」「Excel の計画を版管理する」 | `plan export` の TOML を `tomllib` で読み戻すと、ブックから読んだ計画と同じになる。同じ計画から、2 回とも同じバイト列ができる |
 | M1e | 題材での受入。Icarus Verilog と kirimasim で行う | 「受入用の題材」 | そこに書いた結果になる。版、マシンのシステム、設定した上限、コマンドとともに、ノートに記録する。同じ版と時間の上限で、各ジョブの結果を比較元のランナーと照合する |
+
+### L. ローカル GitLab CI
+
+M1e の受入後、M2 の前に進めます。L1 では GitHub を正本とし、同じ SHA で M0 の検査を Linux・macOS の GitLab Runner と照合します。L2 では M1e の回帰を再実行し、JUnit 表示と失敗時の成果物を確認します。[完了条件](docs/PLAN.ja.md#マイルストーン)
 
 ### T4. M2 から M6
 

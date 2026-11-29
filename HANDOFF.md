@@ -27,6 +27,7 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 - The plan is proposed, not approved. It was reviewed on 2026-11-29 in three passes and two corrections (commits `22c78d9`, `17799cd`, `a15a08d`, `ccc6fb7` and `7ddff36`). Its last section, "Review record", lists what changed, what was checked against which commits, and what is not confirmed.
 - The maintainer adopted the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) on 2026-11-29. The contributor rules, CI and Python package are still pending. [Licence text](LICENSE)
 - The maintainer approved openpyxl on 2026-11-29 for reading Excel plans in M1d and writing Excel reports in M2. Its required dependency is et_xmlfile.
+- On 2026-11-29 the maintainer approved local GitLab CI (L1 and L2) between M1e and M2. Setup follows M1e acceptance. [Approved proposal](docs/notes/local-gitlab-ci-proposal.md)
 - kirimasim, read at `4c1f661`: P10 M1 (the result file, `--result=<file>`, and `--fail-on-error`) was approved on 2026-11-29 and is not implemented. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
 - lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations. The reference CI run passed 165 of them. The plan gives the run and simulator revisions, time and invocation counts. [CI run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
@@ -115,6 +116,10 @@ Each part has its own proposal (`docs/notes/m1a-proposal.md` and so on), then th
 | M1c | Judging and adapters: the pass rules, runner scripts with JUnit, Icarus Verilog, and kirimasim by its exit code and the lines of its CLI.md, section 4 | "Tests that are runner scripts", "Judging" | Each row of the table of classes has a test. Until kirimasim writes the result file, the adapter is tested with files written by hand from the schema of kirimasim's CLI.md, section 2.8 |
 | M1d | Read a workbook with openpyxl and apply its mapping. Implement `plan export` to TOML, `plan check`, `plan dump` | "Excel layout", "Keeping an Excel plan under version control" | The TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the same plan gives the same bytes twice |
 | M1e | Acceptance on the corpus, with Icarus Verilog and with kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. Compare each job with the reference runner at matching revisions and limits |
+
+### L. Local GitLab CI
+
+Start after M1e acceptance and before M2. In L1, keep GitHub canonical and compare the M0 checks for the same SHA on Linux and macOS GitLab runners. In L2, repeat the M1e regression and verify JUnit reporting and artifacts from failed jobs. [Exit criteria](docs/PLAN.md#milestones)
 
 ### T4. M2 to M6
 

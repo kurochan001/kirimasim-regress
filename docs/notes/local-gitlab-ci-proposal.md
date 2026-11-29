@@ -2,7 +2,7 @@
 
 [日本語](local-gitlab-ci-proposal.ja.md) · [Design plan](../PLAN.md)
 
-Proposed on 2026-11-29. The English text is the original. The maintainer decides the stage, its name and the operating policy before implementation.
+The English text is the original. On 2026-11-29 the maintainer approved option A (L1 and L2 after M1e and before M2) and two developer remotes with GitHub as the source of record. The text below preserves the proposal as approved. [Adopted exit criteria](../PLAN.md#milestones)
 
 ## Purpose
 

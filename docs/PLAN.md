@@ -416,6 +416,8 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 
 ## Milestones
 
+The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [M1 work breakdown](../HANDOFF.md#t3-m1-in-five-parts) · [Acceptance corpus](#acceptance-corpus)
 
 | Milestone | Content | Exit criteria |
@@ -426,6 +428,8 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. |
 | M1d · Excel plans | Read Excel plans and their mappings. Support `plan export`, `plan check` and `plan dump` for version control. | Cover the workbook validation errors. Reading exported TOML with `tomllib` yields the same plan as the workbook. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). |
+| L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
+| L2 · Local acceptance | Run the M1e corpus on the Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
 | M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
 | M3a · Log goals | Count log hits against each item's named goals, using the minima in the corpus's `requirements.json` files. The logs supply all the coverage data for this step. | For the Icarus Verilog examples, the goals reached from the saved logs match the runner's `coverage.json`. |
 | M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5 and P10 M2) and the Verilator adapter. | Coverage merged across seeds matches kirimasim's documented merge rule. |
@@ -535,6 +539,13 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 - Third-party sources in the acceptance corpus retain their own licences. For example, the SoCLib sources under LGPL-2.1-only stay in lsi-verification-method. The project licence matches the `LICENSE` files of kirimasim at `8310cb83` and lsi-verification-method at `2a9aa2f`. [Project licence](../LICENSE)
 - A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). How a user names one, and how far the adapter interface is stable before M3, is decided in M1.
 
+### Local GitLab CI
+
+- Conflicting CI results. GitHub supplies the public merge and release checks. GitLab supplies local acceptance evidence. If they disagree on a SHA, match the OS, tools, seeds and limits and rerun. Keep L2 acceptance open until the difference is explained.
+- Offline Runner. Record the SHA and attempt of a pending or interrupted job. Rerun the same SHA on the matching OS when the worker returns and keep the interrupted attempt identifiable.
+- Versions and capacity. Record the server, Runner and simulator versions with acceptance evidence. Safe parallelism, timeouts, disk usage, restore duration and the JUnit view on the intended machines are not confirmed. Measure these in L1 and L2. Assign patch ownership and set the frequency of smoke runs and restore drills.
+- History. Choose the artifact lifetime, archive capacity and backup schedule before L2. Archive the runs needed for M4 in backed-up storage before CI artifacts expire. Retrieve them by commit SHA and pipeline ID. Include `report.xlsx` from M2.
+
 ## Why it is designed this way
 
 The main decisions of this plan, each with the reason it was made (2026-11-29).
@@ -620,12 +631,14 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 3. The rules for contributors and AI assistants (M0).
 4. Each new dependency:
    - On 2026-11-29 the maintainer approved openpyxl for reading Excel plans in M1d and writing Excel reports in M2. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
+   - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
    - Any library for cluster backends.
 5. The plan file and the report mapping formats, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1).
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
+8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery.
 
 ## Review record
 

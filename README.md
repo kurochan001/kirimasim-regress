@@ -61,10 +61,11 @@ In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/
 
 ## Roadmap
 
-| Milestone | Proposed scope |
+| Milestone | Planned scope |
 | --- | --- |
 | M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. |
 | M1 | Plan validation, local parallel runs, judging, and acceptance against the reference runner |
+| L1 and L2 | Local GitLab CI is approved to start after M1e. L1 repeats the GitHub checks on Linux and macOS runners. L2 keeps JUnit results and artifacts from the acceptance regression locally. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports from a verification workbook or a team's template |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
 | M4 | Compare regressions, reproduce failures by seed and explore seeds for unmet goals |
