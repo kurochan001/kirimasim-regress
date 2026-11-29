@@ -2,7 +2,7 @@
 
 [日本語](FAQ.ja.md) · [Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md)
 
-[Getting started](#getting-started) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals)
+[Getting started](#getting-started) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
 
 ## Getting started
 
@@ -18,6 +18,25 @@ At the pinned revision `2a9aa2f`, the generator selects 139 simulation examples 
 
 The generator writes JSON or TOML with the standard library. The proposed runner will also read CSV. For teams using Excel, openpyxl is approved for reading plans in M1d and writing reports in M2. A mapping will identify the sheet, header row and columns in an existing workbook. [Plan formats and workbook layout](PLAN.md#verification-plan)
 
+### How can I generate a nightly plan and check which inputs it used?
+
+After the README checkout step, run this command from the root of this repository. It writes a new TOML plan with seed 23.
+
+```sh
+python3 examples/lsi-verification-method/make_plan.py \
+    --lsi ../lsi-regress-example --profile nightly --seed 23 --out lsi-nightly.toml
+```
+
+Open `lsi-nightly.toml`. Under `[plan]`, look for `profile = "nightly"` and `seed = 23`. Under `[plan.source]`, `commit` identifies the corpus checkout and `registry_sha256` identifies the exact registry bytes. The commit field is empty for an exported directory without Git metadata. [Generator and source fields](../examples/lsi-verification-method/README.md)
+
+### What if the script path in the generated plan is missing from this repository?
+
+For the README example, look under `../lsi-regress-example`. A path such as `examples/local-fifo/run.py` is relative to that corpus checkout. The planned M1 run command takes `--root ../lsi-regress-example` when the plan file is saved here. [Plan root](GLOSSARY.md#plan-root) · [Corpus example](../examples/lsi-verification-method/README.md)
+
+### Our plan is an Excel workbook. Which file should we edit when a test changes?
+
+In the M1d design, edit the workbook and regenerate the TOML copy. Commit both files together. Review the TOML diff to see which test or pass rule changed. The proposed `plan check` command detects when the two files disagree. [Versioning an Excel plan](PLAN.md#keeping-an-excel-plan-under-version-control)
+
 ## Runs and verdicts
 
 ### If two seeds pass and one times out, what happens to the item?
@@ -32,6 +51,18 @@ Look up the test and seed in the proposed `results.jsonl`. The record gives the 
 
 `timeout` covers the whole job, including probes, compilation and simulation. `command_timeout` gives the runner a limit for each command. If simulation starts 35 seconds into a 60-second job, shutdown starts at second 60 even if the simulation has a 30-second allowance of its own. [Timeout diagram](PLAN.md#job-and-command-time-limits)
 
+### The script exited with code 0. Why would the test still fail?
+
+In the M1 design, the exit code is one check. The log must also satisfy the pass rules, and the script’s JUnit file must contain at least one test case. A JUnit failure or error makes the test fail. A skipped case also fails by default. A missing or unreadable JUnit file gives the verdict *error*, because the tool lacks the expected evidence. [Runner-script checks](PLAN.md#tests-that-are-runner-scripts) · [Pass rules](PLAN.md#judging)
+
+### How do I reproduce the same seeds at a different parallelism?
+
+For an ordinary planned run, `seeds = [4, 9]` runs seeds 4 and 9. With `defaults.first_seed = 10`, a count of `seeds = 3` runs 10, 11 and 12. In exploration mode, retain the master seed as well as the plan, design fingerprint and simulator version. Individual seeds are derived from the master, test name and seed index, so changing `-j` does not change the sequence. [Seed rules](PLAN.md#seeds) · [Random verification](PLAN.md#random-verification)
+
+### A waveform rerun passed. What happens to the original failure?
+
+The planned report preserves the failed attempt and links the diagnostic rerun beside it. Compare the two logs for the same test and seed. If the test has a `known_issue`, its failure is still visible and counted separately. By default, the M1 draft gives the regression exit code 1 even when all failures are known. [Rerun policy](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes)
+
 ## Coverage goals
 
 ### Which coverage tells me whether the FIFO reached full?
@@ -41,3 +72,21 @@ Reaching full is a functional coverage goal for the verification item. In M3a th
 ### Does a hit count if it came from a failing test?
 
 Only passing runs contribute hits toward the goal. In the FIFO example, only the failing seed reaches `wrap`. Its log keeps that evidence for diagnosis, and the merged result shows zero hits for `wrap`. From M3, if every selected run passes but a required goal is missed or unmeasured, the item fails with reason `coverage_goal_unmet`. [Worked example](PLAN.md#how-coverage-is-counted) · [Item verdicts](PLAN.md#judging)
+
+### Why does a coverage point show “not measured” instead of 0%?
+
+Zero hits means the point was measured and no contributing run reached it. “Not measured” means the required measurement was unavailable. An approved exclusion is a third case: it changes the denominator and carries a reason. The planned report shows these states separately so the reviewer can decide whether to add stimulus, obtain a measurement or inspect an exclusion. [Counting and exclusions](PLAN.md#how-coverage-is-counted)
+
+## CI and cluster execution
+
+### Will GitLab create a job for every seed? Where does Slurm fit?
+
+The proposal starts one whole regression in a GitLab CI job. GitLab Runner starts the command and GitLab keeps the JUnit report and artifacts. On one machine, the tool’s job pool schedules the builds and attempts. Slurm was selected for cluster runs on Linux in M5. Its backend and acceptance criteria will be designed after M4. In both cases the regression tool owns the attempt numbers and verdicts. [GitLab and cluster schedulers](notes/local-gitlab-ci-proposal.md#gitlab-and-cluster-schedulers) · [M5 decision](notes/m5-workload-manager-proposal.md#decision)
+
+### Does `-j 4` always mean four tests run at once?
+
+It gives the planned local pool four CPU slots. With `cpus = 2` per test, at most two such tests can run together when no build is using a slot. Slurm’s array cap counts jobs. The M5 proposal would request two cores per array element and cap that group at two running elements to preserve the same budget. [CPU budget](GLOSSARY.md#cpu-budget) · [Proposed Slurm mapping](notes/m5-workload-manager-proposal.md#mapping-the-local-plan-to-slurm)
+
+### Where will CI run the regression, and how will I find an earlier result?
+
+The approved plan keeps GitHub as the source of record. L1 will run unit tests and lint on Linux and macOS. L2 will run the acceptance regression on the Linux GitLab Runner. To find an earlier result, use the commit SHA and GitLab pipeline ID, then open the JUnit report or download the job artifacts for `results.jsonl` and logs. Runs needed for M4 history must be archived before artifacts expire. [Local CI milestones](PLAN.md#milestones) · [Retention policy](PLAN.md#local-gitlab-ci)
