@@ -18,7 +18,7 @@
   <g>
     <rect x="20" y="20" width="212" height="127" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
     <text x="36" y="50" class="heading">検証計画</text>
-    <text x="36" y="78" class="label">項目・テスト・種</text>
+    <text x="36" y="78" class="label">検証項目とテスト</text>
     <text x="36" y="100" class="label">合格の規則</text>
     <text x="36" y="128" class="small">Excel / CSV / TOML / JSON</text>
   </g>
@@ -40,7 +40,7 @@
   </g>
   <path d="M339 147v52" class="arrow"/>
   <path d="M445 203v-52" class="arrow"/>
-  <text x="326" y="180" text-anchor="end" class="label">コマンド・種</text>
+  <text x="326" y="180" text-anchor="end" class="label">コマンドと引数</text>
   <text x="459" y="180" class="label">終了コード・ログ・結果ファイル</text>
   <g text-anchor="middle">
     <rect x="247" y="204" width="290" height="59" rx="8" fill="#edf6f1" stroke="#96bbad"/>

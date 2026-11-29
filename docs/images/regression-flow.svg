@@ -18,7 +18,7 @@
   <g>
     <rect x="20" y="20" width="212" height="127" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
     <text x="36" y="50" class="heading">Verification plan</text>
-    <text x="36" y="78" class="label">Items, tests, seeds</text>
+    <text x="36" y="78" class="label">Items and tests</text>
     <text x="36" y="100" class="label">Pass rules</text>
     <text x="36" y="128" class="small">Excel / CSV / TOML / JSON</text>
   </g>
@@ -40,7 +40,7 @@
   </g>
   <path d="M339 147v52" class="arrow"/>
   <path d="M445 203v-52" class="arrow"/>
-  <text x="326" y="180" text-anchor="end" class="label">Command + seed</text>
+  <text x="326" y="180" text-anchor="end" class="label">Command + arguments</text>
   <text x="459" y="180" class="label">Exit code, logs, result files</text>
   <g text-anchor="middle">
     <rect x="247" y="204" width="290" height="59" rx="8" fill="#edf6f1" stroke="#96bbad"/>

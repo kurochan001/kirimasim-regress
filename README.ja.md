@@ -9,7 +9,7 @@
 [![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
 [![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
-kirimasim-regress は、SystemVerilog の検証計画に沿ってテストを複数のシードで実行し、どの要求を満たしたかを報告するための回帰ツールです。Excel 報告書の項目から、失敗したシード、最初のエラー、再現用のコマンドまでたどれるようにする計画です。
+kirimasim-regress は、SystemVerilog の設計やテストベンチを変更したあと、検証計画に沿ってテストを再実行するための、提案中の回帰ツールです。どの検証項目が引き続き合格するかを報告し、失敗した項目からログと再現用のコマンドをたどれるようにします。計画には、入力を固定したテストや過去の不具合の再現テストを登録し、さまざまな入力を試したい項目にはランダム検証も組み込めます。
 
 2026-11-29 時点で使えるのは、サンプルの検証計画を生成し、実行対象となるテストを確認する機能です。回帰の実行、シミュレータとの接続、報告書の生成は提案段階です。最初に対応する予定のシミュレータは kirimasim と Icarus Verilog で、どちらも外部コマンドとして起動します。各チームの検証計画と報告書テンプレートは利用者の手元に置きます。[シミュレータ本体の kirimasim](https://github.com/kurochan001/kirimasim) · [設計計画](docs/PLAN.ja.md)
 
@@ -36,7 +36,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 | `local-apb` | 待ちサイクル数 0・1・3 | 3 件。例は `local-apb-wait0` |
 | `local-cordic` | 1 構成 | `local-cordic` の 1 件 |
 
-`lsi-smoke.json` を開いてテスト名を検索すると、起動するスクリプトと引数が分かります。既定値は `--profile smoke` と `--seed 17` です。`--out lsi-smoke.toml` を指定すると、同じ計画を TOML で保存できます。どちらの形式にも、元のコミットと登録表の SHA-256 が記録されます。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+`lsi-smoke.json` を開いてテスト名を検索すると、起動するスクリプトと引数が分かります。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` を指定すると、同じ計画を TOML で保存できます。どちらの形式にも、元のコミットと登録表の SHA-256 が記録されます。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
 
 生成スクリプトの単体テストは、このリポジトリだけで実行できます。
 
@@ -46,15 +46,15 @@ python3 -m unittest discover -s tests
 
 ## 回帰テストの流れ
 
-提案中の回帰ツールは、Excel・CSV・TOML・JSON を共通の検証計画として読み込みます。選択したテストを並列に実行し、終了コードと、ログに必要なパターン・禁止するパターンで各実行を判定します。ランナースクリプトを使う場合は JUnit の結果も確認します。最後に、選択したテストとシードの結果を検証項目ごとにまとめます。[検証計画の形式](docs/PLAN.ja.md#検証計画) · [判定規則](docs/PLAN.ja.md#判定)
+提案中の回帰ツールは、Excel・CSV・TOML・JSON を共通の検証計画として読み込みます。選択したテストを並列に実行し、終了コードと、ログに必要なパターン・禁止するパターンで各実行を判定します。ランナースクリプトを使う場合は JUnit の結果も確認します。報告書では、実行結果を検証項目ごとにまとめます。[検証計画の形式](docs/PLAN.ja.md#検証計画) · [判定規則](docs/PLAN.ja.md#判定)
 
-![検証項目 FIFO-001 の判定例。シード 1 と 3 は合格、シード 2 はタイムアウトとなり、項目全体の判定もタイムアウトになる。](docs/images/seed-verdict.ja.svg)
+![計画中の回帰ツールが検証計画を読み、選択したテストを実行し、終了コードやログから結果と報告書を作る流れ。](docs/images/regression-flow.ja.svg)
 
-この例でシード 2 の原因を調べるには、`runs/fifo_order/2/attempt-1/` を開きます。同じシードで診断用に再実行すると別の試行ディレクトリが作られるため、初回のログと再実行の波形を並べて調べられます。
+たとえば FIFO の順序を確かめるテストでは、A、B の順に書き込み、2 回読み出して A、B の順に戻ることを確認します。シードの指定がなければ、このテストは回帰ごとに 1 回実行します。さらに多くの操作列を試したい場合は、読み書きをランダムに組み合わせるテストを同じ計画に追加できます。そのテストではシードも記録し、失敗した操作列を再現できるようにします。[シードの指定方法](docs/PLAN.ja.md#種) · [3 つのシードでの判定例](docs/images/seed-verdict.ja.svg)
 
 | 予定している出力 | 確認できること | 導入予定 |
 | --- | --- | --- |
-| `results.jsonl` | どのコマンドをどのシードで実行したか、どう終了したか、ログはどこにあるか | M1 |
+| `results.jsonl` | どのテストをどのコマンドで実行し、どう終了したか。ログはどこにあるか | M1 |
 | `summary.md` | 確認が必要な項目はどれか、一部だけの実行か、途中で中断したか | M1 |
 | `junit.xml` | CI のテスト結果にどの実行を失敗として表示するか | M1 |
 | `report.xlsx` | 各検証項目の結果。検証計画の各行の横、またはチームのテンプレートのコピーに記入する | M2 |
@@ -68,7 +68,7 @@ python3 -m unittest discover -s tests
 | L1・L2 | ローカル GitLab CI の導入は承認済みで、着手は M1e の受入後。L1 で GitHub と同じ検査を Linux・macOS の Runner に流し、L2 で受入回帰の JUnit と成果物を手元に残す。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | 検証計画のブックやチームのテンプレートから Excel 報告書を生成 |
 | M3 | ログに記録した目標の達成判定、機能カバレッジ、RTL のコードカバレッジ |
-| M4 | 回帰結果の比較、シードによる失敗の再現、未達の目標に向けたシードの探索 |
+| M4 | 回帰結果の比較と失敗したテストの再実行。ランダム検証では記録したシードでの再現や、未達の目標に向けたシードの探索も行う |
 | M5 | Linux でのクラスタ回帰に Slurm を採用。バックエンドの計画は M4 の後。[選定理由](docs/notes/m5-workload-manager-proposal.ja.md) |
 | M6 | 波形、チェックポイント、実行間の比較を使った失敗の原因調査 |
 
