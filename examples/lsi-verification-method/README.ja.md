@@ -12,7 +12,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 # 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-`--out` を `.xlsx` で終えると、計画を Excel のブックとして書きます。これには、スクリプトを動かす Python に openpyxl が要ります。プロジェクトの README に、そのための仮想環境の作り方があります。`--headings ja` を付けると、ブックの見出しを日本語で書きます（ID、項目、テスト、スクリプト、引数。ほかのシートでは、フィールドと値）。シート、フィールド、計画の内容は変わりません。`--out` を、ツールが作る計画の形式である `.json` か、`.toml` で終えると、同じ計画を標準ライブラリだけでテキストとして書きます。`--profile nightly` と `--seed N` で、登録表でプロファイルに対応すると宣言したランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。Git の管理情報を含まないコピーでは、コミット欄は空になります。登録表が変わったら計画を作り直してください。ブックは、一般的な配置の案に従います。配置は M1a で決め、M1e では受入をブックの計画からも行います。
+`--out` を `.xlsx` で終えると、計画を Excel のブックとして書きます。これには、スクリプトを動かす Python に openpyxl が要ります。プロジェクトの README に、そのための仮想環境の作り方があります。`--headings ja` を付けると、ブックの見出しを日本語で書きます（ID、項目、テスト、スクリプト、引数。ほかのシートでは、フィールドと値）。シート、フィールド、計画の内容は変わりません。`--examples uvm` を付けると、代わりに、Verilator、make、C++ コンパイラ、UVM のライブラリだけで動く 8 つの UVM の例の計画を書きます。引数の最後は `--uvm-home {uvm_home}` で、この名前は、kirimasim-regress の環境設定ファイルが実際の場所に置き換えます（[追加の確認](../../docs/PLAN.ja.md#uvm-での追加の確認)）。`--out` を、ツールが作る計画の形式である `.json` か、`.toml` で終えると、同じ計画を標準ライブラリだけでテキストとして書きます。`--profile nightly` と `--seed N` で、登録表でプロファイルに対応すると宣言したランナーに渡すプロファイルと種を選びます（既定はそのリポジトリと同じ smoke と 17）。計画には、元のコミットと `tools/regressions.json` の SHA-256 を記録します。Git の管理情報を含まないコピーでは、コミット欄は空になります。登録表が変わったら計画を作り直してください。ブックは、一般的な配置の案に従います。配置は M1a で決め、M1e では受入をブックの計画からも行います。
 
 生成した計画のスクリプトパスは、題材のチェックアウトを基準とします。この例のように計画ファイルをチェックアウトの外に書く場合、M1 の実行コマンドには `--root ../lsi-verification-method` を指定します。
 
@@ -44,11 +44,13 @@ lsi-verification-method のワークフロー「Kirimasim latest」が、kirimas
 gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
 ```
 
-## 確かめたこと（2026-11-29）
+## 確かめたこと（2026-11-29 と 2026-11-30）
 
 - 166 件のテストの名前、スクリプト、引数が、lsi-verification-method `2a9aa2f` で同じ 139 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。
-- `2a9aa2f` から書いたブックは、openpyxl 3.1.5 で読み戻すと、JSON と同じ計画になる。シート `plan` の 167 行に 166 件のテストがある。
+- 2026-11-30 に、`2a9aa2f` から書いたブックは、openpyxl 3.1.5 で読み戻すと、JSON と同じ計画になる。シート `plan` の 167 行に 166 件のテストがある。
 - 2 件のテストを、Linux（x86-64）、Python 3.13、Icarus Verilog 12.0 で手で実行した。`local-apb-wait0` と `local-fifo-depth3-width8` は、どちらも終了コード 0 で終わり、6 つのテストケースを持ち失敗のない `junit.xml` を書いた。残りの 164 件は、ここでは実行していない。
+- 2026-11-30 に、`--examples uvm` の 8 件のテストの名前、スクリプト、引数が、同じ 8 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。パスのところは `{uvm_home}` になる。
+- 2026-11-30 に、この 8 件を、その計画の形のまま手で実行しました。macOS（arm64）、Python 3.14.7、Verilator 5.054、UVM 1800.2-2020.3.2 です。6 件は、終了コード 0 で終わり、失敗のない `junit.xml` を書きました。2 件は終了コード 1 で終わりました。`local-uvm-coordination`（19 ケースのうち 4）と `local-uvm-reg-sequences`（26 ケースのうち 11）です。どちらの失敗も、カバーグループのビンが食い違うというものです。この 2 件は、もう一度実行しても同じケースが失敗しました。原因は未確認です。Verilator は、題材が指定する 5.052 ではなく 5.054 でした。また、題材の `2a9aa2f` での夜間のジョブは、回帰の前の環境の準備の段階で止まっていて、比べられる結果がありません。
 - 単体テスト：`python3 -m unittest discover -s tests`。
 
 kirimasim-regress 自体はまだ実装していないので、ここには計画を実行するものはありません。これは、M1 を受け入れるときの入力です。

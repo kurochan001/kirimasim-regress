@@ -10,6 +10,10 @@ configuration matrix, and writes one test per configuration. Test names and
 arguments follow that repository's tools/run_regression.py, so that results can
 be compared job by job.
 
+With --examples uvm it selects instead the simulation examples that need only
+Verilator, make, a C++ compiler and the UVM library. Their plan writes
+{uvm_home} for the place of that library, which differs between machines.
+
 The plan is written as an Excel workbook (which needs openpyxl), as JSON (the
 form for plans that tools generate) or as TOML, by the suffix of --out. The
 workbook follows the generic layout of docs/PLAN.md. The plan schema and the
@@ -32,6 +36,17 @@ import sys
 from pathlib import Path
 
 TOOLS = {"iverilog", "vvp"}
+# The sets of examples that --examples chooses: the name of the plan, and which
+# simulation entries belong. The UVM set is the entries that need only Verilator,
+# make, a C++ compiler and the UVM library, whose place they take as --uvm-home.
+SETS = {
+    "icarus": ("lsi-verification-method pure-Icarus simulation examples",
+               lambda entry: set(entry["tools"]) == TOOLS),
+    "uvm": ("lsi-verification-method UVM examples on Verilator",
+            lambda entry: (set(entry["tools"]) == {"c++", "make", "verilator"}
+                           and "uvm-home" in entry["options"]
+                           and set(entry["options"]) <= {"timeout", "build-timeout", "uvm-home"})),
+}
 MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
 # The headings of the generic workbook layout in docs/PLAN.md and docs/PLAN.ja.md.
 # Both languages name the same columns. Other fields keep their key as the heading.
@@ -52,8 +67,11 @@ def toml_list(values):
     return "[" + ", ".join(toml_string(v) for v in values) + "]"
 
 
-def select(registry):
-    """The examples run_kirimasim_examples.py selects, in its (sorted) order."""
+def select(registry, examples="icarus"):
+    """The examples of a set, sorted by id.
+
+    The set "icarus" is what run_kirimasim_examples.py selects.
+    """
     version = registry.get("schema_version") if isinstance(registry, dict) else None
     if type(version) is not int or version != 1:
         raise ValueError("expected registry schema_version 1")
@@ -80,7 +98,7 @@ def select(registry):
             values = entry.get(key)
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                 raise ValueError(f"{name}.{key} must be a list of strings")
-        if entry["kind"] == "simulation" and set(entry["tools"]) == TOOLS:
+        if entry["kind"] == "simulation" and SETS[examples][1](entry):
             selected.append(entry)
     return sorted(selected, key=lambda e: e["id"])
 
@@ -114,6 +132,10 @@ def test_args(entry, configuration, profile, seed):
         args += ["--profile", profile, "--seed", str(seed)]
     for key, value in configuration.items():
         args += [f"--{key}", str(value)]
+    if "uvm-home" in entry["options"]:
+        # The place of the UVM library differs between machines: the plan names it,
+        # and the configuration file of kirimasim-regress says where it is.
+        args += ["--uvm-home", "{uvm_home}"]
     return args
 
 
@@ -131,13 +153,13 @@ def source_commit(root):
     return result.stdout.strip()
 
 
-def make_plan(registry, *, profile, seed, registry_sha256, commit):
+def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="icarus"):
     """The plan as a dictionary of the plan schema (the draft of docs/PLAN.md)."""
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise ValueError(f"--seed must be an integer between 0 and {MAX_SEED}")
     items = []
     test_names = set()
-    for entry in select(registry):
+    for entry in select(registry, examples):
         item = {"id": entry["id"]}
         if entry.get("summary"):
             item["title"] = entry["summary"]
@@ -161,7 +183,7 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit):
         items.append(item)
     return {
         "plan": {
-            "name": "lsi-verification-method pure-Icarus simulation examples",
+            "name": SETS[examples][0],
             "profile": profile,
             "seed": seed,
             "source": {
@@ -307,6 +329,10 @@ def main(argv=None):
                    help="the plan to write: .xlsx (a workbook; needs openpyxl), .json or .toml")
     p.add_argument("--headings", choices=tuple(HEADINGS), default="en",
                    help="the language of a workbook's headings (default: %(default)s)")
+    p.add_argument("--examples", choices=tuple(SETS), default="icarus",
+                   help="the set of examples: those that need only Icarus Verilog, or the UVM examples "
+                        "on Verilator, whose plan writes {uvm_home} for the place of the UVM library "
+                        "(default: %(default)s)")
     a = p.parse_args(argv)
     path = a.lsi / "tools/regressions.json"
     if a.out.suffix not in (".xlsx", ".json", ".toml"):
@@ -319,7 +345,7 @@ def main(argv=None):
             p.error("--out must be a different file from the source registry")
         plan = make_plan(json.loads(data), profile=a.profile, seed=a.seed,
                          registry_sha256=hashlib.sha256(data).hexdigest(),
-                         commit=source_commit(a.lsi))
+                         commit=source_commit(a.lsi), examples=a.examples)
         if a.out.suffix == ".xlsx":
             rendered = to_xlsx(plan, a.headings)
         else:

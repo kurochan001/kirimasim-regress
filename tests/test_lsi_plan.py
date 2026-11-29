@@ -273,6 +273,26 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual(english["plan"][1:], japanese["plan"][1:])
         self.assertEqual(english["about"][1:], japanese["about"][1:])
 
+    def test_uvm_set_names_the_library_instead_of_a_path(self):
+        uvm = {"script": "examples/u/run.py", "kind": "simulation", "profile": True,
+               "options": ["build-timeout", "timeout", "uvm-home"], "tools": ["verilator", "make", "c++"]}
+        registry = dict(REGISTRY, examples=REGISTRY["examples"] + [
+            dict(uvm, id="u-plain"),
+            dict(uvm, id="u-needs-another-python", options=uvm["options"] + ["rdl-python"]),
+            dict(uvm, id="u-needs-a-solver", tools=uvm["tools"] + ["z3"]),
+            dict(uvm, id="u-aggregate", kind="aggregate", tools=[]),
+        ])
+        common = dict(profile="smoke", seed=17, registry_sha256="0" * 64, commit="abc")
+        plan = make_plan.make_plan(registry, examples="uvm", **common)
+        self.assertEqual([item["id"] for item in plan["item"]], ["u-plain"])
+        self.assertEqual(plan["item"][0]["test"][0]["args"],
+                         ["--profile", "smoke", "--seed", "17", "--uvm-home", "{uvm_home}"])
+        self.assertEqual(plan["plan"]["name"], "lsi-verification-method UVM examples on Verilator")
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+        icarus = make_plan.make_plan(registry, **common)
+        self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
+        self.assertNotIn("{uvm_home}", make_plan.to_json(icarus))
+
     def test_cli_headings_apply_to_a_workbook_only(self):
         result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", ".", "--headings", "ja",
                                  "--out", "plan.json"], capture_output=True, text=True)

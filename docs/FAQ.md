@@ -157,7 +157,7 @@ The planned report preserves the failed attempt and links the diagnostic rerun b
 
 ### How do we run UVM tests?
 
-Write one build for the testbench and one row for each UVM test, with the test's name in a parameter column `UVM_TESTNAME`. UVM ends a simulation with `$finish` also after an error, so the exit code cannot tell a pass from a fail. In the plan's defaults, forbid the message lines of `UVM_ERROR` and `UVM_FATAL` and require the line `--- UVM Report Summary ---`. The place of the UVM library is a named path in the configuration file, which the plan writes as `{uvm_home}`. kirimasim plans UVM in P5 and P7, and Icarus Verilog does not run it. Until an adapter does, a UVM test runs as a runner-script test, as the UVM examples of the corpus do with Verilator. [UVM tests](PLAN.md#uvm-tests)
+Write one build for the testbench and one row for each UVM test, with the test's name in a parameter column `UVM_TESTNAME`. UVM ends a simulation with `$finish` also after an error, so the exit code cannot tell a pass from a fail. In the plan's defaults, forbid the message lines of `UVM_ERROR` and `UVM_FATAL` and require the line `--- UVM Report Summary ---`. The place of the UVM library is a named path in the configuration file, which the plan writes as `{uvm_home}`. kirimasim plans UVM in P5 and P7, and Icarus Verilog does not run it. Until an adapter does, a UVM test runs as a runner-script test, as the UVM examples of the corpus do with Verilator. Eight of them are run as an additional check after M1e. [UVM tests](PLAN.md#uvm-tests) · [The additional check](PLAN.md#an-additional-check-with-uvm)
 
 ### How do I run only part of the plan?
 

@@ -12,7 +12,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 # 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-An `--out` ending in `.xlsx` writes the plan as an Excel workbook. This needs openpyxl in the Python that runs the script; the project's README shows a virtual environment for it. `--headings ja` writes the workbook's headings in Japanese (ID, 項目, テスト, スクリプト, 引数, and フィールド and 値 in the other sheets); the sheets, the fields and the plan stay the same. An `--out` ending in `.json`, the form for plans that tools generate, or in `.toml` writes the same plan as text with the standard library alone. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes. The workbook follows the draft of the generic layout. M1a fixes the layout, and M1e runs the acceptance from the workbook as well.
+An `--out` ending in `.xlsx` writes the plan as an Excel workbook. This needs openpyxl in the Python that runs the script; the project's README shows a virtual environment for it. `--headings ja` writes the workbook's headings in Japanese (ID, 項目, テスト, スクリプト, 引数, and フィールド and 値 in the other sheets); the sheets, the fields and the plan stay the same. `--examples uvm` writes instead the plan of the eight UVM examples that need only Verilator, make, a C++ compiler and the UVM library; their arguments end with `--uvm-home {uvm_home}`, a name that the configuration file of kirimasim-regress will resolve ([the additional check](../../docs/PLAN.md#an-additional-check-with-uvm)). An `--out` ending in `.json`, the form for plans that tools generate, or in `.toml` writes the same plan as text with the standard library alone. `--profile nightly` and `--seed N` choose the profile and seed passed to runners that declare profile support (default smoke and 17, as in that repository). The plan records the checkout’s commit and the SHA-256 of `tools/regressions.json`. An exported directory without its own Git metadata has an empty commit field. Generate the plan again when the registry changes. The workbook follows the draft of the generic layout. M1a fixes the layout, and M1e runs the acceptance from the workbook as well.
 
 Script paths in the generated plan are relative to the corpus checkout. When the plan is written outside that checkout as above, the planned M1 run command needs `--root ../lsi-verification-method`.
 
@@ -44,11 +44,13 @@ The "Kirimasim latest" workflow of lsi-verification-method is the reference for 
 gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
 ```
 
-## What was checked (2026-11-29)
+## What was checked (2026-11-29 and 2026-11-30)
 
 - The 166 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 139 examples at lsi-verification-method `2a9aa2f`.
-- The workbook written at `2a9aa2f` reads back, with openpyxl 3.1.5, as the same plan as the JSON: 166 tests in the 167 rows of the sheet `plan`.
+- On 2026-11-30, the workbook written at `2a9aa2f` reads back, with openpyxl 3.1.5, as the same plan as the JSON: 166 tests in the 167 rows of the sheet `plan`.
 - Two of the tests were run by hand with Icarus Verilog 12.0 on Linux (x86-64), Python 3.13: `local-apb-wait0` and `local-fifo-depth3-width8` both ended with exit code 0 and wrote `junit.xml` with six test cases and no failures. The other 164 were not run here.
+- On 2026-11-30, with `--examples uvm`, the 8 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 8 examples, with `{uvm_home}` in place of the path.
+- On 2026-11-30 the eight tests were run by hand in the form of that plan, on macOS (arm64) with Python 3.14.7, Verilator 5.054 and UVM 1800.2-2020.3.2. Six ended with exit code 0 and a `junit.xml` without failures. Two ended with exit code 1: `local-uvm-coordination` (4 of 19 cases) and `local-uvm-reg-sequences` (11 of 26). Their failures name covergroup bins that differ. A second run of each gave the same failing cases. The cause is not confirmed: Verilator was 5.054, not the 5.052 that the corpus pins, and the corpus's nightly job at `2a9aa2f` stopped in its environment step before the regression, so it gives no reference result.
 - The unit tests: `python3 -m unittest discover -s tests`.
 
 kirimasim-regress itself is not implemented yet, so nothing here runs the plan; it is the input M1 will be accepted on.
