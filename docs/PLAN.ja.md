@@ -365,11 +365,13 @@ approved_by = "the name of the person who approved it"
 | `regression.json` | 何を実行したか。ツールの版、計画のファイルとその SHA-256、計画の内容のダイジェスト、テストの選び方、`-j`、種を 1 つのマスター種から導いたときはそのマスター種、シミュレータと Python の版、システム、開始と終了の時刻、回帰が最後まで終わったか中断されたか |
 | `results.jsonl` | 試行ごと、ビルドごとに 1 行。スキーマは `kirimasim-regress.results/1`。試行の行には項目、テスト、種、試行番号 `attempt`、コマンドライン、分類とその理由、終了コード、最初のエラー、開始と終了の時刻、試行のディレクトリ、出力ファイル、デザインの指紋を記録する |
 | `summary.md` | Markdown の要約 |
-| `junit.xml` | 実行ごとに 1 つのテストケース。JUnit の XML を読む CI のため |
+| `junit.xml` | 試行ごとに 1 件のテストケース。`classname` は項目 ID、`name` は `<test>/<seed>/attempt-<n>`。種の指定がない場合は `unseeded` を使う。 |
 | `report.xlsx` | Excel の報告書（M2 から） |
 | `coverage/` | M3 から。ビルドごとの、まとめたカバレッジと `coverage.json`（スキーマは `kirimasim-regress.coverage/1`）。すべての目標とポイント、その状態、数えた実行と数えなかった実行 |
 | `seeds.toml` | M4 から。失敗した種を計画の形で書いたもの。それぞれに、もう一度実行するコマンドを付ける |
 | `runs/<test>/<seed>/attempt-<n>/` | 試行 `n` のログと生成物。種のない実行は `<seed>` に `unseeded` を使う。ランナースクリプトは `out/` の下に出力する |
+
+M1b の JUnit の確認では、`fifo_order/1/attempt-1` を合格、`fifo_order/2/attempt-1` を不合格、その診断用の再実行 `fifo_order/2/attempt-2` を合格にします。`-j 1` と `-j N` のどちらでも、保存した XML にこの 3 件の名前とそれぞれの判定が残ることを確かめます。L2 では GitLab の表示でも、この 3 件と元の不合格を確認します。
 
 - どのファイルにも、番号の付いたスキーマの名前を付けます。同じ番号のままでは、フィールドを足すことしかしません。フィールドを消すか意味を変えるときは、番号を上げます。読む側は、知らないフィールドを無視します。これは kirimasim 自身の出力の規則（kirimasim P10）と同じです。
 - `results.jsonl` の 1 行は、その実行が終わったときに書きます。そのため、中断された回帰でも、読めるファイルが残ります。ほかのファイルは、一時的な名前で書き、書き終えてから名前を変えます。

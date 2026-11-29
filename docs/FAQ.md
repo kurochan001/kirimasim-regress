@@ -53,7 +53,17 @@ Look up the test and seed in the proposed `results.jsonl`. The record gives the 
 
 ### The script exited with code 0. Why would the test still fail?
 
-In the M1 design, the exit code is one check. The log must also satisfy the pass rules, and the script’s JUnit file must contain at least one test case. A JUnit failure or error makes the test fail. A skipped case also fails by default. A missing or unreadable JUnit file gives the verdict *error*, because the tool lacks the expected evidence. [Runner-script checks](PLAN.md#tests-that-are-runner-scripts) · [Pass rules](PLAN.md#judging)
+In M1, the plan checks the exit code, the log and the runner script’s JUnit file. These examples assume code 0 is allowed, the script finished in time and all other checks passed.
+
+| Evidence from the attempt | Planned verdict |
+| --- | --- |
+| JUnit lists at least one case and every case passed. | Pass |
+| A JUnit case contains `<failure>` or `<error>`. | Fail |
+| A JUnit case was skipped. | Fail by default. The plan can allow skips with `junit_skipped = "allow"`. |
+| The expected JUnit file is missing or unreadable. | Error |
+| JUnit passed, but the log lacks a required pattern or contains a forbidden one. | Fail |
+
+[Runner-script checks](PLAN.md#tests-that-are-runner-scripts) · [Pass rules](PLAN.md#judging)
 
 ### How do I reproduce the same seeds at a different parallelism?
 

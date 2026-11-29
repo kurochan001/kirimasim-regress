@@ -365,11 +365,13 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
 | `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files and design fingerprint |
 | `summary.md` | The Markdown summary |
-| `junit.xml` | One test case for each run, for CI systems that read JUnit XML |
+| `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
 | `report.xlsx` | The Excel report, from M2 |
 | `coverage/` | From M3: for each build, the merged coverage and `coverage.json` (schema `kirimasim-regress.coverage/1`) with every goal and point, its state, and the runs that were counted and not counted |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
+
+For the M1b JUnit check, let `fifo_order/1/attempt-1` pass, `fifo_order/2/attempt-1` fail and its diagnostic rerun `fifo_order/2/attempt-2` pass. At both `-j 1` and `-j N`, the saved XML must contain all three names with those outcomes. At L2, check that GitLab displays the same three cases and the original failure.
 
 - Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
 - A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.

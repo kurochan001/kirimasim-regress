@@ -29,7 +29,7 @@ The example generator already writes verification plans. The terms for running t
 | <a id="run-attempt"></a>Run / attempt | A run is one test with one seed, or with no seed specified. Repeating that test with the same seed creates another attempt with its own log and output directory. |
 | Job | The unit that the scheduler starts and times. Both a build and a test run can be jobs. |
 | Verdict | The outcome assigned to a run or item. The planned classes are pass, fail, error, timeout and not run. An item's verdict combines the selected runs and, from M3, its required coverage goals. |
-| JUnit XML | A test result format read by CI. A runner script supplies JUnit results to the regression tool. The tool in turn writes a regression-wide JUnit file with one case per run. |
+| JUnit XML | A test result format read by CI. A runner script supplies JUnit results to the regression tool. The tool in turn writes a regression-wide JUnit file with one case per attempt. The case name includes the test name, seed (or `unseeded`) and attempt number. |
 | `results.jsonl` | The proposed results file. Each line is a JSON record for one build or one attempt. An attempt record includes the command, seed, verdict and path to its logs. |
 | Pass rule | Conditions for one run. The plan lists accepted exit codes. It can also require a log pattern with `require` or reject a pattern with `forbid`. |
 | Known failure | A failing test linked to an issue through `known_issue`. The report counts these failures separately and flags a linked test that starts passing. |
