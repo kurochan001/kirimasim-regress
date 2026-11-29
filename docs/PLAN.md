@@ -77,6 +77,24 @@ top = "tb"
 
 The schema is versioned; the example above is a draft.
 
+### Keeping an Excel plan under version control
+
+An Excel workbook can be committed to git, but git treats it as binary: `git diff` shows only that the file changed, and two people's edits cannot be merged. The tool therefore keeps a TOML copy beside the workbook. The command names below are drafts.
+
+| File | Written by | Used for |
+| --- | --- | --- |
+| `plan.xlsx` | People | Editing and review; the master |
+| `plan.toml` | The tool, from the workbook | Reviewing changes in git (on GitHub too) and checking in CI |
+| JSON | The tool | Exchange between tools and large generated plans, when needed |
+
+- `kirimasim-regress plan export plan.xlsx` writes `plan.toml`. Its first lines say it was generated, from which workbook, with the workbook's SHA-256, and that it is not to be edited. Before each item it writes a comment with the item's ID and title, so that a change is easy to place in a diff. The Notes column of the workbook is written as `notes = "..."`. Output is deterministic: items in the workbook's row order, keys in a fixed order, values normalized, so that the same workbook always gives the same bytes.
+- Both files are committed. Comments written by hand in `plan.toml` are lost the next time it is generated; notes that should last go in the workbook's Notes column.
+- `kirimasim-regress plan check plan.xlsx plan.toml` fails when the TOML is not what the workbook gives now. CI runs it, so a stale copy cannot be merged.
+- `kirimasim-regress plan dump plan.xlsx` prints the plan one test per line, ordered by item ID, as items, tests, seeds and pass rules rather than cell positions. Set as git's text conversion for workbooks (`*.xlsx diff=kirimasim-plan` in `.gitattributes`, and `git config diff.kirimasim-plan.textconv "kirimasim-regress plan dump"`), it makes local `git diff` and `git log -p` show the plan's changes. This is a local git setting; GitHub shows the TOML's diff instead. General converters such as git-xlsx-textconv do the same at the level of cells.
+- Workbooks cannot be merged: one person edits a plan at a time, and a conflict is resolved in the workbook, after which the TOML is generated again. The TOML is never merged by hand.
+- A run reads either file and gets the same plan, which the check above ensures.
+- A plan's workbook is small, so Git LFS is not needed.
+
 ### Tests that are runner scripts
 
 Many verification repositories already have one runner script per test, which builds and runs its own simulations and writes a JUnit file. Such a test is written with `script` instead of `build`: the tool runs the script with `args`, gives it its own output directory through `out_arg` and, when the plan sets a time limit, the limit through `timeout_arg`, then judges the exit code and the JUnit file.
@@ -127,7 +145,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, CI with lint and `unittest`, Python 3.11 or later | Approved by the maintainer |
-| M1 | The plan in Excel, CSV, TOML or JSON, local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
+| M1 | The plan in Excel, CSV, TOML or JSON, with `plan export`, `plan check` and `plan dump` for Excel plans under version control; local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
 | M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template | Both reports are correct for a plan with passing, failing, timed-out and not-run tests, and the plan's original workbook is unchanged |
 | M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage | Coverage merged across seeds matches kirimasim's documented merge rule |
 | M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed | Differences are reported for a constructed pair of regressions |
