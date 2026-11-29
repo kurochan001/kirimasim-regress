@@ -62,7 +62,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 | Title | `title` | Item | What is verified | Empty |
 | Priority | `priority` | Item | A whole number. 1 is the highest and runs first | Runs after every item that has a priority |
 | Refs | `refs` | Item | The requirements, or the places in the specification, that the item verifies | None |
-| Coverage goals | `coverage.goals` | Item | From M3 | None |
+| Coverage goals | `coverage.goals` | Item | The goals of functional coverage of the item, from M3 (see "Coverage and random verification"). The goals of code coverage are not written per item but per scope of the design, in the sheet `coverage` | None |
 | Owner, Notes | `owner`, `notes` | Item | Copied to the report | Empty |
 | Test | `name` | Test | The test's name, unique in the plan. Letters, digits, `_`, `-` and `.` only, as it names the directory of the run | The item has no test, and is reported so |
 | Build | `build` | Test | A row of the sheet `builds` | Needed unless Script is given |
@@ -124,7 +124,7 @@ The schema is versioned; the example above is a draft.
 #### Seeds
 
 - `seeds` is a count or a list. A list gives the seeds themselves. A count N gives the seeds `first`, `first + 1`, up to `first + N - 1`, where `first` is the plan's `defaults.first_seed`, or 1 when the plan does not set it. The same plan therefore always runs the same seeds.
-- `--random-seeds` on the command line replaces the seeds of a count with seeds drawn at random for this regression. The drawn seeds are written in the results file and the report like any others, so that each run can be repeated. A list is never replaced.
+- `--random-seeds` on the command line replaces the seeds of a count with new seeds for this regression. They are derived from one master seed, which the regression records (given with `--master-seed`, or drawn once at the start), and from the name of the test and the number of the seed; they do not depend on `-j` or on the order in which jobs end. The seeds are written in the results file and the report like any others, so that each run can be repeated. A list is never replaced. "Coverage and random verification" says how such seeds are used.
 - How a seed reaches the simulator belongs to the adapter. kirimasim takes `--seed=<n>` (kirimasim's CLI.md, section 2.2). For a simulator without such an option, and for a runner script, `seed_arg` names the argument that carries the seed, for example `seed_arg = "+seed={seed}"`, which the testbench reads.
 - Each seed is one run. A test passes only when every one of its runs passes.
 
@@ -217,7 +217,7 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - The kirimasim adapter reads kirimasim's result file (kirimasim P10). Its exit codes are fixed in kirimasim's CLI.md, section 5, and the adapter maps them as in the table below. Other adapters map their simulator's codes and messages in the same way.
 - Until kirimasim has the result file, the adapter uses the exit code alone, and takes the first error from the diagnostic lines on standard error, whose forms CLI.md, section 4 fixes. It cannot then tell the stage of a code 2, and reports it as fail with the stage unknown.
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
-- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. A rerun with waveforms that does not fail as the first run did is reported in the same way.
+- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design and the same simulator version; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
 - Items. An item passes only when every run of every selected test of the item passes and, from M3, its coverage goals are met. Otherwise the report gives the item the first class that any of its runs has, in this order: fail, error, timeout, not run. An item with no test, or with no selected test, is reported as not run.
 - Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
 
@@ -235,18 +235,88 @@ The classes of the kirimasim adapter. The table is a draft, and M1 fixes it toge
 | 130 | Timeout when the tool sent the signal at the run's time limit; otherwise not run (interrupted) | SIGINT |
 | Ended by a signal, or no result file | Timeout when the tool ended the run at its time limit; otherwise error | kirimasim cannot report these itself (kirimasim P10, "Rules for these outputs") |
 
+## Coverage and random verification
+
+The tool measures no coverage and makes no stimulus: the simulator and the testbench do. The tool's part is to give each run its seed, to collect the coverage that each run wrote, to decide whether that coverage may be counted, to merge it, to compare it with the goals of the plan, and to report what is missing. The rules below follow the method documents of lsi-verification-method: [code coverage](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/code-coverage.md), [functional coverage](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/functional-coverage.md), [constrained-random verification](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/constrained-random-verification.md), [managing random search](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/random-search-management.md) and [metrics and closure](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/verification-metrics-and-closure.md).
+
+### Three kinds of coverage
+
+| Kind | What it shows | Where the plan writes the goal | Where the numbers come from |
+| --- | --- | --- | --- |
+| Named goals in the log | That the testbench reached a condition it names, by printing a line such as `COVER reset/empty` | For each item, in Coverage goals | The run's log, through a pattern of the plan. It needs nothing from the simulator, so it works with Icarus Verilog and with kirimasim as it is today. The testbenches of the corpus report their goals in this way |
+| Functional coverage | The covergroups, with their coverpoints, crosses and bins, and the cover statements of assertions: what the specification asks to be reached | For each item, in Coverage goals | The simulator's coverage file. For kirimasim this is P5 and P10 M2. The corpus measures covergroups with Verilator 5.052, which writes `coverage.dat` |
+| Code coverage | Which lines, branches, expressions, signal toggles, and FSM states and transitions of the RTL ran | For each scope of the design, in the sheet `coverage` | A simulator that measures it. The corpus measures these five with Verilator 5.052. kirimasim has no code coverage of the design in its phases (see "What this tool needs from kirimasim") |
+
+The goals in TOML. The names are drafts, and M3 fixes them.
+
+```toml
+[coverage]
+log_goal = '^COVER (\S+)$'       # how a testbench names a goal in its log
+
+[[item]]
+id = "FIFO-001"
+
+  [item.coverage]
+  goals = [
+    { group = "fifo_cg", percent = 100 },              # a covergroup, from the coverage file
+    { goal = "cross/full/op3", hits = 1 },             # a named goal, over all runs of the item
+    { goal = "reset/empty", hits = 1, over = "run" },  # every passing run must reach it
+  ]
+
+[[coverage.code]]                # code coverage: for a scope of the design, not for an item
+build = "fifo_tb"
+scope = "tb.dut"
+line = 100
+branch = 100
+toggle = 95
+
+[[coverage.exclude]]             # in Excel, the sheet `exclusions`
+build = "fifo_tb"
+kind = "branch"
+point = "tb.dut.u_ctl: fifo_ctl.sv:88"
+reason = "unreachable"
+evidence = "formal/ctl_default.sby"
+approved_by = "the name of the person who approved it"
+```
+
+### How coverage is counted
+
+1. Only the coverage of runs that passed is counted. What a failed, timed-out or unfinished run reached is kept and shown apart, for diagnosis.
+2. Coverage is merged only between runs of the same build, with the same fingerprint of the design, the same options that affect measuring, the same simulator version and the same exclusions. Each run's own coverage file is kept, and the merged counters are checked against the sum of the runs' counters. Where the simulator has a merge tool of its own, the adapter uses it (`verilator_coverage --write`, as the corpus does); for kirimasim, the tool merges by the rule that kirimasim documents (P10 M2).
+3. The kinds are never added into one number, and the numbers of two simulators are not compared: each tool and each version defines its metrics in its own way. The report names the simulator and its version beside every number.
+4. A point is in one of four states: reached, not reached, excluded, not measured. Excluded and not measured are never shown as reached. A goal of a kind that the simulator does not measure is "not measured", and its item does not pass.
+5. An exclusion is written in the plan, with its reason, its evidence and the person who approved it, so that it is reviewed in git like any other change of the plan. "Not reached yet" is not a reason. The report gives every number before and after the exclusions, as an exclusion changes the denominator.
+6. The plan says over what a goal is merged: all passing runs of the item (the default), the runs of one test, or each passing run by itself (`over = "run"`). Goals are checked for each build: the union of two configurations or two instances does not stand for each of them.
+7. The report lists the points that are not reached, not only a rate, with the denominator and with the number of builds and runs that were not counted.
+8. Coverage is collected only when it is asked for (`run --coverage`, or by tag), as it slows a simulation down. A build with coverage is a different build from the one without.
+9. A runner script names the coverage files that it writes and the adapter that reads them. Without that, the script's coverage stays the script's own (see "Tests that are runner scripts").
+
+### Random verification
+
+1. Two sets of seeds are kept apart in the plan and in the report. Fixed seeds are a list: the short regression, and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`). How they are derived is in "Seeds"; the tool also maps them into the range of seeds that the simulator takes, and records the seed that was actually passed.
+2. A seed is part of what a run is, together with the plan, the design and the simulator. kirimasim fixes its generator and seeding so that a seed gives the same numbers on every system and tier (kirimasim's SYSTEM_TASKS, section 13); the random state of objects comes with P5 (RANDOMIZE_SPEC, which has only headings so far).
+3. A failed seed stays failed. A pass with another seed, or a later pass of the same seed, never replaces it (principle 6). The tool writes the failed seeds of a regression as a list that can be put into the plan, each with the command that runs it again. Adding them to the plan is a person's decision.
+4. A randomization that fails must fail the run. kirimasim gets `--randomize-fail=warn|error` in P5 (kirimasim's CLI.md), and the adapter then passes `error`. Until then, and with other simulators, the testbench checks the result of `randomize()` itself, and the plan's pass rules see its message.
+5. A random test that checked nothing must not pass. The tool cannot see this by itself: the plan's `require` patterns say what a run must report, for example the number of transactions it compared.
+6. Running until the goals are reached (M4). Seeds are run in rounds. The seeds of a round are fixed before the round starts. When all its runs have ended, the tool merges the coverage of the passing ones, and starts another round only when goals are still open and the budget of the plan (rounds, seeds, time) is not used up. The result therefore does not depend on the order in which jobs end. The budget is a limit and not a criterion: when it is used up with goals open, the item does not pass.
+7. What each run adds (M4). The tool ranks the passing runs by the goals and points that only they reach, and gives the smallest set of runs it finds that keeps the merged coverage. This is advice for choosing a short regression. The tool takes no test and no seed out of a plan: a run that adds no coverage can still be the one that finds a fault, and a pass in the past is not a reason to stop running a test.
+8. The numbers of seeds and runs, the hours, and the growth of coverage are given as measures of how much was explored. They are not criteria of completion; the plan's goals are.
+9. Stimulus that is chosen from the coverage reached so far, and the shrinking of a failing random sequence, belong to the testbench or the runner (the corpus's `local-coverage-feedback` and `local-failure-reduction`). The tool runs such a runner like any other.
+
 ## Outputs of a regression
 
 One regression writes one directory, named by `--out`. The directory must not exist yet, so that a regression never writes over an earlier one. The names below are drafts.
 
 | File | Content |
 | --- | --- |
-| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
+| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
 | `results.jsonl` | One line for each run and each build, schema `kirimasim-regress.results/1`: the item, the test, the seed, the command line, the class and its reason, the exit code, the first error, the start and end times, the directory of the run, the files it wrote, and the fingerprint of the design |
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case for each run, for CI systems that read JUnit XML |
 | `report.xlsx` | The Excel report, from M2 |
-| `runs/<test>/<seed>/` | The log and the files of one run |
+| `coverage/` | From M3: for each build, the merged coverage and `coverage.json` (schema `kirimasim-regress.coverage/1`) with every goal and point, its state, and the runs that were counted and not counted |
+| `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
+| `runs/<test>/<seed>/` | The log and the files of one run, its own coverage file among them |
 
 - Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
 - A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.
@@ -260,6 +330,8 @@ One regression writes one directory, named by `--out`. The directory must not ex
 - A company's own report format is filled from its template and a mapping file (see "Report template and mapping").
 - The summary sheet gives the numbers of runs, tests and items in each class, in total and for each priority; the known failures and the skipped tests with their reasons, apart from the passes; whether the run was partial or interrupted; and the plan's digest, the versions and the times of `regression.json`.
 - When the plan has Refs, a sheet lists each reference with its items and their results, and the items that have no reference.
+- From M3, coverage has sheets of its own, one for each kind and never one total: the goals of each item with what was needed and what was reached; and code coverage for each build, scope and metric, with the numbers of points reached, not reached, excluded and not measured, before and after the exclusions, and the list of the points not reached. Each sheet names the simulator and its version, and the runs that were not counted.
+- From M4, a sheet of seeds: the master seed, the fixed and the exploring seeds of each test, and the failed seeds with their commands.
 - Excel is written through openpyxl (MIT licence; a new dependency, the same approval as for reading).
 - What openpyxl keeps when it reads a workbook and writes it again decides how good a filled copy is. Checked with openpyxl 3.1.5: merged cells, comments, data validation, conditional formatting, links, frozen panes, filters, hidden rows, column widths and a chart came through. A picture came through only with Pillow installed; without it, the picture was dropped with no warning. A text box that was put into the test workbook was lost, also with no warning: openpyxl reads charts and pictures from a sheet's drawing and nothing else. A company's template with a logo or a drawn approval box is therefore at risk, and so is a plan workbook that holds one. M2 measures this and decides (see "Risks and open questions").
 - Text that comes from a log, a plan or a file's name is written as text. openpyxl stores a string that starts with `=` as a formula (checked with 3.1.5), so the tool sets the cell's type to text for every such value.
@@ -277,11 +349,14 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `plan export <workbook>` | Writes the TOML copy; with `--json`, the plan as JSON | M1 |
 | `plan check <workbook> <toml>` | Fails when the TOML is not what the workbook gives now | M1 |
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
-| `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds` | M1 |
+| `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed` | M1 |
 | `run --list` | Prints the jobs with their commands and runs nothing | M1 |
 | `report <directory>` | Writes the reports again from the results | M2 |
+| `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
+| `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
+| `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
 
 ## Milestones
 
@@ -290,8 +365,8 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
 | M1 | The plan in Excel, CSV, TOML or JSON, with `plan validate`, and with `plan export`, `plan check` and `plan dump` for Excel plans under version control; seeds, selection and `run --list`; local parallel runs, in which a job is ended together with every process it started; judging, the results file, the Markdown summary and the JUnit file; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded, and no process of a job is left after either; every error of "Checking a plan" has a test; the TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
 | M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
-| M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage; the Verilator adapter, the first other adapter with coverage; goals by name with a least number of hits, as the corpus's `requirements.json` files write them, beside the percentage of a covergroup | Coverage merged across seeds matches kirimasim's documented merge rule |
-| M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed; running again the tests of an earlier regression that did not pass, with the first failure kept and each test judged by its last attempt | Differences are reported for a constructed pair of regressions; for a failed regression and its rerun, the report keeps the first failures and takes the new results, and a rerun that fails is not replaced by an older pass |
+| M3 | Coverage (see "Coverage and random verification"), in three steps that can be proposed apart. M3a: named goals from the log, per plan item, with a least number of hits, as the corpus's `requirements.json` files write them; it needs nothing from a simulator. M3b: functional coverage from the simulator's coverage file, for kirimasim (P5 and P10 M2) and through the Verilator adapter, the first other adapter with coverage. M3c: code coverage for each scope of the design, with the sheet of exclusions, from simulators that measure it. All three: the rules for counting and merging, and the coverage sheets of the report | Named goals: on the corpus's Icarus Verilog examples, the tool, from the logs that their runner keeps, reaches the same goals as the runner's own `coverage.json`. Functional coverage: coverage merged across seeds matches kirimasim's documented merge rule. Code coverage: from the coverage files that the corpus's `local-code-coverage` leaves, the merged counters are the sums of the runs' counters, as that example checks itself. For every kind: the coverage of a failed run is not counted, and excluded and not-measured points are shown apart from reached ones |
+| M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed; running again the tests of an earlier regression that did not pass, with the first failure kept and each test judged by its last attempt; the coverage of each kind over the regressions; exploring seeds in rounds until the goals are reached, the list of failed seeds, and the ranking of runs by what they add | Differences are reported for a constructed pair of regressions; for a failed regression and its rerun, the report keeps the first failures and takes the new results, and a rerun that fails is not replaced by an older pass; the exploring seeds of a test are the same with `-j 1` and `-j N`; for a constructed set of runs, the rounds stop where a count by hand says, and the ranking and the smallest set are those found by hand |
 | M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
 
@@ -331,7 +406,7 @@ M1 is accepted on this corpus when:
 
 That repository's runner judges more than the exit code and the JUnit file: it also checks the run's own record of what it planned and ran, and the digests of the sources. This tool does not repeat those checks. A difference that comes from them is listed with its cause, not hidden. The kirimasim run of that repository also fails a job when one of the simulator's starts ends in a way it does not expect, even where the runner passed; M1 says how the tool gets the same answer.
 
-Later milestones use more of that repository: `local-plan-traceability` (requirements mapped to verification items) for the Refs column and the reference sheet of M2's reports; the `requirements.json` files, which 170 of its examples have and which list requirements with their named coverage goals (in 167 of them, every requirement names its goals), for M3; `local-regression-report` (deliberate time-outs and reruns) for M4; and `local-failure-triage` (deliberately mixed RTL, expectation, assertion-setting, missing-tool and time-out failures; it needs Verilator) for M6.
+Later milestones use more of that repository: `local-plan-traceability` (requirements mapped to verification items) for the Refs column and the reference sheet of M2's reports; the `requirements.json` files, which 170 of its examples have and which list requirements with their named coverage goals (in 167 of them, every requirement names its goals), for M3a; `local-functional-coverage` (covergroups with Verilator) and `local-uvm-random` (constrained-random tests that ask every run for all 24 bins, with no union over runs) for M3b; `local-code-coverage` (line, branch, expression, toggle and FSM coverage with Verilator, merged from a first test and added tests) for M3c; `local-regression-report` (deliberate time-outs and reruns), `local-closure-trend` (the course of results and coverage over eleven made-up regressions) and `local-reduction` (a full regression against shorter ones chosen by goals) for M4; and `local-failure-triage` (deliberately mixed RTL, expectation, assertion-setting, missing-tool and time-out failures; it needs Verilator) for M6.
 
 ## What this tool needs from kirimasim
 
@@ -344,12 +419,15 @@ Later milestones use more of that repository: `local-plan-traceability` (require
 | A result file for each run | P10 M1 (`--result=<file>`) | Proposed | M1 | The exit code, and the diagnostic lines of CLI.md 4. The stage of a code 2 is then unknown |
 | The option that makes `$error` fail a run | CLI.md lists its name and default as not decided yet; P10 settles it | Proposed | M1 | The plan's own pass rules: a `forbid` pattern for what the testbench prints |
 | A compiled model that many runs reuse, `build` and `run <model>` | CLI.md 1; the reference manual lists them as planned, not as present commands | Planned | Shorter regressions; nothing waits for it | Each run starts from the sources. With tier 2, parallel runs share the cache of generated modules safely (CODEGEN_SPEC: a finished module is published atomically), and the adapter starts one run of a build before the others, so that the same module is not compiled N times at once |
-| Coverage in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the section exists, its content is not written yet), P5 and P10 M2 | Planned | M3 | M3 waits |
+| Functional coverage (covergroups and the cover statements of assertions) in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the sections "The coverage model" and "The JSON format of coverage" exist, their content is not written yet), P5 and P10 M2 | Planned | M3b | Named goals from the log (M3a), which need nothing from kirimasim; and the Verilator adapter |
+| Code coverage of the design (line, branch, expression, toggle, FSM) | In no phase. The README, `docs/spec` and `docs/notes` of kirimasim at `0770ae0` do not plan it; their only mention of line coverage is of kirimasim's own C++ source | Not planned | M3c | Code coverage is measured through the Verilator adapter only. For kirimasim it needs a proposal there first; whether to make one is the maintainer's decision |
+| A failed `randomize()` that fails the run, `--randomize-fail=warn\|error`; and `--assert-incomplete` for assertion attempts still pending at the end | CLI.md 2.3 (approved for P5) | Planned | Random tests on kirimasim | The testbench checks the result of `randomize()` itself |
+| Constrained randomization and the random state of objects | RANDOMIZE_SPEC (headings only so far), P5 | Planned | Random tests with classes on kirimasim | `$urandom` and the like, whose seeding SYSTEM_TASKS 13 already fixes |
 | Design fingerprint | P8 M1b; in the result file, P10 M3 | Proposed | Any milestone | The SHA-256 of the input files (principle 4) |
 | Interactive debugging of a failure | P9 | Proposed | M6 | That feature waits |
 | Checkpoints, snapshots and branches; per-slot state digests | P11 | Proposed | M6 | Reruns of the whole test, and comparing waveform files |
 
-kirimasim's [review of the way forward from P4](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p4-onward-review-2026-11-29.md) (2026-11-29) asks this plan to confirm that P10 M1 comes first among kirimasim's milestones outside its main line. It does. M1 here can start without it, but P10 M1 is the only one of those milestones that M1 uses, and it gives what the exit code alone cannot: the stage of an exit code 2 (the build or the run, an unsupported construct or an error of the design) and the first error as data. P10 M2 is used from M3, the fingerprint of P8 M1b has a substitute in every milestone, and P9 and P11 are used only by M6.
+kirimasim's [review of the way forward from P4](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p4-onward-review-2026-11-29.md) (2026-11-29) asks this plan to confirm that P10 M1 comes first among kirimasim's milestones outside its main line. It does. M1 here can start without it, but P10 M1 is the only one of those milestones that M1 uses, and it gives what the exit code alone cannot: the stage of an exit code 2 (the build or the run, an unsupported construct or an error of the design) and the first error as data. P10 M2 is used from M3b, the fingerprint of P8 M1b has a substitute in every milestone, and P9 and P11 are used only by M6. M3a and M3c do not wait for kirimasim at all.
 
 ## Out of scope
 
@@ -359,6 +437,8 @@ kirimasim's [review of the way forward from P4](https://github.com/kurochan001/k
 - Windows, at first (see "Where it runs").
 - Running a failed test again until it passes.
 - Sign-off. The report shows the results; people approve them.
+- Measuring coverage, solving constraints and making stimulus. The simulator and the testbench do these; the tool collects, counts and reports.
+- Showing that a point cannot be reached. The plan records the evidence that a person gives for an exclusion; the corpus's `local-coverage-unreachable` shows one way to get it, with formal tools.
 
 ## Risks and open questions
 
@@ -367,6 +447,9 @@ kirimasim's [review of the way forward from P4](https://github.com/kurochan001/k
 - What a runner script hides. The tool judges such a test by one exit code and one JUnit file. A runner that reports success wrongly is not found by this tool; the corpus's own runner makes further checks that this tool does not repeat (see "Acceptance corpus").
 - Time limits and load. Time limits are limits of wall-clock time, so the M1 criterion that `-j 1` and `-j N` agree holds only with limits well above the measured times. The acceptance runs set them so, and say what they set.
 - The classes of kirimasim's exit codes 2 and 6 are drafts. Code 2 is a fault of the design in one case and a limit of the simulator in another, and only the result file of kirimasim P10 M1 tells them apart.
+- Code coverage without kirimasim. kirimasim plans no code coverage of the design, so M3c can be accepted with Verilator only, and a plan that asks for code coverage on kirimasim gets "not measured". If kirimasim is to be used for sign-off on its own, this is the largest gap between this plan and kirimasim's phases.
+- Coverage numbers are a tool's own. What counts as a line, a branch, an expression or a toggle differs between tools and versions, and so does the file that holds them. An adapter reads one tool's file at the versions it was checked with, the report names that version, and a change of version is a reason to look at the denominators again before the numbers are compared with older ones.
+- The cost of coverage. Collecting coverage slows runs down and the files can be large. M3 measures the time and the size on the corpus before the defaults for keeping coverage files are set.
 - The licence is not decided. Until it is, the repository states no permission for others to reuse its code. kirimasim and lsi-verification-method are both under the Apache License 2.0 (their `LICENSE` files, read on 2026-11-29); with the same licence here, code and examples could move between the three repositories without a question.
 - A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). How a user names one, and how far the adapter interface is stable before M3, is decided in M1.
 
@@ -438,6 +521,16 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 
 - A runner script starts compilers and simulators of its own, sometimes in sessions of their own. Ending only the script, or only its own process group, would leave them running after a timeout, where they hold CPUs and files and make the times of the next jobs wrong. The corpus's runner lists a job's descendants before it ends the job for the same reason.
 
+### Coverage only from runs that passed, and each kind by itself
+
+- A goal that a failing run reached was not reached by correct behaviour, so it is not counted. The kinds have different denominators, and one number made of them shows the completion of none. Both rules are those of lsi-verification-method's method documents; the tool keeps them, so that its reports can be read with the same method.
+- Named goals from the log come first (M3a) because they need nothing from a simulator. Coverage goals for each item then work with Icarus Verilog, and with kirimasim before its P5.
+- Exclusions are written in the plan and not in a tool's own file, so that who excluded what, and why, is reviewed in the same diff as the rest of the plan.
+
+### Exploring seeds from one recorded master seed
+
+- A regression with new seeds can be run again only when its seeds are known. Deriving them from one recorded number and the name of the test gives the same seeds whatever `-j` is, and fixing the seeds of a round before it starts keeps the order in which jobs end out of the result.
+
 ## Approvals this plan needs
 
 1. This plan.
@@ -450,6 +543,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
    - Any library for cluster backends.
 5. The plan file and the report mapping formats, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1).
+7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
 
 ## Review record
 
@@ -474,3 +568,9 @@ Not confirmed:
 - The figures of the CI run in "Acceptance corpus" (1,834 lowerings, 3,559 simulations, about 40 minutes, 165 of 166, kirimasim `6b45c57`) and the present state of kirimasim #144 were not checked again; the review could not read GitHub Actions or the issue. The counts of the registry (228 entries, 139 examples, 166 configurations) were checked.
 - That Excel changes the bytes of an unchanged workbook on each save was checked with openpyxl only, not with Excel. The other statements about Excel (the encodings of its two CSV forms, text such as `1-3` turned into a date, the stored values of formulas, and the names of its lock files) were not checked with Excel in this review.
 - Whether kirimasim ends in a defined way on SIGTERM is not stated in its CLI.md; the plan relies on SIGINT only.
+
+A second pass on the same day added code coverage, functional coverage and random verification, which the plan had only as "coverage goals" of M3 and as seeds. It was checked against kirimasim at `0770ae0` (ASSERTION_COVERAGE_SPEC and RANDOMIZE_SPEC, both without content so far; SYSTEM_TASKS 13; CLI.md) and against lsi-verification-method at `2a9aa2f` (the five method documents named in "Coverage and random verification", and the examples named for M3 and M4).
+
+- Added: "Coverage and random verification"; the master seed in "Seeds"; the conditions under which "the same seed" is compared in "Judging"; the coverage files and the list of failed seeds in "Outputs of a regression"; the coverage and seed sheets in "Report"; three commands; M3 in three steps and more in M4; four rows in the table of what kirimasim provides; two entries in "Out of scope"; three risks; two reasons.
+- Found: kirimasim plans no code coverage of the design. It is listed as a need and as a risk.
+- Not confirmed: what Verilator and Icarus Verilog measure, beyond what the corpus's examples use with Verilator 5.052, was not looked up; the plan states only what those examples do.
