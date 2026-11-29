@@ -2,7 +2,7 @@
 
 [日本語](PLAN.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Date: 2026-11-29. Status: proposed, not yet approved. Nothing is implemented yet.
+Date: 2026-11-29. Status: proposed, not yet approved. Nothing is implemented yet. The plan was reviewed on 2026-11-29; what the review corrected and added is listed in "Review record" at the end.
 
 ## Purpose
 
@@ -13,10 +13,17 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 ## Principles
 
 1. Separate from simulators. A simulator is run as an external command, and only its documented outputs are read: exit codes, logs, coverage files, and kirimasim's result file. Nothing here changes how a simulator behaves, and the simulator knows nothing of this tool.
-2. Simulator-neutral through adapters. An adapter says how to build and run a test with one simulator and how to read its outputs. kirimasim comes first, then Icarus Verilog and Verilator. Adapters for commercial simulators are not kept in this repository at first; the adapter interface is public, so a user can write one locally. Output of commercial simulators is never committed here: not in tests, examples or documents.
+2. Simulator-neutral through adapters. An adapter says how to build and run a test with one simulator and how to read its outputs. kirimasim comes first, then Icarus Verilog (both in M1) and Verilator (M3). Adapters for commercial simulators are not kept in this repository at first; the adapter interface is public, so a user can write one locally. Output of commercial simulators is never committed here: not in tests, examples or documents.
 3. The user's formats stay with the user. A company's report template and its verification plans are used where the user keeps them; this repository carries only generic examples.
 4. Every result can be reproduced. Each run records its command line, seed, simulator and tool versions, start and end times, and a fingerprint of the design: kirimasim's design database fingerprint (kirimasim P8 M1b) when it is available, otherwise the SHA-256 of the input files.
 5. Pass and fail follow written rules only. The plan states, for each test, which exit codes pass, which log patterns are required or forbidden, and which coverage goals apply. Defaults are documented; there are no hidden ones.
+6. Nothing is counted as a pass that did not pass. A partial run, a skipped test, a known failure, a rerun and a missing result are each shown in the report as what they are, with their numbers apart from the passes.
+7. A plan is code. Running a plan runs the commands it names, with the rights of the user, so a plan from someone else is read before it is run. The tool starts every command as a list of arguments, without a shell, so the text of a cell is never interpreted by a shell.
+
+## Where it runs
+
+- Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Windows is not supported at first: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
+- The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name is a draft). The standard library is enough to read a CSV, TOML or JSON plan, to run it, and to write the results file, the Markdown summary and the JUnit file. openpyxl is needed only to read and write `.xlsx`.
 
 ## Inputs
 
@@ -37,13 +44,50 @@ The generic layout has a sheet `plan` with one row per test:
 
 | ID | Title | Priority | Test | Build | Args | Seeds | Timeout | Pass exit codes | Forbid | Coverage goals | Owner | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FIFO-001 | FIFO keeps order under back-pressure | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; UVM_FATAL | fifo_cg 100% | | |
+| FIFO-001 | FIFO keeps order under back-pressure | 1 | fifo_order | fifo_tb | +N=1000 | 20 | 10m | 0 | ^ERROR; ^UVM_ERROR(?! :); ^UVM_FATAL(?! :) | fifo_cg 100% | | |
 | | | | fifo_overflow | fifo_tb | +N=50 | 5 | 5m | 0 | ^ERROR | | | |
 
-- A row with an empty ID belongs to the item above it, so that merged ID cells read as they look.
-- A cell that holds several values separates them with line breaks or `;`.
+- A row with an empty ID belongs to the item above it, so that merged ID cells read as they look. The columns of an item (see the table below) are read from the item's first row; a different value in a later row of the same item is an error, not a silent choice.
+- A cell that holds several values separates them with line breaks or `;`. A `;` inside a pattern is written `\;`: the cell is split only at a `;` that has no backslash before it, and `\;` in a regular expression means `;`.
 - A sheet `builds` has one row per build: Name, Simulator, Files, Top, Options. Runner-script tests (below) use a Script column instead of Build.
-- An existing plan in a company's own layout is read through a mapping file that names the sheet, the header row, and which column holds which field, by the header's text, so the plan need not be rearranged. Columns the tool does not know are kept and copied to the report.
+- A sheet `defaults` has one row per default of the plan (Field, Value): the time limit, the pass rules, the first seed and the like. In TOML this is the table `[defaults]`. A default that the plan does not set is the one in the table below; there are no others.
+- A CSV plan has one file for each sheet: `plan.csv`, with `builds.csv` and `defaults.csv` beside it when they are needed. The files are read as UTF-8, with or without a byte-order mark, which is what Excel's "CSV UTF-8" writes. Excel's plain "CSV" writes the system's own encoding (Shift_JIS on a Japanese Windows), so a file that is not valid UTF-8 is an error that names the option for another encoding; the tool does not guess.
+- An existing plan in a company's own layout is read through a mapping file that names the sheet, the header row, and which column holds which field, by the header's text, so the plan need not be rearranged. The mapping can also be kept in a sheet of the workbook itself, so that each version of the workbook carries the mapping it was written for. Columns the tool does not know are kept and copied to the report, and the check of the plan names them, so that a misspelt heading is seen.
+
+The columns of the generic layout, with their TOML keys. The table above shows the usual ones; the others are added when they are needed.
+
+| Column | TOML key | Of | Meaning | When empty |
+| --- | --- | --- | --- | --- |
+| ID | `id` | Item | The item's name, unique in the plan | The row belongs to the item above |
+| Title | `title` | Item | What is verified | Empty |
+| Priority | `priority` | Item | A whole number. 1 is the highest and runs first | Runs after every item that has a priority |
+| Refs | `refs` | Item | The requirements, or the places in the specification, that the item verifies | None |
+| Coverage goals | `coverage.goals` | Item | From M3 | None |
+| Owner, Notes | `owner`, `notes` | Item | Copied to the report | Empty |
+| Test | `name` | Test | The test's name, unique in the plan. Letters, digits, `_`, `-` and `.` only, as it names the directory of the run | The item has no test, and is reported so |
+| Build | `build` | Test | A row of the sheet `builds` | Needed unless Script is given |
+| Script | `script` | Test | A runner script (see "Tests that are runner scripts") | Needed unless Build is given |
+| Args | `args` | Test | The arguments of the run, split at white space with the quoting of a POSIX shell. Nothing is expanded | None |
+| Seeds | `seeds` | Test | A count or a list (see "Seeds") | One run, with no seed passed |
+| Timeout | `timeout` | Test | The limit for one run: a number with `s`, `m` or `h` (`90s`, `10m`, `2h`) | The plan's default. With none, there is no limit, and the check of the plan warns |
+| Pass exit codes | `pass.exit_codes` | Test | The exit codes that pass | `0` |
+| Require | `pass.require` | Test | Patterns that the log must have | None |
+| Forbid | `pass.forbid` | Test | Patterns that the log must not have | None |
+| Tags | `tags` | Test | Names for selecting tests, such as `smoke` or `nightly` | None |
+| CPUs | `cpus` | Test | How many of the `-j` places one run takes | 1 |
+| Skip | `skip` | Test | A reason. The test is not run, and the report shows the reason | The test is run |
+| Known issue | `known_issue` | Test | The name or address of an issue. A failure of this test is reported as a known failure (see "Judging") | None |
+
+The headings of the generic layout are the column names of this table. The Japanese headings in the table of the Japanese version of this plan (ID, 項目, 優先度 and so on) name the same columns, so a plan can be written with either.
+
+The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `seed_arg`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
+
+How the cells of a workbook are read:
+
+- A formula is read as the value that the workbook stores for it, which is the value Excel computed when it last saved. A formula with no stored value is an error. A workbook written by a tool that does not compute formulas has none (checked with openpyxl 3.1.5).
+- A whole number that Excel stores as a number is read as that number. A date or time cell is an error: Excel turns text such as `1-3` into a date as it is typed.
+- Hidden rows, filtered rows and hidden sheets are read like any others. A test is switched off only by the Skip column, with a reason.
+- White space at the start and the end of a cell is removed. Full-width forms of digits and of the separators are reported by the check of the plan; the tool does not guess at them.
 
 The same item written in TOML:
 
@@ -63,7 +107,7 @@ priority = 1
   seeds = 20                 # or a list of seeds
   timeout = "10m"
   pass.exit_codes = [0]
-  pass.forbid = ['^ERROR', 'UVM_FATAL']
+  pass.forbid = ['^ERROR', '^UVM_ERROR(?! :)', '^UVM_FATAL(?! :)']
 
   [item.coverage]            # from M3
   goals = [{ group = "fifo_cg", percent = 100 }]
@@ -77,6 +121,31 @@ top = "tb"
 
 The schema is versioned; the example above is a draft.
 
+#### Seeds
+
+- `seeds` is a count or a list. A list gives the seeds themselves. A count N gives the seeds `first`, `first + 1`, up to `first + N - 1`, where `first` is the plan's `defaults.first_seed`, or 1 when the plan does not set it. The same plan therefore always runs the same seeds.
+- `--random-seeds` on the command line replaces the seeds of a count with seeds drawn at random for this regression. The drawn seeds are written in the results file and the report like any others, so that each run can be repeated. A list is never replaced.
+- How a seed reaches the simulator belongs to the adapter. kirimasim takes `--seed=<n>` (kirimasim's CLI.md, section 2.2). For a simulator without such an option, and for a runner script, `seed_arg` names the argument that carries the seed, for example `seed_arg = "+seed={seed}"`, which the testbench reads.
+- Each seed is one run. A test passes only when every one of its runs passes.
+
+#### Checking a plan
+
+`kirimasim-regress plan validate <plan>` (the name is a draft) reads a plan in any of the four forms and reports every problem it finds, with the sheet and cell, or the line, where it is. `run` makes the same check before it starts anything.
+
+Errors, which stop a run:
+
+- an item ID or a test name used twice, or a test name with a character that cannot be in a directory's name;
+- a test with neither Build nor Script, or with both, or with a Build that the plan does not define;
+- a pattern that is not a valid regular expression, or a time limit, seed or exit code that cannot be read;
+- a value of an item that differs between the rows of that item;
+- a formula without a stored value, or a date cell.
+
+Warnings, which do not stop a run:
+
+- a test with no time limit, as a run that never ends would hold its place in the job pool for ever;
+- an item with no test;
+- a column that the tool does not know.
+
 ### Keeping an Excel plan under version control
 
 An Excel workbook can be committed to git, but git treats it as binary: `git diff` shows only that the file changed, and two people's edits cannot be merged. The tool therefore keeps a TOML copy beside the workbook. The command names below are drafts.
@@ -87,17 +156,20 @@ An Excel workbook can be committed to git, but git treats it as binary: `git dif
 | `plan.toml` | The tool, from the workbook | Reviewing changes in git (on GitHub too) and checking in CI |
 | JSON | The tool | Exchange between tools and large generated plans, when needed |
 
-- `kirimasim-regress plan export plan.xlsx` writes `plan.toml`. Its first lines say it was generated, from which workbook, with the workbook's SHA-256, and that it is not to be edited. Before each item it writes a comment with the item's ID and title, so that a change is easy to place in a diff. The Notes column of the workbook is written as `notes = "..."`. Output is deterministic: items in the workbook's row order, keys in a fixed order, values normalized, so that the same workbook always gives the same bytes.
+- `kirimasim-regress plan export plan.xlsx` writes `plan.toml`. Its first lines say it was generated, from which workbook, with the digest of the plan's content, and that it is not to be edited. Before each item it writes a comment with the item's ID and title, so that a change is easy to place in a diff. The Notes column of the workbook is written as `notes = "..."`. Output is deterministic: items in the workbook's row order, keys in a fixed order, values normalized, so that the same plan always gives the same bytes.
+- The digest in the header is the SHA-256 of the plan as the tool read it, in its normalized JSON form. It is not the SHA-256 of the workbook's bytes: a workbook that is saved again with nothing changed has different bytes, and a digest of the bytes would make `plan check` fail with no change in the plan. This was checked with openpyxl 3.1.5, which writes a new modification time into `docProps/core.xml` and new times into the zip entries on each save; Excel also writes the whole file anew on each save, which was not checked here. The SHA-256 of the workbook file that a regression actually read is recorded with that regression (see "Outputs of a regression").
 - Both files are committed. Comments written by hand in `plan.toml` are lost the next time it is generated; notes that should last go in the workbook's Notes column.
-- `kirimasim-regress plan check plan.xlsx plan.toml` fails when the TOML is not what the workbook gives now. CI runs it, so a stale copy cannot be merged.
-- `kirimasim-regress plan dump plan.xlsx` prints the plan one test per line, ordered by item ID, as items, tests, seeds and pass rules rather than cell positions. Set as git's text conversion for workbooks (`*.xlsx diff=kirimasim-plan` in `.gitattributes`, and `git config diff.kirimasim-plan.textconv "kirimasim-regress plan dump"`), it makes local `git diff` and `git log -p` show the plan's changes. This is a local git setting; GitHub shows the TOML's diff instead. General converters such as git-xlsx-textconv do the same at the level of cells.
+- `kirimasim-regress plan check plan.xlsx plan.toml` fails when the TOML is not what the workbook gives now. CI runs it, so a stale copy cannot be merged. `run` makes the same check when it finds a TOML copy beside the workbook it is given, and warns when the copy is stale.
+- `kirimasim-regress plan dump plan.xlsx` prints the plan one test per line, ordered by item ID, as items, tests, seeds and pass rules rather than cell positions. Set as git's text conversion for the plan workbooks (`plans/*.xlsx diff=kirimasim-plan` in `.gitattributes`, and `git config diff.kirimasim-plan.textconv "kirimasim-regress plan dump"`), it makes local `git diff` and `git log -p` show the plan's changes. This is a local git setting; GitHub shows the TOML's diff instead. General converters such as git-xlsx-textconv do the same at the level of cells.
+- Two things about the text conversion, checked with git 2.43.0. When the conversion command fails, `git diff` stops with `fatal: unable to read files to diff` and shows nothing, so the pattern in `.gitattributes` names only the plan workbooks (`plans/*.xlsx` above, not `*.xlsx`), and not report workbooks or templates. And git gives the command a temporary copy of the committed version, in another directory, so a mapping file cannot be found beside it: the mapping is named in the command (`plan dump --map <file>`) or kept in the workbook.
 - Workbooks cannot be merged: one person edits a plan at a time, and a conflict is resolved in the workbook, after which the TOML is generated again. The TOML is never merged by hand.
 - A run reads either file and gets the same plan, which the check above ensures.
 - A plan's workbook is small, so Git LFS is not needed.
+- The lock files that Excel makes while a workbook is open (`~$plan.xlsx`) are listed in `.gitignore`.
 
 ### Tests that are runner scripts
 
-Many verification repositories already have one runner script per test, which builds and runs its own simulations and writes a JUnit file. Such a test is written with `script` instead of `build`: the tool runs the script with `args`, gives it its own output directory through `out_arg` and, when the plan sets a time limit, the limit through `timeout_arg`, then judges the exit code and the JUnit file.
+Many verification repositories already have one runner script per test, which builds and runs its own simulations and writes a JUnit file. Such a test is written with `script` instead of `build`: the tool runs the script with `args`, gives it its own output directory through `out_arg`, then judges the exit code and the JUnit file.
 
 ```toml
   [[item.test]]
@@ -110,7 +182,14 @@ Many verification repositories already have one runner script per test, which bu
   pass.exit_codes = [0]
 ```
 
-Which simulator such a script uses is set by the environment the tool gives it (for example, the commands found first on `PATH`); how kirimasim is put in place of Icarus Verilog for these scripts is decided in M1.
+- Where it runs. A script's path is relative to the plan's root, which is `--root` on the command line, or else the directory of the plan file. The script is started in the root; `cwd` in the test names another directory. A script whose name ends in `.py` is run with the Python that runs the tool, or with the test's `interpreter`; any other script must be executable. The `run.py` files of the acceptance corpus are not executable, and that repository's runner starts them from its root.
+- The output directory. The directory given through `out_arg` is new for each run and does not exist yet when the script starts: many runners, those of the corpus among them, refuse a directory that exists. The tool keeps its own log of the run beside that directory, not in it.
+- Two time limits. `timeout` is the limit for the whole test. The tool enforces it, by ending the script and every process that the script started. `timeout_arg` names the script's own option for the limit of one command inside it; the tool passes it only when the plan sets `command_timeout`, with the value in seconds. The two are different limits: in the corpus, `--timeout` limits each simulation (10 seconds by default in that repository's common runner), and a whole job is limited by `--job-timeout` of `tools/run_regression.py`.
+- The environment. `env` sets variables and `path` puts directories at the front of `PATH`, for one test or in the plan's defaults. Nothing else of the environment is changed.
+- JUnit. `junit` names the file, relative to the output directory. The test passes only when the file is there, holds at least one test case, and reports no failure and no error. A skipped case fails the test unless the test sets `junit_skipped = "allow"`. A file that is missing or cannot be read gives the class error.
+- What the tool sees. For a runner script the tool sees one exit code and one JUnit file, not each simulation inside the script. Seeds, first errors and coverage inside the script stay the script's own; the report gives the numbers of the JUnit file's cases.
+
+Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1 decides whether the tool uses that repository's commands as they are, or the kirimasim adapter writes its own.
 
 ### Report template and mapping
 
@@ -118,37 +197,101 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 
 ## Running
 
-- A local job pool runs up to `-j N` jobs at once; the default is the number of CPUs. Each unique build runs once and is reused by its tests.
-- Order: higher-priority items first; within a priority, longer tests first when earlier runs give their times.
-- Timeouts end a job and record it as a timeout. Ctrl-C ends the running jobs and writes a report of what finished, marked incomplete.
-- A failed test can be run again with waveforms on, by the plan's rule, so that the report links to a waveform of the failure.
-- Every run goes in its own directory with its log and result files; one results file (JSON Lines) per regression holds all of them. Later milestones read earlier regressions from these files.
+- A local job pool runs up to `-j N` jobs at once; the default is the number of CPUs that the process may use. A test that uses several CPUs itself (a runner that builds in parallel, a simulator with threads) says so with `cpus` and takes that many of the N places. Each unique build runs once and is reused by its tests; a build is a job like any other. An adapter for a simulator that has no separate build step, as kirimasim's command line has none today (kirimasim's CLI.md, section 1), has an empty build, and each run starts from the sources.
+- Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command is missing is recorded as error without being started; the other tests still run. `run --list` prints the jobs with their commands and runs nothing.
+- Selecting. `--item`, `--test`, `--tag` and `--priority` choose a part of the plan. The tests that are not selected stay in the results as not run, with the reason "not selected", and the report says at its top that the run was partial (principle 6).
+- Order: higher-priority items first (1 is the highest); within a priority, longer tests first when earlier runs give their times.
+- Timeouts end a job and record it as a timeout. Each job is started in a session of its own. To end a job, the tool first lists the job's descendants and their process groups: a runner may start its tools in sessions of their own, as the common runner of the corpus does, and those would not be found once the runner is gone. Then it sends the signal that lets the simulator close its files (SIGINT for kirimasim, which then ends with code 130), waits for a short time that the plan can set, and kills every group it listed, so that no child of a runner script is left running. Ctrl-C and SIGTERM end the running jobs in the same way and write a report of what finished, marked incomplete.
+- When a build fails, it is reported once, with its first error, and the tests that need it are not run, with the reason "build failed".
+- A failed test can be run again with waveforms on, by the plan's rule, so that the report links to a waveform of the failure. The rerun is recorded as a second run and never replaces the first; when it does not fail in the same way, the report says so. The tool never runs a failed or timed-out test again in order to make it pass.
+- Every run goes in its own directory with its log and result files; one results file (JSON Lines) per regression holds all of them. Later milestones read earlier regressions from these files. A build test runs in its own directory, with the paths of the plan resolved against the plan's root.
+- Logs are kept for every run. The waveforms and other large files of passing runs are removed, or never written, by the plan's rule; those of failing runs are kept.
+- Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
 - The pool sits behind a backend interface, so that cluster schedulers (LSF, Slurm and the like) can be added (M5).
 
 ## Judging
 
-- Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run.
-- The kirimasim adapter reads kirimasim's result file (kirimasim P10). Its exit codes are fixed in kirimasim's CLI.md, section 5: 0 for `$finish`, a quiet end or `$stop`; 1 for `$fatal`; 2 for errors in the input or at run time; 3 for internal errors; 4 to 6 for limits. Other adapters map their simulator's codes and messages in the same way.
+- Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run. Each result also carries a reason: for fail, whether the build, the run or a pass rule failed; for not run, whether the test was not selected, was skipped, was blocked by a failed build, or was cut off by an interrupt.
+- A run passes when its exit code is one of the plan's, every `require` pattern is found, no `forbid` pattern is found and, for a runner script, its JUnit file passes. Patterns are regular expressions of Python's `re`, searched in each line of the run's log, so `^` is the start of a line. The log is standard output and standard error together, unless the rule names one of them.
+- A note on UVM. The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, so a pattern of only `UVM_FATAL` fails every UVM test. The patterns of the example, `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, find the messages and leave the summary out. This was checked in the source of the UVM library (`uvm_report_server.svh` writes the counts as `%s :%5d`, and a message as the severity, a space, and the file or `@`).
+- The kirimasim adapter reads kirimasim's result file (kirimasim P10). Its exit codes are fixed in kirimasim's CLI.md, section 5, and the adapter maps them as in the table below. Other adapters map their simulator's codes and messages in the same way.
+- Until kirimasim has the result file, the adapter uses the exit code alone, and takes the first error from the diagnostic lines on standard error, whose forms CLI.md, section 4 fixes. It cannot then tell the stage of a code 2, and reports it as fail with the stage unknown.
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
-- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator.
+- The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. A rerun with waveforms that does not fail as the first run did is reported in the same way.
+- Items. An item passes only when every run of every selected test of the item passes and, from M3, its coverage goals are met. Otherwise the report gives the item the first class that any of its runs has, in this order: fail, error, timeout, not run. An item with no test, or with no selected test, is reported as not run.
+- Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
+
+The classes of the kirimasim adapter. The table is a draft, and M1 fixes it together with the result file of kirimasim P10 M1.
+
+| kirimasim exit code (CLI.md, section 5) | Class | Notes |
+| --- | --- | --- |
+| 0 | Pass, when the pass rules hold | `$finish`, no events left, `$stop`; also a time limit with `--max-time-ok` |
+| 1 | Fail | `$fatal`; one or more `$error` with the option that counts them; `$stop` with `--stop=error` |
+| 2 | Fail, with the stage | An error in the input (the build) or a run-time error of the design. An unsupported construct is also code 2, and gets the reason "unsupported", as it is a limit of the simulator and not a fault of the design. An error in the command line is the class error, as the plan or the adapter wrote that command; the result file names that stage, or is absent when the error hides the file's path |
+| 3 | Error | An internal error of kirimasim |
+| 4 | Timeout | `--max-time` or `--max-wall-time` reached |
+| 5 | Timeout | Time did not advance (reason zero_time_limit) |
+| 6 | Fail, with the reason "resource limit" | A limit on resources reached, or memory ran out. Whether the design or the limit is at fault is for a person to decide |
+| 130 | Timeout when the tool sent the signal at the run's time limit; otherwise not run (interrupted) | SIGINT |
+| Ended by a signal, or no result file | Timeout when the tool ended the run at its time limit; otherwise error | kirimasim cannot report these itself (kirimasim P10, "Rules for these outputs") |
+
+## Outputs of a regression
+
+One regression writes one directory, named by `--out`. The directory must not exist yet, so that a regression never writes over an earlier one. The names below are drafts.
+
+| File | Content |
+| --- | --- |
+| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
+| `results.jsonl` | One line for each run and each build, schema `kirimasim-regress.results/1`: the item, the test, the seed, the command line, the class and its reason, the exit code, the first error, the start and end times, the directory of the run, the files it wrote, and the fingerprint of the design |
+| `summary.md` | The Markdown summary |
+| `junit.xml` | One test case for each run, for CI systems that read JUnit XML |
+| `report.xlsx` | The Excel report, from M2 |
+| `runs/<test>/<seed>/` | The log and the files of one run |
+
+- Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
+- A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.
+- The digest of the plan's content is the one in the header of the TOML copy, so a report can be traced to the copy that was reviewed in git.
+- Paths in these files are relative to the regression's directory or to the plan's root. The tool writes no host name and no user name unless it is asked to, and it never writes the whole environment, which can hold secrets: it writes only the variables that the plan sets.
+- The tool's own exit code: 0 when every selected test passed; 1 when a run failed, timed out or ended in error, or a selected test was not run; 2 for an error in the command line or in the plan; 130 after an interrupt. Whether known failures alone give 0 or 1 is decided in M1; the draft is 1, with an option that makes it 0.
 
 ## Report
 
 - The default report is a copy of the plan's own workbook with result columns added to the right of each test's row (result, passed seeds, failed seeds, first error, rerun command, waveform), and a summary sheet, so that each plan item and its results are read on the same row. The original workbook is never changed. A plan written as CSV, TOML or JSON gets the same report built from the generic layout.
 - A company's own report format is filled from its template and a mapping file (see "Report template and mapping").
+- The summary sheet gives the numbers of runs, tests and items in each class, in total and for each priority; the known failures and the skipped tests with their reasons, apart from the passes; whether the run was partial or interrupted; and the plan's digest, the versions and the times of `regression.json`.
+- When the plan has Refs, a sheet lists each reference with its items and their results, and the items that have no reference.
 - Excel is written through openpyxl (MIT licence; a new dependency, the same approval as for reading).
+- What openpyxl keeps when it reads a workbook and writes it again decides how good a filled copy is. Checked with openpyxl 3.1.5: merged cells, comments, data validation, conditional formatting, links, frozen panes, filters, hidden rows, column widths and a chart came through. A picture came through only with Pillow installed; without it, the picture was dropped with no warning. A text box that was put into the test workbook was lost, also with no warning: openpyxl reads charts and pictures from a sheet's drawing and nothing else. A company's template with a logo or a drawn approval box is therefore at risk, and so is a plan workbook that holds one. M2 measures this and decides (see "Risks and open questions").
+- Text that comes from a log, a plan or a file's name is written as text. openpyxl stores a string that starts with `=` as a formula (checked with 3.1.5), so the tool sets the cell's type to text for every such value.
+- `kirimasim-regress report <directory>` writes the reports again from `results.jsonl` without running anything, for example with another template.
 - A Markdown summary from the standard library, for CI logs and pull requests.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
+
+## Command line
+
+The commands of this plan in one place. All names are drafts, and each is fixed in the proposal of its milestone.
+
+| Command | What it does | Milestone |
+| --- | --- | --- |
+| `plan validate <plan>` | Checks a plan and reports every problem | M1 |
+| `plan export <workbook>` | Writes the TOML copy; with `--json`, the plan as JSON | M1 |
+| `plan check <workbook> <toml>` | Fails when the TOML is not what the workbook gives now | M1 |
+| `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
+| `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds` | M1 |
+| `run --list` | Prints the jobs with their commands and runs nothing | M1 |
+| `report <directory>` | Writes the reports again from the results | M2 |
+| `diff <directory> <directory>` | The differences between two regressions | M4 |
+| `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
 
 ## Milestones
 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
-| M0 | Repository basics: licence, rules for contributors and AI assistants, CI with lint and `unittest`, Python 3.11 or later | Approved by the maintainer |
-| M1 | The plan in Excel, CSV, TOML or JSON, with `plan export`, `plan check` and `plan dump` for Excel plans under version control; local parallel runs, judging, the results file and the Markdown summary; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
-| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template | Both reports are correct for a plan with passing, failing, timed-out and not-run tests, and the plan's original workbook is unchanged |
-| M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage | Coverage merged across seeds matches kirimasim's documented merge rule |
-| M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed | Differences are reported for a constructed pair of regressions |
+| M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
+| M1 | The plan in Excel, CSV, TOML or JSON, with `plan validate`, and with `plan export`, `plan check` and `plan dump` for Excel plans under version control; seeds, selection and `run --list`; local parallel runs, in which a job is ended together with every process it started; judging, the results file, the Markdown summary and the JUnit file; adapters for kirimasim and Icarus Verilog, and for runner scripts | The same plan run with `-j 1` and `-j N` gives the same classification for every run; interrupts and timeouts are recorded, and no process of a job is left after either; every error of "Checking a plan" has a test; the TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the acceptance corpus below gives the results stated there; kirimasim's own test suites are run through it as a first real user |
+| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text |
+| M3 | Coverage goals per plan item, from kirimasim's coverage file (kirimasim P5 and P10) and from adapters that provide coverage; the Verilator adapter, the first other adapter with coverage; goals by name with a least number of hits, as the corpus's `requirements.json` files write them, beside the percentage of a covergroup | Coverage merged across seeds matches kirimasim's documented merge rule |
+| M4 | History and differences between regressions, and runs that disagree with an earlier result for the same seed; running again the tests of an earlier regression that did not pass, with the first failure kept and each test judged by its last attempt | Differences are reported for a constructed pair of regressions; for a failed regression and its rerun, the report keeps the first failures and takes the new results, and a rerun that fails is not replaced by an older pass |
 | M5 | Cluster backends (LSF, Slurm and the like) | Planned after M4 |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P11 wait for it, the others can come after M4 |
 
@@ -171,7 +314,7 @@ Triage turns a list of failures into a short list of causes. Each feature below 
   ```
 
 - The first difference between two runs. For two kirimasim runs (a passing and a failing seed, two RTL versions, or tier 1 and tier 2), compare kirimasim's per-slot state digests (kirimasim P11 M4) to find the first time slot that differs, then rerun both with waveforms around it. For other simulators, compare their waveform files.
-- Bisecting RTL commits. For a test that passes at one commit and fails at a later one, build and run it at commits between them, halving the range each time, and report the first failing commit. The repository and build commands come from the plan; the tool only checks commits out in a separate working tree.
+- Bisecting RTL commits. For a test that passes at one commit and fails at a later one, build and run it at commits between them, halving the range each time, and report the first failing commit. The repository and build commands come from the plan; the tool only checks commits out in a separate working tree. A commit that cannot be built is skipped and named in the report, as `git bisect skip` does.
 - Interactive debugging. Open a failing run, or a checkpoint just before the failure, for interactive debugging through kirimasim P9's Python library.
 
 ## Acceptance corpus
@@ -182,29 +325,50 @@ The examples of [lsi-verification-method](https://github.com/kurochan001/lsi-ver
 
 M1 is accepted on this corpus when:
 
-- with Icarus Verilog, every configuration gets the same classification as that repository's `tools/run_regression.py` on the same commit and the same Icarus Verilog;
-- with kirimasim, every configuration gets the same classification as that repository's kirimasim run for the same kirimasim commit, and the report lists `local-cordic` (or whatever fails then) with its first error;
-- `-j 1` and `-j N` agree, and a run cut short by a time limit is recorded as a timeout.
+- with Icarus Verilog, every configuration passes exactly where that repository's `tools/run_regression.py` reports success, on the same commit and the same Icarus Verilog, and is a timeout exactly where that runner reports a job timeout;
+- with kirimasim, the same holds against that repository's kirimasim run for the same kirimasim commit, and the report lists `local-cordic` (or whatever fails then) with its first error;
+- `-j 1` and `-j N` agree, a run cut short by a time limit is recorded as a timeout, and no process of that run is left.
 
-Later milestones use more of that repository: `local-plan-traceability` (requirements mapped to verification items) and the `requirements.json` of its SoC examples for M2's plan import, `local-regression-report` (deliberate time-outs and reruns) for M4, and `local-failure-triage` (deliberately mixed RTL, expectation, assertion-setting, missing-tool and time-out failures) for M6.
+That repository's runner judges more than the exit code and the JUnit file: it also checks the run's own record of what it planned and ran, and the digests of the sources. This tool does not repeat those checks. A difference that comes from them is listed with its cause, not hidden. The kirimasim run of that repository also fails a job when one of the simulator's starts ends in a way it does not expect, even where the runner passed; M1 says how the tool gets the same answer.
+
+Later milestones use more of that repository: `local-plan-traceability` (requirements mapped to verification items) for the Refs column and the reference sheet of M2's reports; the `requirements.json` files, which 170 of its examples have and which list requirements with their named coverage goals (in 167 of them, every requirement names its goals), for M3; `local-regression-report` (deliberate time-outs and reruns) for M4; and `local-failure-triage` (deliberately mixed RTL, expectation, assertion-setting, missing-tool and time-out failures; it needs Verilator) for M6.
 
 ## What this tool needs from kirimasim
 
-| Need | kirimasim | State |
-| --- | --- | --- |
-| Exit codes | CLI.md 5 | Exists |
-| A result file for each run | P10 M1 (`--result=<file>`) | Proposed |
-| The option that makes `$error` fail a run | CLI.md lists its name and default as not decided yet; P10 settles it | Proposed |
-| Coverage in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the section exists, its content is not written yet), P5 and P10 M2 | Planned |
-| Design fingerprint | P8 M1b | Proposed |
-| Interactive debugging of a failure | P9 | Proposed |
-| Checkpoints, snapshots and branches; per-slot state digests | P11 | Proposed |
+| Need | kirimasim | State | Used from | Until it exists |
+| --- | --- | --- | --- | --- |
+| Exit codes | CLI.md 5 | Exists | M1 | |
+| The seed, `--seed=<n>` | CLI.md 2.2 | Exists | M1 | |
+| An end on SIGINT with code 130, so that a run that the tool ends still closes its files; and `--max-wall-time`, with which kirimasim ends a run at the plan's limit by itself and names the reason. That limit does not count compiling, so the tool's own limit stays | CLI.md 5 and 2.7 | Exists | M1 | |
+| Waveform output, `--wave=<file>` | CLI.md 2.2 | Exists | M1, for reruns with waveforms | |
+| A result file for each run | P10 M1 (`--result=<file>`) | Proposed | M1 | The exit code, and the diagnostic lines of CLI.md 4. The stage of a code 2 is then unknown |
+| The option that makes `$error` fail a run | CLI.md lists its name and default as not decided yet; P10 settles it | Proposed | M1 | The plan's own pass rules: a `forbid` pattern for what the testbench prints |
+| A compiled model that many runs reuse, `build` and `run <model>` | CLI.md 1; the reference manual lists them as planned, not as present commands | Planned | Shorter regressions; nothing waits for it | Each run starts from the sources. With tier 2, parallel runs share the cache of generated modules safely (CODEGEN_SPEC: a finished module is published atomically), and the adapter starts one run of a build before the others, so that the same module is not compiled N times at once |
+| Coverage in JSON, with a merge rule | ASSERTION_COVERAGE_SPEC (the section exists, its content is not written yet), P5 and P10 M2 | Planned | M3 | M3 waits |
+| Design fingerprint | P8 M1b; in the result file, P10 M3 | Proposed | Any milestone | The SHA-256 of the input files (principle 4) |
+| Interactive debugging of a failure | P9 | Proposed | M6 | That feature waits |
+| Checkpoints, snapshots and branches; per-slot state digests | P11 | Proposed | M6 | Reruns of the whole test, and comparing waveform files |
+
+kirimasim's [review of the way forward from P4](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p4-onward-review-2026-11-29.md) (2026-11-29) asks this plan to confirm that P10 M1 comes first among kirimasim's milestones outside its main line. It does. M1 here can start without it, but P10 M1 is the only one of those milestones that M1 uses, and it gives what the exit code alone cannot: the stage of an exit code 2 (the build or the run, an unsupported construct or an error of the design) and the first error as data. P10 M2 is used from M3, the fingerprint of P8 M1b has a substitute in every milestone, and P9 and P11 are used only by M6.
 
 ## Out of scope
 
 - Adapters for commercial simulators in this repository at first, and any output of commercial simulators.
 - Changing any simulator.
 - A requirements management system, and a web server or dashboard (a later proposal may add a static HTML report).
+- Windows, at first (see "Where it runs").
+- Running a failed test again until it passes.
+- Sign-off. The report shows the results; people approve them.
+
+## Risks and open questions
+
+- What a filled workbook loses. openpyxl does not keep shapes and text boxes, and keeps pictures only with Pillow (see "Report"). M2 measures this on the generic template and on a template with a picture, a shape and a chart, and chooses between three ways: to require Pillow and state what is still lost; to change only the cells inside a copy of the file, with `zipfile` and `xml.etree` of the standard library, so that everything else stays byte for byte; or to write the results to a sheet or a workbook of their own. Until then, "a copy of the plan's own workbook" and "a copy of the template" hold only for workbooks without such content.
+- Two files for one plan. `plan check` in CI stops a stale TOML copy from being merged, but a machine without CI can still run a workbook whose copy is stale. `run` warns there (see "Keeping an Excel plan under version control"); whether that warning should be an error is decided in M1.
+- What a runner script hides. The tool judges such a test by one exit code and one JUnit file. A runner that reports success wrongly is not found by this tool; the corpus's own runner makes further checks that this tool does not repeat (see "Acceptance corpus").
+- Time limits and load. Time limits are limits of wall-clock time, so the M1 criterion that `-j 1` and `-j N` agree holds only with limits well above the measured times. The acceptance runs set them so, and say what they set.
+- The classes of kirimasim's exit codes 2 and 6 are drafts. Code 2 is a fault of the design in one case and a limit of the simulator in another, and only the result file of kirimasim P10 M1 tells them apart.
+- The licence is not decided. Until it is, the repository states no permission for others to reuse its code. kirimasim and lsi-verification-method are both under the Apache License 2.0 (their `LICENSE` files, read on 2026-11-29); with the same licence here, code and examples could move between the three repositories without a question.
+- A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). How a user names one, and how far the adapter interface is stable before M3, is decided in M1.
 
 ## Why it is designed this way
 
@@ -231,9 +395,9 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 
 - git can store a workbook but treats it as binary: a diff shows only that the file changed, and two people's edits cannot be merged. Reviewing who changed which item's pass rule is part of verification, so a readable diff is needed.
 - TOML rather than JSON: one value per line with few brackets and quotes makes the diff easier to review, and the tool can write comments (each item's ID and title) that show at once which item a change belongs to. JSON allows no comments.
-- TOML rather than YAML: Python's standard library reads TOML (`tomllib`, Python 3.11 and later), while YAML needs a new dependency, and YAML's implicit typing (`no` read as false, `010` as octal) can change a plan's meaning without anyone noticing.
+- TOML rather than YAML: Python's standard library reads TOML (`tomllib`, Python 3.11 and later), while YAML needs a new dependency, and the implicit typing of YAML 1.1, which PyYAML follows (`no` read as false, `010` as octal), can change a plan's meaning without anyone noticing.
 - The TOML is generated, never edited: a hand edit would make the two files disagree, and a comment written by hand would be lost the next time the file is generated. Notes that should last go in the workbook's Notes column, which the TOML copies.
-- Deterministic output, so that a diff shows only real changes and not reordering; the SHA-256 of the workbook in the header, so that the copy names exactly what it was made from.
+- Deterministic output, so that a diff shows only real changes and not reordering; the digest of the plan's content in the header, so that the copy, the workbook's content and a regression's record can be matched. The digest is not taken over the workbook's bytes, because saving a workbook again changes its bytes without changing the plan, and the check in CI would then fail for nothing.
 - `plan check` in CI, because a person can forget to generate the copy again; without the check, the copy reviewed in git could differ from the workbook that is run.
 - `plan dump` as git's text conversion, because a generic converter shows cell positions, while this shows items, tests, seeds and pass rules in item order. It is a local git setting and GitHub cannot use it; that is why the TOML copy is committed as well.
 - Workbooks are not merged and the TOML is not merged by hand, because neither merge can be checked: the only safe way is to edit the workbook and generate the copy again.
@@ -256,10 +420,57 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 
 - It is large (166 configurations, thousands of simulations per run), it has a real failure (`local-cordic`, kirimasim #144), and its own runner gives every job's result, so the tool's classification can be compared job by job against a known answer on both Icarus Verilog and kirimasim.
 
+### What is counted as a pass, and what is not
+
+- A skipped test, a known failure and a test that was not selected are shown apart and never counted as passes, because a report that folds them into the passes cannot be used to decide that verification is complete. The corpus's own runner follows the same rule: a part of a plan that passed is not read as the whole plan passing.
+- A failed or timed-out test is not run again to make it pass, because a pass after a retry hides a test that does not give the same result twice. A rerun is recorded beside the first run.
+- A known failure names its issue, so that the entry can be taken out when the issue is closed. A known failure that passes is reported for the same reason.
+
+### Two time limits for runner scripts
+
+- A runner's own option limits one command inside the runner, and the tool's limit covers the whole test. Passing the test's limit to the runner's option would change what the runner does, and would leave the whole test without a limit.
+
+### The same seeds unless random ones are asked for
+
+- A count of seeds gives the same seeds each time, so that two regressions can be compared run by run and a report can be made again. Random seeds find more, so they can be asked for, and the seeds that were drawn are recorded.
+
+### A job is ended with every process it started
+
+- A runner script starts compilers and simulators of its own, sometimes in sessions of their own. Ending only the script, or only its own process group, would leave them running after a timeout, where they hold CPUs and files and make the times of the next jobs wrong. The corpus's runner lists a job's descendants before it ends the job for the same reason.
+
 ## Approvals this plan needs
 
 1. This plan.
 2. The licence of this repository (M0). Not decided yet.
 3. The rules for contributors and AI assistants (M0).
-4. Each new dependency: openpyxl, needed from M1 to read Excel plans and from M2 to write Excel reports (until it is approved, an Excel plan can be saved as CSV and read that way), and any library for cluster backends.
+4. Each new dependency:
+   - openpyxl, needed from M1 to read Excel plans and from M2 to write Excel reports (until it is approved, an Excel plan can be saved as CSV and read that way). It brings one required dependency of its own, et_xmlfile. Both are under the MIT licence; the versions looked up on 2026-11-29 are openpyxl 3.1.5 and et_xmlfile 2.0.0.
+   - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
+   - The lint tool of CI (M0), a dependency of development only.
+   - Any library for cluster backends.
 5. The plan file and the report mapping formats, as each milestone fixes them.
+6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1).
+
+## Review record
+
+On 2026-11-29 the plan was reviewed against kirimasim at `322eafd` (CLI.md, CODEGEN_SPEC, the reference manual and the plans of P8 to P11), lsi-verification-method at `2a9aa2f` (the registry, `tools/run_regression.py` and `tools/run_kirimasim_examples.py`), openpyxl 3.1.5, git 2.43.0, and the source of the UVM library (accellera-official/uvm-core at `78c0654`). The existing unit tests were run; no simulation was run.
+
+Corrected:
+
+- The `forbid` pattern `UVM_FATAL` of the examples would fail every UVM test, as it finds the summary line `UVM_FATAL :    0`. The examples now use patterns that leave the summary out.
+- `timeout_arg` passed the test's time limit to the runner script. In the corpus that option limits one simulation, not the whole job. The plan now has two limits, `timeout` and `command_timeout`.
+- The header of the TOML copy held the SHA-256 of the workbook's bytes, which change on every save. It now holds the digest of the plan's content.
+- The text conversion for git named `*.xlsx`. A workbook that is not a plan would stop `git diff`, so the pattern now names the plan workbooks only, and the mapping file is named in the command.
+- The exit codes of kirimasim lacked 130, and no class was given for each code. A draft table now gives the classes.
+- The kirimasim adapter read a result file that kirimasim does not write yet. The plan now says what the adapter uses until then.
+- The Verilator adapter was named in the principles and had no milestone. It is now in M3.
+- "M2's plan import" did not match the milestones, and `requirements.json` is not only in the SoC examples: 170 examples have one. The paragraph now says which milestone uses which example.
+- The direction of Priority, the meaning of a count of seeds, and where a runner script runs were not stated. They are now.
+
+Added: principles 6 and 7; "Where it runs"; the table of columns and how cells are read; "Seeds"; "Checking a plan"; the rules for runner scripts (root, output directory, environment, JUnit); checks before a run, selection, process groups, failed builds and the keeping of files in "Running"; the classes of items, known failures and the pass rule in "Judging"; "Outputs of a regression" with the tool's exit codes; the summary and reference sheets, the limits of openpyxl and text cells in "Report"; "Command line"; the columns "Used from" and "Until it exists" in the table of what kirimasim provides, with the answer to kirimasim's review; "Risks and open questions"; four reasons in "Why it is designed this way"; and the dependencies of openpyxl in the approvals.
+
+Not confirmed:
+
+- The figures of the CI run in "Acceptance corpus" (1,834 lowerings, 3,559 simulations, about 40 minutes, 165 of 166, kirimasim `6b45c57`) and the present state of kirimasim #144 were not checked again; the review could not read GitHub Actions or the issue. The counts of the registry (228 entries, 139 examples, 166 configurations) were checked.
+- That Excel changes the bytes of an unchanged workbook on each save was checked with openpyxl only, not with Excel. The other statements about Excel (the encodings of its two CSV forms, text such as `1-3` turned into a date, the stored values of formulas, and the names of its lock files) were not checked with Excel in this review.
+- Whether kirimasim ends in a defined way on SIGTERM is not stated in its CLI.md; the plan relies on SIGINT only.
