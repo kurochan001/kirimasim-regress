@@ -19,6 +19,12 @@ The example generator already writes verification plans. The terms for running t
 | Source registry / parameter matrix | The example generator reads `tools/regressions.json`. A matrix lists choices for each parameter. For example, three FIFO depths and two widths produce six named tests. |
 | <a id="plan-root"></a>Plan root | Base directory for script paths in a plan. The proposed runner uses the plan file’s directory by default. Set `--root` to the corpus checkout when the plan is stored elsewhere. |
 | Workbook mapping | Identifies the sheet, header row and columns in a team’s Excel workbook. The planned reader uses the mapping to turn the team’s column names into plan fields. |
+| Plan defaults | Values that apply to every test that does not set its own, such as the time limit, the pass rules and the first seed. They stand in the sheet `defaults` or the TOML table `[defaults]`. Every default that the plan does not set is documented; there are no hidden ones. |
+| Priority / tag | `priority` is a whole number for an item: 1 starts first, and items without one start after those with one. `tags` are names on a test, such as `smoke` or `nightly`, and `--tag` selects tests by them. |
+| Skip | A test with a `skip` reason is not run, and the report shows the reason apart from the passes. It is the only way to switch a test off: hidden rows, filtered rows and hidden sheets are read like any others. |
+| Plan check | `plan validate` reads a plan in any of its four forms and reports every problem with its sheet and cell, or its line. An error stops a run, for example a test name used twice or an invalid pattern. A warning does not, for example a test without a time limit. `run` makes the same check first. |
+| TOML copy / plan digest | `plan export` writes `plan.toml` beside a workbook, so that git shows a plan's changes line by line. Its header holds the SHA-256 of the plan as normalized JSON, which does not change when an unchanged plan is saved again. `plan check` fails when the copy is stale. |
+| Acceptance corpus / reference runner | The examples of lsi-verification-method at `2a9aa2f`, on which M1 is accepted. That repository's `tools/run_regression.py` and its "Kirimasim latest" workflow are the reference: M1e compares each job's verdict with theirs. |
 
 ## Runs and results
 
@@ -36,6 +42,14 @@ The example generator already writes verification plans. The terms for running t
 | Partial regression | A regression over a chosen subset, for example one tag. Tests outside the selection keep the reason “not selected”. The summary identifies the subset even if every selected test passes. |
 | Design fingerprint | Identifies the design inputs used for a run. When comparing repeated seeds, check the fingerprint, plan and simulator version so that the two runs describe the same experiment. |
 | `regression.json` | Planned record for the whole regression. It stores the selection, versions, seed settings and completion status. Use it alongside the per-attempt rows in `results.jsonl`. |
+| Timeout / command timeout | `timeout` limits a whole job in wall-clock time, with every process it started. `command_timeout` is passed to a runner through `timeout_arg` and limits each command inside it. A job can reach its timeout while a command still has time left. |
+| Not run / incomplete | Not run is a verdict with a reason: not selected, skipped, blocked by a failed build, or cut off by an interrupt. An interrupted regression starts no new job, writes the results so far and is marked incomplete. |
+| First error | The first failure message of a run, with its simulation time and source position when the simulator gives them. The report shows it for each failing run, and kirimasim's result file holds it as data (`first_error`). |
+| Diagnostic rerun | A rerun of a failed attempt with waveforms, as the next attempt in the same regression. It has its own log, output and result row. The first failure stays, even when the rerun passes. |
+| Regression exit code | The one code that CI receives for a whole regression. 0: every selected test and applicable required goal passed. 1: a selected test did not pass, or cleanup failed; in the M1 draft also when only known failures fail. 2: the command line or the plan is invalid. 130: interrupted. |
+| Result file (`kirimasim.result/1`) | The JSON file that kirimasim writes for a run given `--result=<file>` (P10 M1). The adapter reads from it the stage where the run ended, the reason and the first error. Readers ignore fields they do not know. |
+| Fixed seeds / exploring seeds | Fixed seeds are a list: those of the short regression and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`) and are derived from the master seed. The plan and the report keep the two apart. |
+| Round / budget | From M4, exploring seeds run in rounds. The seeds of a round are fixed before it starts. Another round starts only while goals are open and the plan's budget of rounds, seeds or time remains. |
 
 ## Coverage
 
@@ -49,6 +63,10 @@ The example generator already writes verification plans. The terms for running t
 | Hit | One recorded occurrence of a coverage goal. Only hits from passing runs with compatible build and measurement settings count toward the merged result. |
 | Unreached / unmeasured | An unreached point was measured and received zero hits. An unmeasured point has no measurement, for example when the simulator cannot report that metric. |
 | Exclusion | A reviewed decision to remove a coverage point from the denominator. The plan records the reason, evidence and approver. The report shows the figures before and after exclusions. |
+| Merge | Adding up the counts of the same points over several runs. Only passing runs with the same build, design fingerprint, measuring options, simulator version and exclusions are merged, and the merged counters must equal the sum of the runs' counters. |
+| Goal scope (`over`) | What a goal is judged over: all passing runs of the item (the default), the runs of one test, or each passing run by itself (`over = "run"`). Goals are checked for each build. |
+| `coverage_goal_unmet` | The reason an item fails, from M3, when every selected run passed but a required goal was missed or not measured. The report gives the goal, its target, and the measured value or "not measured". |
+| Line / branch / expression / toggle / FSM | The kinds of code coverage: which lines, branches and expressions ran, which signals toggled, and which states and transitions of an FSM occurred. What counts as one of each differs between tools and versions. |
 
 ## CI and scheduling
 
@@ -59,6 +77,8 @@ The example generator already writes verification plans. The terms for running t
 | Backend | The part of the regression tool that schedules work. It can use the local pool or submit work to a cluster. The simulator adapter handles how each test runs and how to read its result. |
 | Slurm / job array | Slurm is the selected workload manager for M5 on Linux. An array submits several jobs with the same initial resource request. In `--array=0-15%4`, the indices identify 16 jobs and the limit allows four to run together. |
 | CI artifact | A file or directory retained by CI after a job ends. L2 plans to retain logs and machine-readable results even for a completed failing job. The commit SHA and pipeline ID identify the run. |
+| L1 / L2 | The local GitLab CI stages between M1e and M2. L1 runs the M0 checks on Linux and macOS Runners and compares them with GitHub at the same SHA. L2 runs the M1e acceptance on the Linux Runner and keeps its JUnit and artifacts. |
+| Source of record | GitHub, which holds the published commits and the public merge and release checks. The local GitLab supplies acceptance evidence. The same commit is pushed to GitHub first, then to GitLab. |
 
 [Local GitLab milestones](PLAN.md#milestones) · [Slurm decision and proposed mapping](notes/m5-workload-manager-proposal.md#mapping-the-local-plan-to-slurm)
 

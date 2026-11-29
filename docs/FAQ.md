@@ -2,7 +2,7 @@
 
 [日本語](FAQ.ja.md) · [Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md)
 
-[Getting started](#getting-started) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
+[Getting started](#getting-started) · [Plan files and workbooks](#plan-files-and-workbooks) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
 
 ## Getting started
 
@@ -41,6 +41,32 @@ For the README example, look under `../lsi-regress-example`. A path such as `exa
 
 In the M1d design, edit the workbook and regenerate the TOML copy. Commit both files together. Review the TOML diff to see which test or pass rule changed. The proposed `plan check` command detects when the two files disagree. [Versioning an Excel plan](PLAN.md#keeping-an-excel-plan-under-version-control)
 
+### Does it run on Windows?
+
+Not at first. Ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too. Project regressions run on Linux; unit tests and lint run on Linux and macOS. [Where it runs](PLAN.md#where-it-runs)
+
+### Can I use a commercial simulator?
+
+Not through this repository. It keeps no adapter for a commercial simulator, and no output of one is ever committed here, in tests, examples or documents. The adapter interface will be public, so a team can write such an adapter in its own workspace. A local adapter is Python code that the tool loads, and it runs with your rights. [Principles](PLAN.md#principles) · [Out of scope](PLAN.md#out-of-scope)
+
+### Is it safe to run a plan that someone else wrote?
+
+Read it first. A plan is code: running it runs the commands it names, with your rights. The tool starts every command as a list of arguments without a shell, so the text of a cell is never interpreted by a shell, but the command itself can still do anything you can. [Principles](PLAN.md#principles)
+
+## Plan files and workbooks
+
+### Why is our CSV plan rejected with an encoding error?
+
+The planned reader reads CSV as UTF-8, with or without a byte-order mark, which is what Excel's "CSV UTF-8" writes. Excel's plain "CSV" writes the system's own encoding, Shift_JIS on a Japanese Windows. The tool does not guess: it reports the error and names the option for another encoding. A CSV plan has one file per sheet: `plan.csv`, with `builds.csv` and `defaults.csv` when they are needed. These Excel behaviors are not confirmed yet. [Excel layout](PLAN.md#excel-layout)
+
+### Why is a cell such as `1-3` an error?
+
+Excel turns text such as `1-3` into a date as it is typed, so the planned reader rejects every date or time cell instead of guessing what was meant. A formula is read as the value that Excel stored when it last saved; a formula without a stored value is an error. Hidden rows and sheets are read like any others, and full-width digits are reported, not converted. That Excel turns `1-3` into a date is not confirmed yet. [How cells are read](PLAN.md#excel-layout)
+
+### Why does `git diff` stop on our workbook?
+
+If git's text conversion command fails, `git diff` stops with `fatal: unable to read files to diff` and shows nothing (checked with git 2.43.0). So point the pattern in `.gitattributes` only at plan workbooks, such as `plans/*.xlsx`, and not at report workbooks or templates. Git also gives the command a temporary copy in another directory, so name the mapping with `plan dump --map <file>` or keep it in the workbook. GitHub does not use a local text conversion; review the TOML copy there. [Keeping an Excel plan under version control](PLAN.md#keeping-an-excel-plan-under-version-control)
+
 ## Runs and verdicts
 
 ### If two seeds pass and one times out, what happens to the item?
@@ -77,6 +103,38 @@ For an ordinary planned run, `seeds = [4, 9]` runs seeds 4 and 9. With `defaults
 
 The planned report preserves the failed attempt and links the diagnostic rerun beside it. Compare the two logs for the same test and seed. If the test has a `known_issue`, its failure is still visible and counted separately. By default, the M1 draft gives the regression exit code 1 even when all failures are known. [Rerun policy](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes)
 
+### How do I run only part of the plan?
+
+Choose tests with `--item`, `--test`, `--tag` or `--priority`. The tests that are not selected stay in the results as not run, with the reason "not selected", and the summary says at its top that the regression was partial, even when every selected test passes. `run --list` prints the jobs and their commands without running anything. [Running](PLAN.md#running)
+
+### What happens when I press Ctrl-C?
+
+The planned tool stops launching jobs and sends each running simulator its graceful stop signal once: SIGINT for kirimasim, which then writes its result file and exits with code 130. After the grace period it kills what is left of each job, and releases a job's slots only when no process of it can still run. The results so far are written and marked incomplete, and the regression exits with code 130. [Running](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes)
+
+### Why do tests time out only at a higher `-j`?
+
+Time limits are wall-clock limits, so they depend on the load of the machine. A limit close to a test's usual time can expire when more jobs run at once. The plan check cannot see this; the report gives each run's time so that it can be seen. Set limits well above the measured times, as the acceptance runs do. [Running](PLAN.md#running) · [Risks](PLAN.md#risks-and-open-questions)
+
+### How do I pass a seed to a simulator or script without a `--seed` option?
+
+Set `seed_arg` to the argument that carries it, for example `seed_arg = "+seed={seed}"`, and have the testbench read that plusarg. Runner scripts use `seed_arg` too. kirimasim takes `--seed=<n>`, and its adapter passes that itself. [Seeds](PLAN.md#seeds)
+
+### Why does a forbid pattern of `UVM_FATAL` fail every UVM test?
+
+The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, and patterns are searched in each line of the log. Use `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, which find the messages and leave the summary lines out. Patterns are regular expressions of Python's `re`, so `^` is the start of a line. [Judging](PLAN.md#judging)
+
+### What happens to the tests of a build that fails?
+
+The build is reported once, with its first error. The tests that need it are not run, with the reason "build failed", and the other tests still run. A test whose simulator or script command cannot be found is recorded as error without being started. [Running](PLAN.md#running)
+
+### Will the tool rerun a failing test until it passes?
+
+No. A pass after reruns would hide a test that does not give the same result twice, so this is out of scope. A diagnostic rerun with waveforms is recorded beside the first failure, which stays in the results and the report. [Out of scope](PLAN.md#out-of-scope) · [What is counted as a pass](PLAN.md#what-is-counted-as-a-pass-and-what-is-not)
+
+### Does a regression overwrite an earlier one?
+
+No. `--out` must name a directory that does not exist yet. Each attempt has its own directory under `runs/`, and `results.jsonl` gains a line as each run ends, so an interrupted regression still leaves a file that can be read. [Outputs of a regression](PLAN.md#outputs-of-a-regression)
+
 ## Coverage goals
 
 ### Which coverage tells me whether the FIFO reached full?
@@ -91,6 +149,26 @@ Only passing runs contribute hits toward the goal. In the FIFO example, only the
 
 Zero hits means the point was measured and no contributing run reached it. “Not measured” means the required measurement was unavailable. An approved exclusion is a third case: it changes the denominator and carries a reason. The planned report shows these states separately so the reviewer can decide whether to add stimulus, obtain a measurement or inspect an exclusion. [Counting and exclusions](PLAN.md#how-coverage-is-counted)
 
+### Can line, branch and functional coverage be added into one percentage?
+
+No. Each kind has its own denominator, so one total shows neither as complete. The report has one sheet per kind and names the simulator and its version beside every number. Numbers from two simulators are not compared either. [How coverage is counted](PLAN.md#how-coverage-is-counted)
+
+### How do I exclude a point that cannot be reached?
+
+Write the exclusion in the plan, with its reason, its evidence and the person who approved it, so that it is reviewed in git like any other change. "Not reached yet" is not a reason. The report gives every number before and after the exclusions. The tool applies the exclusions; kirimasim is asked not to exclude anything itself. Showing that a point cannot be reached is up to you: the corpus's `local-coverage-unreachable` does it with formal tools. [How coverage is counted](PLAN.md#how-coverage-is-counted)
+
+### Can kirimasim measure code coverage?
+
+Not yet: kirimasim has no plan for code coverage of the design. M3c measures it through the Verilator adapter, and a code coverage goal run on kirimasim is "not measured". This project proposes a phase for it, P12, to kirimasim. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim)
+
+### When does seed exploration stop?
+
+From M4, exploring seeds run in rounds. When a round has ended, the tool merges the coverage of its passing runs, and starts another round only while goals are open and the plan's budget of rounds, seeds or time is not used up. If the budget runs out with goals still open, the item does not pass. The numbers of seeds and hours are reported as measures of exploration, not as criteria of completion. [Random verification](PLAN.md#random-verification)
+
+### Will the tool drop tests that add no coverage?
+
+No. From M4 it ranks the passing runs by the goals and points that only they reach, and gives the smallest set of runs it finds that keeps the merged coverage, as advice for a short regression. It never takes a test or a seed out of the plan: a run that adds no coverage can still be the one that finds a fault. [Random verification](PLAN.md#random-verification)
+
 ## CI and cluster execution
 
 ### Will GitLab create a job for every seed? Where does Slurm fit?
@@ -104,3 +182,7 @@ It gives the planned local pool four CPU slots. With `cpus = 2` per test, at mos
 ### Where will CI run the regression, and how will I find an earlier result?
 
 The approved local CI proposal keeps GitHub as the source of record. L1 will run unit tests and lint on Linux and macOS. L2 will run the acceptance regression on the Linux GitLab Runner. To find an earlier result, use the commit SHA and GitLab pipeline ID, then open the JUnit report or download the job artifacts for `results.jsonl` and logs. Runs needed for M4 history must be archived before artifacts expire. [Local CI milestones](PLAN.md#milestones) · [Retention policy](PLAN.md#local-gitlab-ci)
+
+### What happens when a GitLab Runner is offline?
+
+Record the SHA and the attempt of each job that waits or was cut off, and run the same SHA again on the matching OS when its Runner is back. The record of the interrupted attempt stays. If GitHub and GitLab give different results for one SHA, match the OS, tools, seeds and limits and rerun; L2 acceptance stays open until the difference is explained. [Local GitLab CI](PLAN.md#local-gitlab-ci)
