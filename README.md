@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Generate an example plan](#generate-an-example-plan) · [How a regression will work](#how-a-regression-will-work) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[What it will do](#what-it-will-do) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -12,6 +12,17 @@
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
 As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+
+## What it will do
+
+- Read one verification plan from an Excel workbook, CSV, TOML or JSON. A workbook in a team's own layout is read through a mapping, and a TOML copy generated beside it lets git show what changed (M1).
+- Check the plan before anything runs, and report every error with its sheet and cell, or its line (M1).
+- Run the selected tests in parallel within a CPU budget (`-j N`, `cpus`), with a time limit for each job, and end each job with every process it started (M1).
+- Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
+- Record what it takes to reproduce each run: the command line, the seed, the simulator and tool versions, the times and a fingerprint of the design (M1).
+- Write the results into a copy of the plan's workbook or a team's report template (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
+
+It does not change any simulator, and it does not measure coverage, make stimulus or sign anything off: simulators and testbenches do the measuring, and people approve the results. [Out of scope](docs/PLAN.md#out-of-scope)
 
 ## Generate an example plan
 
@@ -44,6 +55,37 @@ The generator's unit tests run from this repository alone.
 python3 -m unittest discover -s tests
 ```
 
+## What a plan looks like
+
+This is one verification item written in TOML. The same item can be a few rows of a workbook.
+
+```toml
+[plan]
+name = "example"
+
+[[item]]
+id = "FIFO-001"
+title = "FIFO keeps order under back-pressure"
+priority = 1
+
+  [[item.test]]
+  name = "fifo_order"
+  build = "fifo_tb"
+  args = ["+N=1000"]
+  seeds = 20
+  timeout = "10m"
+  pass.exit_codes = [0]
+  pass.forbid = ['^ERROR', '^UVM_ERROR(?! :)', '^UVM_FATAL(?! :)']
+
+[[build]]
+name = "fifo_tb"
+simulator = "kirimasim"
+files = ["-f", "fifo_tb.f"]
+top = "tb"
+```
+
+An item is one thing to verify, with an ID and a priority. Each of its tests names a build or a runner script, the arguments, the seeds, a time limit and the pass rules. Here a run passes when it exits with code 0 and its log has no line that starts with `ERROR` and no UVM error or fatal message. `seeds = 20` runs the test 20 times, with seeds 1 to 20. In a workbook, the item takes one row per test in the sheet `plan`. The schema is a draft. [Verification plan](docs/PLAN.md#verification-plan) · [Glossary](docs/GLOSSARY.md#plans-and-tests)
+
 ## How a regression will work
 
 The proposed runner will read Excel, CSV, TOML or JSON into one plan. It will run selected tests in parallel, then check each run's exit code and required or forbidden log patterns. For a runner script it will also check the JUnit result. The report will group the outcomes by verification item. [Plan formats](docs/PLAN.md#verification-plan) · [Judging rules](docs/PLAN.md#judging)
@@ -59,6 +101,18 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | `junit.xml` | Which runs should the CI system show as failed? | M1 |
 | `report.xlsx` | How did each verification item fare? Results appear beside the plan rows or in a copy of the team's template. | M2 |
 
+## Requirements
+
+| Software | What it is for | From |
+| --- | --- | --- |
+| Python 3.11 or later, Git | The example generator and its unit tests, and later the runner | Now |
+| openpyxl (approved) | Reading Excel plans and writing Excel reports. CSV, TOML and JSON plans need only the standard library | M1d, M2 |
+| Icarus Verilog | The Icarus Verilog adapter and the acceptance corpus | M1 |
+| kirimasim, latest main | The kirimasim adapter, which reads the result file of P10 M1 | M1 |
+| Verilator | The Verilator adapter, which also measures code coverage | M3 |
+
+The runner targets Linux and macOS. Windows is not supported at first. [Where it runs](docs/PLAN.md#where-it-runs) · [Which kirimasim](docs/FAQ.md#which-kirimasim-will-the-runner-need)
+
 ## Roadmap
 
 | Milestone | Planned scope |
@@ -73,6 +127,19 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
 The design plan gives the acceptance criteria for each milestone. The maintainer approved openpyxl for Excel plans in M1d and Excel reports in M2. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
+
+## Repository contents
+
+| Path | Content |
+| --- | --- |
+| `docs/PLAN.md` | The design plan: inputs, running, judging, coverage, outputs, milestones and the approvals it needs |
+| `docs/GLOSSARY.md`, `docs/FAQ.md` | Terms and frequent questions |
+| `docs/notes/` | Proposals, one for each decision: local GitLab CI and the M5 workload manager |
+| `docs/images/` | The diagrams of the documents, in English and Japanese |
+| `examples/lsi-verification-method/` | The generator of the acceptance plan, and its guide |
+| `tests/` | Unit tests of the generator |
+
+Every document is written in English, with a Japanese version beside it (`X.ja.md`); where they differ, the English one applies. Rules for contributors come with M0.
 
 ## License
 
