@@ -78,6 +78,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 | Script | `script` | Test | A runner script (see "Tests that are runner scripts") | Needed unless Build is given |
 | Args | `args` | Test | The arguments of the run, split at white space with the quoting of a POSIX shell. Nothing is expanded | None |
 | Settings files | `inputs` | Test | The files that the test reads, such as a register settings file, one column for each kind (see "Settings files of a test") | None |
+| Parameters | `params` | Test | Named values of the test, such as a mode number, one column for each (see "Parameters of a test") | None |
 | Seeds | `seeds` | Test | A count or a list (see "Seeds") | One run, with no seed passed |
 | Timeout | `timeout` | Test | The limit for one run: a number with `s`, `m` or `h` (`90s`, `10m`, `2h`) | The plan's default. With none, there is no limit, and the check of the plan warns |
 | Pass exit codes | `pass.exit_codes` | Test | The exit codes that pass | `0` |
@@ -90,7 +91,7 @@ The columns of the generic layout, with their TOML keys. The table above shows t
 
 The headings of the generic layout are the column names of this table. The Japanese headings in the table of the Japanese version of this plan (ID, 項目, 優先度 and so on) name the same columns, so a plan can be written with either.
 
-The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `junit_skipped`, `seed_arg`, `input_arg`, `input_copy`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
+The fields of runner scripts and of seeds (`out_arg`, `timeout_arg`, `command_timeout`, `junit`, `junit_skipped`, `seed_arg`, `input_arg`, `input_copy`, `param_arg`, `env`, `path`, `cwd`, `interpreter`) have columns of the same names, or stand in the sheet `defaults` when every test uses the same value, as the tests of the acceptance corpus do.
 
 How the cells of a workbook are read:
 
@@ -161,6 +162,7 @@ Many tests read a file of their own, most often a register settings file. The pl
 
 - A test lists its settings files by kind, for example `REGFILE` for register settings and `MEMFILE` for a memory image. In a workbook each kind has a column of its own. Paths are relative to the plan's root.
 - The plan says how a file reaches the test, as testbenches differ. `input_arg` passes the path in an argument, for example `+REGFILE=<path>`. `input_copy` places a copy in the run's directory under a fixed name, for a testbench that reads a fixed file name. Without either, the tool only checks and records the file, and the test's own `args` carry the path. There is no hidden default.
+- The test receives an absolute path, as it runs in a directory of its own. The results record the path relative to the plan's root, with its SHA-256. How the recorded command line writes the path is fixed in M1b.
 - Before any job starts, a test whose settings file is missing is recorded as error without being started.
 - Each attempt records the path and the SHA-256 of every settings file it used (principle 4). The same seed is the same experiment only with the same content of these files (see "Judging").
 - The tool never changes a settings file. Each run works in its own directory.
@@ -192,6 +194,56 @@ id = "UART-003"
 
 The names are drafts, fixed in M1a.
 
+#### Parameters of a test
+
+A test often takes a few values of its own as well, such as a mode number or a baud rate.
+
+- A test lists its parameters by name. In a workbook each parameter has a column of its own, like each kind of settings file.
+- `param_arg` says how a value reaches the test, for example `+{name}={value}`, which gives `+MODE=3`. Without it, the tool only records the values, and the test's own `args` carry them.
+- An empty cell means that the test does not have that parameter.
+- The values are written to the results of each attempt and stand in the report, so that a failure shows the values it ran with.
+- A parameter that is fixed when the design is built is not one of these. Each such configuration is a build of its own.
+
+In a workbook:
+
+| ID | Test | Build | MODE | BAUD | REGFILE |
+| --- | --- | --- | --- | --- | --- |
+| UART-003 | uart_loopback_mode3 | uart_tb | 3 | 115200 | regs/uart_mode3.hex |
+| | uart_loopback_mode5 | uart_tb | 5 | 9600 | regs/uart_mode5.hex |
+
+In TOML:
+
+```toml
+[defaults]
+param_arg = "+{name}={value}"      # pass each value in an argument: +MODE=3
+input_arg = "+{name}={path}"       # pass each file in an argument: +REGFILE=<path>
+
+[[item]]
+id = "UART-003"
+
+  [[item.test]]
+  name = "uart_loopback_mode3"
+  build = "uart_tb"
+  params = { MODE = 3, BAUD = 115200 }           # in a workbook, the columns MODE and BAUD
+  inputs = { REGFILE = "regs/uart_mode3.hex" }   # in a workbook, the column REGFILE
+```
+
+#### How the testbench receives them
+
+The testbench reads an argument with `$value$plusargs`, or opens the fixed name that `input_copy` gives. It should stop when a value that it needs is missing, so that a test never passes on a value that it was not given.
+
+```systemverilog
+string regfile;
+int    mode;
+initial begin
+  if (!$value$plusargs("REGFILE=%s", regfile)) $fatal(1, "REGFILE is not given");
+  if (!$value$plusargs("MODE=%d", mode))       $fatal(1, "MODE is not given");
+  $readmemh(regfile, reg_init);
+end
+```
+
+With `input_copy = { REGFILE = "setting.hex" }` the testbench needs no path: `$readmemh("setting.hex", reg_init);` reads the copy in the run's directory. A runner script takes the same values as its own arguments, for example with `input_arg = "--{name}={path}"`.
+
 #### Checking a plan
 
 `kirimasim-regress plan validate <plan>` (the name is a draft) reads a plan in any of the four forms and reports every problem it finds, with the sheet and cell, or the line, where it is. `run` makes the same check before it starts anything.
@@ -208,6 +260,7 @@ Warnings, which do not stop a run:
 
 - a test with no time limit, as a run that never ends would hold its place in the job pool for ever;
 - an item with no test;
+- a test with parameters or settings files, when the plan gives no rule to pass them;
 - a column that the tool does not know.
 
 #### A plan without Excel
@@ -302,7 +355,7 @@ Settings come from three places, by what they are.
 
 | Kind of setting | Examples | Where it is given |
 | --- | --- | --- |
-| What to verify and how to judge it | Tests, arguments, seeds, time limits, pass rules, settings files, the variables a test needs | The plan |
+| What to verify and how to judge it | Tests, arguments, parameters, seeds, time limits, pass rules, settings files, the variables a test needs | The plan |
 | How this environment runs it | Which command a simulator's name means, local adapters, the backend (the local pool or Slurm) and its options, the default `-j`, the grace period, where mappings and report templates are | A configuration file |
 | This run only | The selection of tests, `-j`, `--out`, how seeds are chosen | Arguments |
 
@@ -477,7 +530,7 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | File | Content |
 | --- | --- |
 | `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the settings in effect with the place each came from, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
-| `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files, design fingerprint, and settings files with their SHA-256 |
+| `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files, design fingerprint, parameters, and settings files with their SHA-256 |
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
 | `report.xlsx` | The Excel report, from M2 |
@@ -582,8 +635,8 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
 | M0 | Repository basics: licence, rules for contributors and AI assistants, the layout of the Python package with `pyproject.toml` and the name of the command, CI with lint and `unittest` on Linux and macOS, Python 3.11 or later | Approved by the maintainer |
-| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. Read the configuration file of the project and the personal one. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. A personal configuration file overrides the project's, an argument overrides both, and an unknown key is an error. |
-| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its settings files. Record the settings in effect. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, and each attempt records the file's SHA-256. `regression.json` and `run --list` give the settings in effect with the place each came from. |
+| M1a · Plan | Read Excel workbooks with openpyxl, through mappings with the generic layout as the built-in one, and TOML, JSON and CSV, into one model. Apply the rules for reading cells. Read each test's parameters and its settings files by kind. Expand seeds and support `plan validate` and `plan export --json`. Read the configuration file of the project and the personal one. | Test every error and warning of "Checking a plan", the workbook ones included, on workbooks saved by Excel as well as by openpyxl. A company layout read through a mapping gives the same plan as the generic layout. The plan written by `make_plan.py` passes validation. A personal configuration file overrides the project's, an argument overrides both, and an unknown key is an error. |
+| M1b · Execution | Select tests, list jobs with `run --list`, and schedule parallel jobs within the CPU budget. Write run and build records, the Markdown summary and JUnit results. Rerun a failed attempt with waveforms in the same regression. Show the progress in the terminal. Give each test its parameters and settings files. Record the settings in effect. | `-j 1` and `-j N` give the same classifications. Record timeouts and interrupts. On Linux and macOS, small scripts test both: a stop handler starts a child in a new session and exits at once, and the child records its PID and ignores SIGINT. The child is gone before the slot is reused or the interrupt returns. While one job times out, a parallel job keeps running. A same-seed rerun keeps the logs and result rows of both attempts, each with a new output directory. The progress lines give the counts by class, and each failure as soon as it is known. `junit.xml` holds the three attempt names of the JUnit check in "Outputs of a regression", at `-j 1` and at `-j N`. A test whose settings file is missing is recorded as error without being started; both ways of giving a file to a test are tested, a parameter reaches the test through `param_arg`, and each attempt records the parameters and the file's SHA-256. `regression.json` and `run --list` give the settings in effect with the place each came from. |
 | M1c · Judging | Apply pass rules through kirimasim, Icarus Verilog and runner-script adapters. | Exercise each class in the adapter's verdict table and check runner JUnit evidence. Check actual result files against exit codes on the latest main of kirimasim, and check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
 | M1d · Version control of workbooks | Support `plan export` (the TOML copy), `plan check` and `plan dump` for workbooks under version control, and `plan export --xlsx`, which writes a workbook in the generic layout from a TOML, JSON or CSV plan. | Reading exported TOML with `tomllib` yields the same plan as the workbook. The same plan gives the same bytes twice. `plan check` fails on a stale copy, and `run` warns about one. A workbook written from a TOML copy reads back as the same plan, with the same digest, and `plan export` of it gives the copy again byte for byte. |
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
@@ -807,6 +860,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 - A register settings file decides what a test does, so it is part of the test: it is named in the plan and reviewed with it, not given on the command line of one run.
 - Its content is recorded by its SHA-256, because a file that changed under the same name would otherwise look like the same test.
 - The plan says how a file reaches the test, because testbenches differ: some take a path in an argument, and others read a fixed file name.
+- A value of a test has a column of its own, because a value in the Args cell is only text. In its own column it is reviewed as a value, passed by one rule and shown in the results.
 
 ### Three places for settings
 
@@ -901,3 +955,5 @@ A figure now shows the three places and what is recorded, "Settings files of a t
 On 2026-11-30 the example generator gained the workbook, as plans are read from Excel from the start. `make_plan.py` writes `.xlsx` with openpyxl 3.1.5 in the draft of the generic layout: the sheets `plan` and `defaults`, and a new sheet `about` for the plan's own fields, which "Excel layout" now names. At corpus revision `2a9aa2f` the workbook reads back as the same plan as the JSON, with all 166 tests. The README's example writes the workbook.
 
 `make_plan.py --headings ja` writes the same workbook with the Japanese headings of the column table. A workbook with either set of headings reads back as the same plan.
+
+On 2026-11-30 the maintainer chose how the values in a workbook reach a test. A new section, "Parameters of a test", gives a test's own values, such as a mode number, a column each and a rule that passes them (`param_arg`). "Settings files of a test" now says that the test receives an absolute path while the results record the path relative to the plan's root. "How the testbench receives them" shows the testbench's side with `$value$plusargs`.

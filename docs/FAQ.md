@@ -73,7 +73,23 @@ Yes. The generic layout names each column in English and in Japanese, and the pl
 
 ### How do we give a test its register settings?
 
-Name the settings file in the plan, in a column of its own for each kind of file, with a path relative to the plan's root. The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The planned tool checks that the file exists before the test starts and records its SHA-256 with each attempt, so that a changed file is not taken for the same test. A few values can go in the test's arguments as plusargs instead. [Settings files of a test](PLAN.md#settings-files-of-a-test)
+Name the settings file in the plan, in a column of its own for each kind of file, with a path relative to the plan's root. The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The planned tool checks that the file exists before the test starts and records its SHA-256 with each attempt, so that a changed file is not taken for the same test. A value such as a mode number goes in a column of its own as a parameter, passed by a rule such as `+{name}={value}`. [Settings files of a test](PLAN.md#settings-files-of-a-test)
+
+### How does the testbench receive what the workbook names?
+
+As arguments, when the plan sets `param_arg` and `input_arg`. The planned tool turns each parameter column into an argument such as `+MODE=3` and each settings-file column into one such as `+REGFILE=<path>`, with an absolute path. The testbench reads them with `$value$plusargs` and stops when one is missing, so that a test never passes on a value that it was not given.
+
+```systemverilog
+string regfile;
+int    mode;
+initial begin
+  if (!$value$plusargs("REGFILE=%s", regfile)) $fatal(1, "REGFILE is not given");
+  if (!$value$plusargs("MODE=%d", mode))       $fatal(1, "MODE is not given");
+  $readmemh(regfile, reg_init);
+end
+```
+
+A testbench that reads a fixed file name needs no change: see the next question. [How the testbench receives them](PLAN.md#how-the-testbench-receives-them)
 
 ### Our testbench reads a fixed file name. How does each test get its own file?
 

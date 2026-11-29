@@ -131,20 +131,20 @@ Settings come from three places, by what they are. The plan says what to verify.
 
 | Kind of setting | Examples | Where it is given |
 | --- | --- | --- |
-| What to verify and how to judge it | Tests, arguments, seeds, time limits, pass rules, settings files | The plan |
+| What to verify and how to judge it | Tests, arguments, parameters, seeds, time limits, pass rules, settings files | The plan |
 | How this environment runs it | Where a simulator is, the backend, the default `-j`, the grace period | A configuration file |
 | This run only | The selection of tests, `-j`, `--out` | Arguments |
 
 A project commits one configuration file, and a person or a machine can override it with one that is not committed. So a plan holds no path of one machine, and the same plan runs in another environment.
 
-A test often reads a settings file of its own, such as a register settings file. The plan names it, in a column for that kind of file:
+A test often has values and a settings file of its own, such as a mode number and a register settings file. The plan has a column for each:
 
-| ID | Test | Build | REGFILE |
-| --- | --- | --- | --- |
-| UART-003 | uart_loopback_mode3 | uart_tb | regs/uart_mode3.hex |
-| | uart_loopback_mode5 | uart_tb | regs/uart_mode5.hex |
+| ID | Test | Build | MODE | BAUD | REGFILE |
+| --- | --- | --- | --- | --- | --- |
+| UART-003 | uart_loopback_mode3 | uart_tb | 3 | 115200 | regs/uart_mode3.hex |
+| | uart_loopback_mode5 | uart_tb | 5 | 9600 | regs/uart_mode5.hex |
 
-The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. A test whose file is missing is not started, and each attempt records the SHA-256 of the file it used, so that a changed file is not taken for the same test. [Settings files of a test](docs/PLAN.md#settings-files-of-a-test) · [Settings of an environment](docs/PLAN.md#settings-of-an-environment)
+The plan also says how each reaches the test. A value goes in an argument such as `+MODE=3`. A file goes in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The testbench reads an argument with `$value$plusargs`. A test whose file is missing is not started, and each attempt records the SHA-256 of the file it used, so that a changed file is not taken for the same test. [Settings files of a test](docs/PLAN.md#settings-files-of-a-test) · [How the testbench receives them](docs/PLAN.md#how-the-testbench-receives-them) · [Settings of an environment](docs/PLAN.md#settings-of-an-environment)
 
 ## How a regression will work
 
