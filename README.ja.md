@@ -7,7 +7,7 @@
 [![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
 [![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
-[![ライセンスは未決定](https://img.shields.io/badge/license-undecided-5E6670)](docs/PLAN.ja.md#この計画に必要な承認)
+[![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 kirimasim-regress は、SystemVerilog の検証計画に沿ってテストを複数のシードで実行し、どの要求を満たしたかを報告するための回帰ツールです。Excel 報告書の項目から、失敗したシード、最初のエラー、再現用のコマンドまでたどれるようにする計画です。
 
@@ -63,7 +63,7 @@ python3 -m unittest discover -s tests
 
 | マイルストーン | 計画している内容 |
 | --- | --- |
-| M0 | パッケージ構成、ライセンス、開発ルール、Linux・macOS での CI |
+| M0 | パッケージ構成、開発ルール、Linux・macOS での CI。ライセンスは採用済み。 |
 | M1 | 計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合 |
 | M2 | 検証計画のブックやチームのテンプレートから Excel 報告書を生成 |
 | M3 | ログに記録した目標の達成判定、機能カバレッジ、RTL のコードカバレッジ |
@@ -71,4 +71,8 @@ python3 -m unittest discover -s tests
 | M5 | LSF・Slurm などのクラスタスケジューラへのジョブ投入 |
 | M6 | 波形、チェックポイント、実行間の比較を使った失敗の原因調査 |
 
-設計計画には各マイルストーンの受入条件があります。引き継ぎには、このリポジトリのライセンスや Excel 用ライブラリの採用など、承認待ちの事項をまとめています。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [引き継ぎ](HANDOFF.ja.md)
+設計計画には各マイルストーンの受入条件があります。引き継ぎには、開発ルールや Excel 用ライブラリの採用など、承認待ちの事項をまとめています。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [引き継ぎ](HANDOFF.ja.md)
+
+## ライセンス
+
+kirimasim-regress のライセンスは Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）です。[ライセンス全文](LICENSE)

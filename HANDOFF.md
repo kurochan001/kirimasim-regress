@@ -25,7 +25,7 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 
 - The regression tool is still at the proposal stage. The example plan generator and its unit tests are implemented.
 - The plan is proposed, not approved. It was reviewed on 2026-11-29 in three passes and two corrections (commits `22c78d9`, `17799cd`, `a15a08d`, `ccc6fb7` and `7ddff36`). Its last section, "Review record", lists what changed, what was checked against which commits, and what is not confirmed.
-- There is no licence, no `CLAUDE.md`, no CI and no Python package yet.
+- The maintainer adopted the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) on 2026-11-29. The contributor rules, CI and Python package are still pending. [Licence text](LICENSE)
 - kirimasim, read at `4c1f661`: P10 M1 (the result file, `--result=<file>`, and `--fail-on-error`) was approved on 2026-11-29 and is not implemented. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
 - lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations. The reference CI run passed 165 of them. The plan gives the run and simulator revisions, time and invocation counts. [CI run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
@@ -36,7 +36,6 @@ Each item has a recommended choice, so that the maintainer can answer in one wor
 | Item | Recommended | Why |
 | --- | --- | --- |
 | The plan as it stands | Approve it as the base for M0 and M1. The drafts inside it stay drafts until their milestone | Every later proposal refers to it |
-| The licence | `Apache-2.0 WITH LLVM-exception` | It is the licence of kirimasim and of lsi-verification-method, and code will move between the three, for example that repository's handling of processes and of JUnit files |
 | The rules for contributors and AI assistants | Section 1 of this note as the first text of `CLAUDE.md` and `AGENTS.md` | They are the rules already used for kirimasim |
 | openpyxl with et_xmlfile (both MIT) | Approve for M1d; nothing before M1d needs them | The standard library reads no `.xlsx` |
 | The lint tool of CI | To be chosen in the M0 proposal | A dependency of development only |
@@ -87,9 +86,7 @@ Write the M0 proposal; do not implement.
 Read HANDOFF.md and docs/PLAN.md ("Where it runs", "Milestones",
 "Approvals this plan needs") first.
 Create docs/notes/m0-proposal.md (English, main) and .ja.md with:
-- the licence choices, what each means for moving code between
-  kirimasim, lsi-verification-method and this repository, and a
-  recommended one;
+- the project's adopted SPDX licence expression in the package layout;
 - the full text of CLAUDE.md, AGENTS.md and CONTRIBUTING.md, with their
   Japanese versions, starting from section 1 of HANDOFF.md and from
   kirimasim's files, cut down to what fits a Python tool;
@@ -105,7 +102,7 @@ Stop and wait for a person's approval.
 
 ### T2. M0
 
-After T1 is approved: the licence file, the rules, the package skeleton, the CI and the checks, one purpose in a commit. Nothing of M1 yet.
+After T1 is approved, add the rules, the package skeleton, CI and the checks, one purpose per commit. M1 follows M0.
 
 ### T3. M1, in five parts
 

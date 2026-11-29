@@ -25,7 +25,7 @@
 
 - 回帰ツール本体は提案段階です。受入用の計画を生成するスクリプトと、その単体テストは実装されています。
 - 計画は提案で、承認されていません。2026-11-29 に、3 回の見直しと 2 回の訂正でレビューしました（コミット `22c78d9`、`17799cd`、`a15a08d`、`ccc6fb7`、`7ddff36`）。計画の最後の節「レビューの記録」に、何を変えたか、どのコミットと照らして確かめたか、何が未確認かを書いています。
-- ライセンスも、`CLAUDE.md` も、CI も、Python のパッケージも、まだありません。
+- 2026-11-29 に、保守者が Apache License 2.0 with LLVM Exceptions（`Apache-2.0 WITH LLVM-exception`）を採用しました。開発ルール、CI、Python パッケージは今後整備します。[ライセンス全文](LICENSE)
 - kirimasim（`4c1f661` を読みました）：P10 M1（結果ファイル、`--result=<file>`、`--fail-on-error`）は 2026-11-29 に承認され、まだ実装されていません。本線の外のマイルストーンの順序は、P10 M1、P8 M1、P8 M1b、P8 M3、その後に P9 と決まっています。機能カバレッジ（P5.5）と制約付きランダム化は P5 の予定です。ASSERTION_COVERAGE_SPEC のカバレッジの 2 つの節はまだ書かれておらず、RANDOMIZE_SPEC は見出しだけです。kirimasim には、デザインのコードカバレッジの計画がありません。
 - lsi-verification-method（`2a9aa2f` を読みました）が、受入用の題材です。`make_plan.py` は、その 166 構成の計画を書きます。 比較元の CI では、そのうち 165 構成が合格しました。計画に使用した版、所要時間、起動回数を記載しています。[CI の実行記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
@@ -36,7 +36,6 @@
 | 項目 | おすすめ | 理由 |
 | --- | --- | --- |
 | 今の計画 | M0 と M1 の土台として承認する。計画の中の案は、それぞれのマイルストーンまで案のまま | 後の提案はすべて、この計画を参照する |
-| ライセンス | `Apache-2.0 WITH LLVM-exception` | kirimasim と lsi-verification-method のライセンスであり、3 つの間でコードを移すことになる。たとえば、そのリポジトリのプロセスの扱いや JUnit のファイルの扱い |
 | 貢献者と AI アシスタント向けの規則 | この指示書の 1 節を、`CLAUDE.md` と `AGENTS.md` の最初の文面にする | kirimasim ですでに使っている規則である |
 | openpyxl と et_xmlfile（どちらも MIT） | M1d に向けて承認する。M1d より前には要らない | 標準ライブラリは `.xlsx` を読めない |
 | CI の lint のツール | M0 の提案で選ぶ | 開発のときだけの依存 |
@@ -87,9 +86,7 @@ Write the M0 proposal; do not implement.
 Read HANDOFF.md and docs/PLAN.md ("Where it runs", "Milestones",
 "Approvals this plan needs") first.
 Create docs/notes/m0-proposal.md (English, main) and .ja.md with:
-- the licence choices, what each means for moving code between
-  kirimasim, lsi-verification-method and this repository, and a
-  recommended one;
+- the project's adopted SPDX licence expression in the package layout;
 - the full text of CLAUDE.md, AGENTS.md and CONTRIBUTING.md, with their
   Japanese versions, starting from section 1 of HANDOFF.md and from
   kirimasim's files, cut down to what fits a Python tool;
@@ -105,7 +102,7 @@ Stop and wait for a person's approval.
 
 ### T2. M0
 
-T1 が承認された後に行います。ライセンスのファイル、規則、パッケージの骨組み、CI、確認のスクリプトを、1 つのコミットに 1 つの目的で入れます。M1 のものは、まだ何も入れません。
+T1 の承認後、規則、パッケージの骨組み、CI、確認のスクリプトを、1 つのコミットに 1 つの目的で入れます。M1 は M0 の後に進めます。
 
 ### T3. M1（5 つの部分に分ける）
 

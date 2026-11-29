@@ -7,7 +7,7 @@
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
 [![Target platforms: Linux and macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.md#where-it-runs)
-[![License: undecided](https://img.shields.io/badge/license-undecided-5E6670)](docs/PLAN.md#approvals-this-plan-needs)
+[![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 kirimasim-regress is a proposed regression runner for SystemVerilog verification. Its purpose is to take a verification plan, run its tests across seeds, and show which requirements passed. From a row in the Excel report, a reviewer will be able to find the failing seed, the first error and the command that reproduces it.
 
@@ -63,7 +63,7 @@ In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/
 
 | Milestone | Proposed scope |
 | --- | --- |
-| M0 | Package layout, license, contributor rules and CI on Linux and macOS |
+| M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. |
 | M1 | Plan validation, local parallel runs, judging, and acceptance against the reference runner |
 | M2 | Excel reports from a verification workbook or a team's template |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
@@ -71,4 +71,8 @@ In this example, the reviewer can follow seed 2 to `runs/fifo_order/2/attempt-1/
 | M5 | Submit jobs to cluster schedulers such as LSF and Slurm |
 | M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
 
-The design plan gives the acceptance criteria for each milestone. The handoff lists the decisions awaiting approval, including the repository license and the Excel dependency. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)
+The design plan gives the acceptance criteria for each milestone. The handoff lists the decisions awaiting approval, including contributor rules and the Excel dependency. [Milestone criteria](docs/PLAN.md#milestones) · [Handoff](HANDOFF.md)
+
+## License
+
+kirimasim-regress is licensed under the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`). [License text](LICENSE)

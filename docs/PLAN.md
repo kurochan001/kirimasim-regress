@@ -466,7 +466,7 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 - Code coverage without kirimasim. kirimasim plans no code coverage of the design, so M3c can be accepted with Verilator only, and a plan that asks for code coverage on kirimasim gets "not measured". If kirimasim is to be used for sign-off on its own, this is the largest gap between this plan and kirimasim's phases. It was chosen on 2026-11-29 to propose it in kirimasim (see "What this tool asks of a code coverage in kirimasim"); the gap stays until that phase is approved and done.
 - Coverage numbers are a tool's own. What counts as a line, a branch, an expression or a toggle differs between tools and versions, and so does the file that holds them. An adapter reads one tool's file at the versions it was checked with, the report names that version, and a change of version is a reason to look at the denominators again before the numbers are compared with older ones.
 - The cost of coverage. Collecting coverage slows runs down and the files can be large. M3 measures the time and the size on the corpus before the defaults for keeping coverage files are set.
-- The licence is not decided. Until it is, the repository states no permission for others to reuse its code. kirimasim and lsi-verification-method are both under the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`; their `LICENSE` files and READMEs, read on 2026-11-29). With the same licence here, the repositories' own code and examples could move between the three without a question. The third-party sources that lsi-verification-method holds under other licences (SoCLib, under LGPL-2.1-only) stay where they are.
+- Third-party sources in the acceptance corpus retain their own licences. For example, the SoCLib sources under LGPL-2.1-only stay in lsi-verification-method. The project licence matches the `LICENSE` files of kirimasim at `8310cb83` and lsi-verification-method at `2a9aa2f`. [Project licence](../LICENSE)
 - A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). How a user names one, and how far the adapter interface is stable before M3, is decided in M1.
 
 ## Why it is designed this way
@@ -550,7 +550,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29).
 ## Approvals this plan needs
 
 1. This plan.
-2. The licence of this repository (M0). Not decided yet.
+2. On 2026-11-29 the maintainer approved the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) for this repository. [Licence text](../LICENSE)
 3. The rules for contributors and AI assistants (M0).
 4. Each new dependency:
    - openpyxl, needed from M1 to read Excel plans and from M2 to write Excel reports (until it is approved, an Excel plan can be saved as CSV and read that way). It brings one required dependency of its own, et_xmlfile. Both are under the MIT licence; the versions looked up on 2026-11-29 are openpyxl 3.1.5 and et_xmlfile 2.0.0.
