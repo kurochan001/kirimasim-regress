@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="412" viewBox="0 0 800 412">
+  <title id="title">実行と項目の判定の決め方</title>
+  <desc id="desc">実行は、4 つの問いで順に分類する。起動したか。していなければ未実行で、理由を記録する。時間の上限までに終わったか。終わらなければタイムアウト。シミュレータとツールは正しく動いたか。動かなければエラー。終了コードが合格で、必要なパターンがすべてあり、禁止するパターンがなく、JUnit のファイルが合格か。そうでなければ不合格で、そうなら合格。項目は、選択した実行のうち最初に当てはまるものを取る。不合格、エラー、タイムアウト、未実行の順。すべて合格でも、必須のカバレッジ目標が未達なら、M3 からは不合格。それ以外は合格。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .label { font-size: 15px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="411" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">実行</text>
+  <rect x="20" y="52" width="330" height="56" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="86" class="small">実行を起動したか</text>
+  <path d="M350 80h43" class="arrow"/>
+  <text x="372" y="72" text-anchor="middle" class="tiny">いいえ</text>
+  <rect x="400" y="52" width="184" height="56" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="416" y="76" class="step">未実行</text>
+  <text x="416" y="96" class="tiny">理由を記録する</text>
+  <rect x="20" y="126" width="330" height="56" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="160" class="small">時間の上限までに終わったか</text>
+  <path d="M350 154h43" class="arrow"/>
+  <text x="372" y="146" text-anchor="middle" class="tiny">いいえ</text>
+  <rect x="400" y="126" width="184" height="56" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="416" y="150" class="step">タイムアウト</text>
+  <text x="416" y="170" class="tiny">時間の上限で</text>
+  <rect x="20" y="200" width="330" height="56" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="234" class="small">シミュレータとツールは正しく動いたか</text>
+  <path d="M350 228h43" class="arrow"/>
+  <text x="372" y="220" text-anchor="middle" class="tiny">いいえ</text>
+  <rect x="400" y="200" width="184" height="56" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="416" y="224" class="step">エラー</text>
+  <text x="416" y="244" class="tiny">デザインの誤りではない</text>
+  <rect x="20" y="274" width="330" height="56" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="298" class="small">終了コードが合格で、必要なパターンがあり、</text>
+  <text x="36" y="318" class="small">禁止するパターンがなく、JUnit が合格か</text>
+  <path d="M350 302h43" class="arrow"/>
+  <text x="372" y="294" text-anchor="middle" class="tiny">いいえ</text>
+  <rect x="400" y="274" width="184" height="56" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="416" y="298" class="step">不合格</text>
+  <text x="416" y="318" class="tiny">ビルド、実行、合格の規則</text>
+  <path d="M185 108v11" class="arrow"/>
+  <text x="196" y="120" class="tiny">はい</text>
+  <path d="M185 182v11" class="arrow"/>
+  <text x="196" y="194" class="tiny">はい</text>
+  <path d="M185 256v11" class="arrow"/>
+  <text x="196" y="268" class="tiny">はい</text>
+  <path d="M185 330v11" class="arrow"/>
+  <text x="196" y="342" class="tiny">はい</text>
+  <rect x="20" y="348" width="330" height="46" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="377" class="step">合格</text>
+  <text x="592" y="36" class="heading">項目</text>
+  <rect x="592" y="52" width="188" height="342" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="606" y="80" class="tiny">選択した実行のうち、</text>
+  <text x="606" y="104" class="tiny">最初に当てはまるもの</text>
+  <text x="606" y="138" class="step">1  不合格</text>
+  <text x="606" y="162" class="step">2  エラー</text>
+  <text x="606" y="186" class="step">3  タイムアウト</text>
+  <text x="606" y="210" class="step">4  未実行</text>
+  <text x="606" y="248" class="tiny">すべて合格でも、必須の</text>
+  <text x="606" y="272" class="tiny">カバレッジ目標が未達なら</text>
+  <text x="606" y="296" class="step">不合格（M3 から）</text>
+  <text x="606" y="330" class="step">それ以外は合格</text>
+</svg>

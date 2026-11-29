@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="300" viewBox="0 0 800 300">
+  <title id="title">カバレッジは、合格した実行の分だけを数える</title>
+  <desc id="desc">ある項目が、3 つの名前付き目標にそれぞれ 1 回以上のヒットを求めている。種 11 は合格で、empty に 1 回ヒットする。種 12 は合格で、empty と full に 1 回ずつヒットする。これらをまとめると empty 2、full 1、wrap 0 で、3 つのうち 2 つを達成し、wrap は未達である。種 13 は不合格で、wrap に 1 回ヒットする。このヒットは診断のために残し、集計には数えない。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .label { font-size: 15px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="299" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">合格した実行の分だけを数える</text>
+  <rect x="20" y="52" width="336" height="150" rx="8" fill="#f5f8fa" stroke="#a4b5c2" stroke-dasharray="6 4"/>
+  <text x="34" y="74" class="small">合格した実行</text>
+  <rect x="34" y="86" width="144" height="104" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="48" y="110" class="step">種 11 · 合格</text>
+  <text x="48" y="134" class="code">empty 1</text>
+  <text x="48" y="154" class="code">full  0</text>
+  <text x="48" y="174" class="code">wrap  0</text>
+  <rect x="198" y="86" width="144" height="104" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="212" y="110" class="step">種 12 · 合格</text>
+  <text x="212" y="134" class="code">empty 1</text>
+  <text x="212" y="154" class="code">full  1</text>
+  <text x="212" y="174" class="code">wrap  0</text>
+  <path d="M356 127h47" class="arrow"/>
+  <rect x="410" y="60" width="150" height="134" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="424" y="88" class="step">集計</text>
+  <text x="424" y="114" class="code">empty 2</text>
+  <text x="424" y="136" class="code">full  1</text>
+  <text x="424" y="158" class="code">wrap  0</text>
+  <path d="M560 127h23" class="arrow"/>
+  <rect x="590" y="60" width="190" height="134" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="604" y="88" class="step">目標</text>
+  <text x="604" y="114" class="small">empty  達成</text>
+  <text x="604" y="136" class="small">full  達成</text>
+  <text x="604" y="158" class="small">wrap  未達</text>
+  <text x="604" y="184" class="step">3 つのうち 2 つ達成</text>
+  <rect x="34" y="218" width="144" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2" stroke-dasharray="6 4"/>
+  <text x="48" y="242" class="step">種 13 · 不合格</text>
+  <text x="48" y="266" class="code">wrap  1</text>
+  <text x="198" y="244" class="small">診断のために残す。</text>
+  <text x="198" y="266" class="small">集計には数えない。</text>
+</svg>

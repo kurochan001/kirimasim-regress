@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="222" viewBox="0 0 800 222">
+  <title id="title">How a job is ended</title>
+  <desc id="desc">Five steps in order. At a time limit, Ctrl-C or SIGTERM, the tool sends the simulator one stop signal, SIGINT for kirimasim. During the grace period the simulator can write its result. Then the tool kills what is left of the job, including children that started a new session. It checks that no process of the job remains before it frees the job's slots. At a time limit the run is recorded as a timeout and the other jobs keep running. On an interrupt the tool starts no new job, writes the results so far and marks the regression incomplete.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .label { font-size: 15px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="221" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">How a job is ended</text>
+  <rect x="20" y="54" width="136" height="96" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="32" y="82" class="step">Time limit,</text>
+  <text x="32" y="106" class="step">Ctrl-C or</text>
+  <text x="32" y="128" class="step">SIGTERM</text>
+  <rect x="176" y="54" width="136" height="96" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="188" y="82" class="step">One stop signal</text>
+  <text x="188" y="106" class="tiny">SIGINT for</text>
+  <text x="188" y="128" class="tiny">kirimasim</text>
+  <rect x="332" y="54" width="136" height="96" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="344" y="82" class="step">Grace period</text>
+  <text x="344" y="106" class="tiny">The simulator</text>
+  <text x="344" y="128" class="tiny">writes its result</text>
+  <rect x="488" y="54" width="136" height="96" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="500" y="82" class="step">Kill the rest</text>
+  <text x="500" y="106" class="tiny">Also children in</text>
+  <text x="500" y="128" class="tiny">a new session</text>
+  <rect x="644" y="54" width="136" height="96" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="656" y="82" class="step">Verify, then</text>
+  <text x="656" y="106" class="tiny">free the slots</text>
+  <text x="656" y="128" class="tiny">No process left</text>
+  <path d="M156 102h13" class="arrow"/>
+  <path d="M312 102h13" class="arrow"/>
+  <path d="M468 102h13" class="arrow"/>
+  <path d="M624 102h13" class="arrow"/>
+  <text x="20" y="178" class="small">At a time limit, the run is recorded as a timeout and the other jobs keep running.</text>
+  <text x="20" y="202" class="small">On an interrupt, the tool starts no new job, writes the results so far and marks the regression incomplete.</text>
+</svg>

@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[What it will do](#what-it-will-do) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -23,6 +23,12 @@ As of 2026-11-29, you can generate an example plan and inspect the exact tests i
 - Write the results into a copy of the plan's workbook or a team's report template, which CI places in a shared folder (M2), count coverage from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
 
 It does not change any simulator, and it does not measure coverage, make stimulus or sign anything off: simulators and testbenches do the measuring, and people approve the results. [Out of scope](docs/PLAN.md#out-of-scope)
+
+## How a team will use it
+
+![A loop of six steps: edit the plan, export and commit, CI checks and runs, results, share and review, act, and back to editing.](docs/images/team-workflow.svg)
+
+The figure follows one change through the tool. A person edits the plan and commits the workbook with its TOML copy. CI checks that the two agree, runs the regression and keeps the results. The report goes to the folder that the team shares, and people decide what to do about each failure. The tool does not hide a failure: a seed that failed stays failed until its cause is fixed, and a passing rerun does not replace it. [Keeping an Excel plan under version control](docs/PLAN.md#keeping-an-excel-plan-under-version-control) · [Report](docs/PLAN.md#report)
 
 ## Generate an example plan
 
@@ -135,6 +141,8 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 Excel itself is not needed to run a plan, and a plan written in TOML needs no Excel at all. The runner targets Linux and macOS. Windows is not supported at first. [Where it runs](docs/PLAN.md#where-it-runs) · [Which kirimasim](docs/FAQ.md#which-kirimasim-will-the-runner-need)
 
 ## Roadmap
+
+![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2 for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](docs/images/milestones.svg)
 
 | Milestone | Planned scope |
 | --- | --- |

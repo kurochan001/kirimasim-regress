@@ -101,7 +101,7 @@ In M1, the tool checks the exit code, the log and the runner script’s JUnit fi
 | The expected JUnit file is missing or unreadable. | Error |
 | JUnit passed, but the log lacks a required pattern or contains a forbidden one. | Fail |
 
-[Runner-script checks](PLAN.md#tests-that-are-runner-scripts) · [Pass rules](PLAN.md#judging)
+[Runner-script checks](PLAN.md#tests-that-are-runner-scripts) · [Pass rules](PLAN.md#judging) · [How a run gets its verdict](images/verdict-flow.svg)
 
 ### How do I reproduce the same seeds at a different parallelism?
 
@@ -117,7 +117,7 @@ Choose tests with `--item`, `--test`, `--tag` or `--priority`. The tests that ar
 
 ### What happens when I press Ctrl-C?
 
-The planned tool stops launching jobs and sends each running simulator its graceful stop signal once: SIGINT for kirimasim, which then writes its result file and exits with code 130. After the grace period it kills what is left of each job, and releases a job's slots only when no process of it can still run. The results so far are written and marked incomplete, and the regression exits with code 130. [Running](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes)
+The planned tool stops launching jobs and sends each running simulator its graceful stop signal once: SIGINT for kirimasim, which then writes its result file and exits with code 130. After the grace period it kills what is left of each job, and releases a job's slots only when no process of it can still run. The results so far are written and marked incomplete, and the regression exits with code 130. [Running](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes) · [How a job is ended](images/job-shutdown.svg)
 
 ### Why do tests time out only at a higher `-j`?
 

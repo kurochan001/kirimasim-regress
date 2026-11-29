@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="312" viewBox="0 0 800 312">
+  <title id="title">From a change of the plan to a reviewed result</title>
+  <desc id="desc">A loop of six steps. People edit the plan, in plan.xlsx or in plan.toml without Excel. plan export writes the TOML copy and both files are committed. CI runs plan check and then run with -j N, and its log keeps the progress. The results are results.jsonl, junit.xml, summary.md and, from M2, report.xlsx. The report goes to the shared folder and GitLab shows the JUnit results. People then fix the design or the testbench, or add a failed seed to the plan, and the loop starts again.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .label { font-size: 15px; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.4; stroke-dasharray: 4 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="311" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">From a change of the plan to a reviewed result</text>
+  <rect x="20" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="84" class="step">1 · Edit the plan</text>
+  <text x="36" y="108" class="small">plan.xlsx, or plan.toml</text>
+  <text x="36" y="130" class="small">without Excel</text>
+  <rect x="282" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="298" y="84" class="step">2 · Export and commit</text>
+  <text x="298" y="108" class="small">plan export writes the copy</text>
+  <text x="298" y="130" class="small">Commit both files</text>
+  <rect x="544" y="54" width="236" height="92" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="560" y="84" class="step">3 · CI checks and runs</text>
+  <text x="560" y="108" class="small">plan check, then run -j N</text>
+  <text x="560" y="130" class="small">Progress stays in the log</text>
+  <rect x="544" y="200" width="236" height="92" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="560" y="230" class="step">4 · Results</text>
+  <text x="560" y="254" class="code">results.jsonl · junit.xml</text>
+  <text x="560" y="276" class="code">summary.md · report.xlsx</text>
+  <rect x="282" y="200" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="298" y="230" class="step">5 · Share and review</text>
+  <text x="298" y="254" class="small">Report in the shared folder</text>
+  <text x="298" y="276" class="small">JUnit view in GitLab</text>
+  <rect x="20" y="200" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="230" class="step">6 · Act</text>
+  <text x="36" y="254" class="small">Fix the design or testbench</text>
+  <text x="36" y="276" class="small">Add failed seeds to the plan</text>
+  <path d="M256 100h19" class="arrow"/>
+  <path d="M518 100h19" class="arrow"/>
+  <path d="M662 146v47" class="arrow"/>
+  <path d="M544 246h-19" class="arrow"/>
+  <path d="M282 246h-19" class="arrow"/>
+  <path d="M138 200v-47" class="arrow"/>
+</svg>

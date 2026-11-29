@@ -12,6 +12,10 @@ The proposed runner reads a verification plan, runs its tests in parallel and ma
 
 ![Proposed workflow. The runner reads a plan, passes commands and test arguments to external programs, and uses their output to judge each run and write results.jsonl, Markdown and JUnit. Excel reports follow in M2.](images/regression-flow.svg)
 
+A team uses the tool in a loop, from a change of the plan to a reviewed result.
+
+![A loop of six steps: edit the plan, export and commit, CI checks and runs, results, share and review, act, and back to editing.](images/team-workflow.svg)
+
 It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/kirimasim). kirimasim's own P10 only makes its outputs stable for tools like this one ([P10 plan in kirimasim](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p10-regression-outputs-plan.md)); everything about plans, scheduling and reports lives here.
 
 ## Principles
@@ -266,6 +270,10 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
 - The local pool and the Linux Slurm backend planned for M5 share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
 
+The steps that end a job, in order:
+
+![Five steps end a job: the time limit or an interrupt, one stop signal, the grace period, killing what is left, and checking that nothing remains before the slots are freed.](images/job-shutdown.svg)
+
 ## Judging
 
 - Each run is classified as pass, fail, error (the simulator or the tool failed, not the design), timeout, or not run. Each result also carries a reason: for fail, whether the build, the run or a pass rule failed, or the run met an unsupported construct or a resource limit; for not run, whether the test was not selected, was skipped, was blocked by a failed build, or was cut off by an interrupt.
@@ -276,6 +284,10 @@ A report is the user's own `.xlsx` template plus a mapping file that says where 
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report.
 - The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design and the same simulator version; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
 - Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
+
+The figure shows how a run is classified and how an item takes its verdict from its runs.
+
+![Four questions classify a run as not run, timeout, error, fail or pass. An item takes the first of fail, error, timeout and not run among its runs, fails on an unmet required coverage goal, and otherwise passes.](images/verdict-flow.svg)
 
 For each verification item, read the conditions from top to bottom. Individual runs keep their own verdicts.
 
@@ -373,6 +385,8 @@ For example, suppose one FIFO item requires at least one hit on each of three na
 
 Two of the three goals are met. The log for seed 13 shows where `wrap` occurred. Its hit is kept for diagnosis and contributes zero to the merged count.
 
+![Seeds 11 and 12 pass and their hits are merged into empty 2, full 1 and wrap 0, so two of three goals are met. Seed 13 fails; its hit of wrap is kept for diagnosis and not counted.](images/coverage-count.svg)
+
 ### Random verification
 
 1. Two sets of seeds are kept apart in the plan and in the report. Fixed seeds are a list: the short regression, and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`). How they are derived is in "Seeds"; the tool also maps them into the range of seeds that the simulator takes, and records the seed that was actually passed.
@@ -399,6 +413,26 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `coverage/` | From M3: for each build, the merged coverage and `coverage.json` (schema `kirimasim-regress.coverage/1`) with every goal and point, its state, and the runs that were counted and not counted |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
+
+As a tree, with the milestone that adds a part where it is not M1:
+
+```text
+<out>/
+├── regression.json
+├── results.jsonl
+├── summary.md
+├── junit.xml
+├── report.xlsx              M2
+├── seeds.toml               M4
+├── coverage/                M3, for each build
+└── runs/
+    └── <test>/
+        └── <seed>/          "unseeded" for a run without a seed
+            ├── attempt-1/
+            │   ├── the log and result files of the attempt
+            │   └── out/     the files of a runner script
+            └── attempt-2/   a diagnostic rerun of the same test and seed
+```
 
 For the M1b JUnit check, let `fifo_order/1/attempt-1` pass, `fifo_order/2/attempt-1` fail and its diagnostic rerun `fifo_order/2/attempt-2` pass. At both `-j 1` and `-j N`, the saved XML must contain all three names with those outcomes. At L2, run the same check in a GitLab job and confirm that GitLab displays the three cases and the original failure.
 
@@ -438,6 +472,13 @@ The M1 draft returns 1 for known failures alone, with an option to allow them.
 - Updating chosen columns of a shared status workbook in place, a workbook apart from the plan, needs credentials and a new link to the service that holds it (Microsoft Graph for SharePoint, for example). It is proposed only if the shared report files are not enough.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
 
+For the FIFO example of "Excel layout", the rows of the default report read like this. The result columns stand to the right of the plan's own columns, which are shortened here. The values are an illustration; M2 fixes the form of each column.
+
+| ID | Test | … | Result | Passed seeds | Failed seeds | First error | Rerun command | Waveform |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| FIFO-001 | fifo_order | … | Fail | 1, 3–20 | 2 | read B, expected A (1250 ns, fifo_tb.sv:88) | the command line of seed 2 | |
+| | fifo_overflow | … | Pass | 1–5 | | | | |
+
 ## Command line
 
 The commands of this plan in one place. All names are drafts, and each is fixed in the proposal of its milestone.
@@ -464,6 +505,8 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
+
+![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2 for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
@@ -763,3 +806,5 @@ On 2026-11-30 the maintainer chose how the status reaches a shared Excel. The to
 A review on 2026-11-30 removed what the decisions of these two days had left behind. The kirimasim table no longer says "on supported versions", and the answer to kirimasim's review says that M1c requires P10 M1. The sentence on a missing result file moved to the bullet on `--result`. "A plan without Excel" says which commands a TOML plan does not need. The M1b and L2 rows name the JUnit check of "Outputs of a regression", which L2 runs in a GitLab job. The dates at the top and above the reasons cover both days.
 
 On 2026-11-30 the maintainer approved the division of work between GitLab and the cluster scheduler that the local CI note proposed: one CI job starts one regression, and the tool places its tests through the local pool or the M5 backend. The note, the approval entry, the FAQ, the glossary and the figure now say so.
+
+Five figures were added on 2026-11-30: the loop in which a team uses the tool, the milestones with what each waits for, how a run and an item get their verdicts, how a job is ended, and the counting of coverage in the FIFO example. "Outputs of a regression" gained the directory as a tree, and "Report" an example of the report's rows.
