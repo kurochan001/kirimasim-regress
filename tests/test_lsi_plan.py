@@ -43,16 +43,19 @@ def read_workbook(data):
                                 for key in ("repository", "commit", "registry", "registry_sha256")}},
             "item": []}
     head, rows = table("plan")
+    # English and Japanese headings name the same columns.
+    keys = {heading: key for names in make_plan.HEADINGS.values() for key, heading in names.items()}
+    head = [keys.get(heading, heading) for heading in head]
     for row in rows:
         cells = dict(zip(head, row))
-        if cells["ID"] is not None:
-            item = {"id": cells["ID"]}
-            if cells["Title"] is not None:
-                item["title"] = cells["Title"]
+        if cells["id"] is not None:
+            item = {"id": cells["id"]}
+            if cells["title"] is not None:
+                item["title"] = cells["title"]
             plan["item"].append(dict(item, test=[]))
-        if cells["Test"] is None:
+        if cells["test"] is None:
             continue
-        test = {"name": cells["Test"], "script": cells["Script"], "args": shlex.split(cells["Args"] or "")}
+        test = {"name": cells["test"], "script": cells["script"], "args": shlex.split(cells["args"] or "")}
         for key in ("out_arg", "timeout_arg", "junit", "pass.exit_codes"):
             value = cells.get(key) if cells.get(key) is not None else defaults.get(key)
             if value is None:
@@ -251,6 +254,30 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual(make_plan.workbook_sheets(shared)["plan"][0], ["ID", "Title", "Test", "Script", "Args"])
         self.assertEqual([row[0] for row in make_plan.workbook_sheets(shared)["plan"][1:]],
                          ["b-matrix", None, None, None])
+
+    @needs_openpyxl
+    def test_workbook_headings_in_either_language_hold_the_same_plan(self):
+        plan, _, _ = self.plan()
+        plan = json.loads(json.dumps(plan))
+        plan["item"][1]["test"][0]["pass"]["exit_codes"] = [0, 3]  # exit codes differ: a column of `plan`
+        for language in make_plan.HEADINGS:
+            with self.subTest(language):
+                self.assertEqual(read_workbook(make_plan.to_xlsx(plan, language)), plan)
+        english, japanese = (make_plan.workbook_sheets(plan, language) for language in ("en", "ja"))
+        self.assertEqual(english["plan"][0],
+                         ["ID", "Title", "Test", "Script", "Args", "timeout_arg", "Pass exit codes"])
+        self.assertEqual(japanese["plan"][0],
+                         ["ID", "項目", "テスト", "スクリプト", "引数", "timeout_arg", "合格の終了コード"])
+        self.assertEqual((english["defaults"][0], japanese["defaults"][0], japanese["about"][0]),
+                         (["Field", "Value"], ["フィールド", "値"], ["フィールド", "値"]))
+        self.assertEqual(english["plan"][1:], japanese["plan"][1:])
+        self.assertEqual(english["about"][1:], japanese["about"][1:])
+
+    def test_cli_headings_apply_to_a_workbook_only(self):
+        result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", ".", "--headings", "ja",
+                                 "--out", "plan.json"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--headings applies to a workbook", result.stderr)
 
     @needs_openpyxl
     def test_workbook_keeps_text_as_text(self):

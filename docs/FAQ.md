@@ -67,6 +67,10 @@ A settings file belongs to one test. It is what the testbench reads, such as reg
 
 Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. Checking the plan with `plan validate`, the run and the outputs are the same as for a workbook. `plan export` to a TOML copy, `plan check` and `plan dump`, which keep a workbook and its copy in step, are not needed. openpyxl is still installed with the runner, and from M2 it writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
+### Can the headings of the workbook be in Japanese?
+
+Yes. The generic layout names each column in English and in Japanese, and the planned reader takes either as the same column, so a plan can be written in either language. The example generator writes the Japanese headings with `--headings ja`. A workbook with a company's own headings is read through a mapping instead. [Excel layout](PLAN.md#excel-layout)
+
 ### How do we give a test its register settings?
 
 Name the settings file in the plan, in a column of its own for each kind of file, with a path relative to the plan's root. The plan also says how the file reaches the test: in an argument such as `+REGFILE=<path>`, or as a copy under a fixed name in the run's directory. The planned tool checks that the file exists before the test starts and records its SHA-256 with each attempt, so that a changed file is not taken for the same test. A few values can go in the test's arguments as plusargs instead. [Settings files of a test](PLAN.md#settings-files-of-a-test)

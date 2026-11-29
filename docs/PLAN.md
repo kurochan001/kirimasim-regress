@@ -899,3 +899,5 @@ On 2026-11-30 the maintainer chose that settings come from three places: the pla
 A figure now shows the three places and what is recorded, "Settings files of a test" shows the column of a workbook, and the README has a section "Where settings come from".
 
 On 2026-11-30 the example generator gained the workbook, as plans are read from Excel from the start. `make_plan.py` writes `.xlsx` with openpyxl 3.1.5 in the draft of the generic layout: the sheets `plan` and `defaults`, and a new sheet `about` for the plan's own fields, which "Excel layout" now names. At corpus revision `2a9aa2f` the workbook reads back as the same plan as the JSON, with all 166 tests. The README's example writes the workbook.
+
+`make_plan.py --headings ja` writes the same workbook with the Japanese headings of the column table. A workbook with either set of headings reads back as the same plan.

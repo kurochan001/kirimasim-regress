@@ -64,7 +64,7 @@ git -C ../lsi-regress-example switch --detach 2a9aa2f
 | | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
 | | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
 
-シート `defaults` には、`out_arg` や `junit` のように、すべてのテストで同じものが入ります。シート `about` には、元のコミットと登録表の SHA-256 が記録されます。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` か `--out lsi-smoke.json` を指定すると、同じ計画をテキストで保存できます。この 2 つに必要なのは、Python の標準ライブラリだけです。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+シート `defaults` には、`out_arg` や `junit` のように、すべてのテストで同じものが入ります。シート `about` には、元のコミットと登録表の SHA-256 が記録されます。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` か `--out lsi-smoke.json` を指定すると、同じ計画をテキストで保存できます。この 2 つに必要なのは、Python の標準ライブラリだけです。`--headings ja` を付けると、ブックの見出しが日本語（ID、項目、テスト、スクリプト、引数）になります。英語と日本語の見出しは、同じ列を指します。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
 
 生成スクリプトの単体テストは、このリポジトリだけで実行できます。仮想環境の Python で実行すると、ブックのテストも実行されます。openpyxl がないときは、ブックのテストは飛ばされます。
 

@@ -64,7 +64,7 @@ Open `lsi-smoke.xlsx` in Excel. The sheet `plan` has one row per test, and a row
 | | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
 | | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
 
-The sheet `defaults` holds what every test shares, such as `out_arg` and `junit`, and the sheet `about` records the source commit and the registry's SHA-256. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` or `--out lsi-smoke.json` to write the same plan as text; those two need only the Python standard library. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
+The sheet `defaults` holds what every test shares, such as `out_arg` and `junit`, and the sheet `about` records the source commit and the registry's SHA-256. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` or `--out lsi-smoke.json` to write the same plan as text; those two need only the Python standard library. Add `--headings ja` to write the workbook with the Japanese headings (ID, 項目, テスト, スクリプト, 引数); both sets of headings name the same columns. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
 
 The generator's unit tests run from this repository alone. With the Python of the virtual environment they include the tests of the workbook, which are skipped without openpyxl.
 

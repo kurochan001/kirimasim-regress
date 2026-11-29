@@ -33,6 +33,14 @@ from pathlib import Path
 
 TOOLS = {"iverilog", "vvp"}
 MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
+# The headings of the generic workbook layout in docs/PLAN.md and docs/PLAN.ja.md.
+# Both languages name the same columns. Other fields keep their key as the heading.
+HEADINGS = {
+    "en": {"id": "ID", "title": "Title", "test": "Test", "script": "Script", "args": "Args",
+           "pass.exit_codes": "Pass exit codes", "field": "Field", "value": "Value"},
+    "ja": {"id": "ID", "title": "項目", "test": "テスト", "script": "スクリプト", "args": "引数",
+           "pass.exit_codes": "合格の終了コード", "field": "フィールド", "value": "値"},
+}
 
 
 def toml_string(value):
@@ -217,14 +225,16 @@ def exit_codes_cell(codes):
     return codes[0] if len(codes) == 1 else "; ".join(str(c) for c in codes)
 
 
-def workbook_sheets(plan):
+def workbook_sheets(plan, headings="en"):
     """The rows of each sheet, in the generic workbook layout (the draft of docs/PLAN.md).
 
     `plan` has one row per test; a row with an empty ID belongs to the item above.
     A field that every test gives the same value stands in `defaults`, and a field
     that differs between tests has a column of its own name. `about` holds the
-    plan's name and where the plan came from.
+    plan's name and where the plan came from. The headings are English or Japanese;
+    the names of the sheets and of the fields are the same in both.
     """
+    names = HEADINGS[headings]
     head, source = plan["plan"], plan["plan"]["source"]
     tests = [test for item in plan["item"] for test in item["test"]]
     fields = {"out_arg": [t.get("out_arg") for t in tests],
@@ -235,7 +245,8 @@ def workbook_sheets(plan):
               if values and values[0] is not None and len(set(values)) == 1}
     columns = [key for key, values in fields.items()
                if key not in shared and any(v is not None for v in values)]
-    rows = [["ID", "Title", "Test", "Script", "Args"] + columns]
+    rows = [[names[key] for key in ("id", "title", "test", "script", "args")]
+            + [names.get(key, key) for key in columns]]
     position = iter(range(len(tests)))
     for item in plan["item"]:
         label = [item["id"], item.get("title")]
@@ -246,15 +257,16 @@ def workbook_sheets(plan):
             rows.append(label + [test["name"], test["script"], shlex.join(test["args"])]
                         + [fields[key][index] for key in columns])
             label = [None, None]
+    pair = [names["field"], names["value"]]
     return {
         "plan": rows,
-        "defaults": [["Field", "Value"]] + [[key, value] for key, value in shared.items()],
-        "about": [["Field", "Value"], ["name", head["name"]], ["profile", head["profile"]],
+        "defaults": [pair] + [[key, value] for key, value in shared.items()],
+        "about": [pair, ["name", head["name"]], ["profile", head["profile"]],
                   ["seed", head["seed"]]] + [["source." + key, value] for key, value in source.items()],
     }
 
 
-def to_xlsx(plan):
+def to_xlsx(plan, headings="en"):
     """The plan as the bytes of a workbook."""
     try:
         from openpyxl import Workbook
@@ -262,7 +274,7 @@ def to_xlsx(plan):
     except ImportError:
         raise ValueError("writing .xlsx needs openpyxl; install it, or write .json or .toml") from None
     book = Workbook()
-    for number, (title, rows) in enumerate(workbook_sheets(plan).items()):
+    for number, (title, rows) in enumerate(workbook_sheets(plan, headings).items()):
         sheet = book.create_sheet() if number else book.active
         sheet.title = title
         sheet.freeze_panes = "A2"
@@ -293,10 +305,14 @@ def main(argv=None):
                    help=f"runner seed from 0 to {MAX_SEED} (default: %(default)s)")
     p.add_argument("--out", type=Path, required=True,
                    help="the plan to write: .xlsx (a workbook; needs openpyxl), .json or .toml")
+    p.add_argument("--headings", choices=tuple(HEADINGS), default="en",
+                   help="the language of a workbook's headings (default: %(default)s)")
     a = p.parse_args(argv)
     path = a.lsi / "tools/regressions.json"
     if a.out.suffix not in (".xlsx", ".json", ".toml"):
         p.error("--out must end in .xlsx, .json or .toml")
+    if a.headings != "en" and a.out.suffix != ".xlsx":
+        p.error("--headings applies to a workbook; --out must end in .xlsx")
     try:
         data = path.read_bytes()
         if a.out.exists() and a.out.samefile(path):
@@ -305,7 +321,7 @@ def main(argv=None):
                          registry_sha256=hashlib.sha256(data).hexdigest(),
                          commit=source_commit(a.lsi))
         if a.out.suffix == ".xlsx":
-            rendered = to_xlsx(plan)
+            rendered = to_xlsx(plan, a.headings)
         else:
             rendered = (to_json(plan) if a.out.suffix == ".json" else to_toml(plan)).encode("utf-8")
         a.out.write_bytes(rendered)
