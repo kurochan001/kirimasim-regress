@@ -29,7 +29,7 @@ The rules of this repository are not approved yet (M0). Until they are, these ho
 - The maintainer approved openpyxl on 2026-11-29 for reading Excel plans in M1d and writing Excel reports in M2. Its required dependency is et_xmlfile.
 - On 2026-11-29 the maintainer approved local GitLab CI (L1 and L2) between M1e and M2. Setup follows M1e acceptance. [Approved proposal](docs/notes/local-gitlab-ci-proposal.md)
 - On 2026-11-29 the maintainer selected Slurm for cluster regressions on Linux. Plan M5 after M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md)
-- kirimasim implements P10 M1. Its result file (`--result=<file>`) and `--fail-on-error` were verified in 0.3.0 at `5e41c1d1`. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
+- kirimasim implements P10 M1 on its main; the 0.3.0 release (`f0abaff`) does not have it. Its result file (`--result=<file>`) and `--fail-on-error` were verified at `5e41c1d1`, the latest main on 2026-11-29. On 2026-11-29, the maintainer chose that this tool uses the latest main of kirimasim. The order of its side milestones is fixed: P10 M1, P8 M1, P8 M1b, P8 M3, then P9. Functional coverage (P5.5) and constrained randomization are planned for P5; the two coverage sections of ASSERTION_COVERAGE_SPEC are not written yet, and RANDOMIZE_SPEC has only headings. kirimasim plans no code coverage of the design.
 - lsi-verification-method, read at `2a9aa2f`, is the acceptance corpus. `make_plan.py` writes a plan of its 166 configurations. The reference CI run passed 165 of them. The plan gives the run and simulator revisions, time and invocation counts. [CI run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967)
 
 ## 3. What waits for the maintainer
@@ -43,7 +43,7 @@ Each item has a recommended choice, so that the maintainer can answer in one wor
 | The lint tool of CI | To be chosen in the M0 proposal | A dependency of development only |
 | Code coverage in kirimasim | Decided on 2026-11-29: propose it in kirimasim (task T0) | See "What this tool asks of a code coverage in kirimasim" in the plan |
 
-Drafts in the plan that M1 fixes, each with the choice the plan now makes: the classes of the kirimasim adapter (the table in "Judging"); the adapter passes `--fail-on-error` on supported kirimasim versions unless the build turns it off; known failures alone give the tool's exit code 1; a stale TOML copy beside a workbook is a warning in `run`.
+Drafts in the plan that M1 fixes, each with the choice the plan now makes: the classes of the kirimasim adapter (the table in "Judging"); the adapter passes `--fail-on-error` unless the build turns it off; known failures alone give the tool's exit code 1; a stale TOML copy beside a workbook is a warning in `run`.
 
 ## 4. Tasks, in order
 
@@ -114,9 +114,9 @@ Each part has its own proposal (`docs/notes/m1a-proposal.md` and so on), then th
 | --- | --- | --- | --- |
 | M1a | The plan in memory, read from TOML, JSON and CSV with the standard library; `plan validate`; `plan export --json`; seeds | "Verification plan", "Seeds", "Checking a plan" | Every error and warning of "Checking a plan" that applies to TOML, JSON or CSV has a test; the plan that `make_plan.py` writes is valid |
 | M1b | Running: the job pool with `cpus`, the order, selection, `run --list`, ending a job with every process it started, time limits, interrupts; the files of "Outputs of a regression"; the tool's exit codes | "Running", "Outputs of a regression" | `-j 1` and `-j N` give the same classes. On Linux and macOS, use small scripts to test both timeout and interrupt. The stop handler starts a child in a new session and exits immediately. The child records its PID and ignores SIGINT. Check that the child is gone before reusing the slot or returning from the interrupt. During a single job’s timeout, verify that a parallel job continues. A same-seed rerun keeps both attempts' logs and result rows and receives a fresh output directory |
-| M1c | Pass rules and adapters for runner scripts with JUnit, Icarus Verilog and kirimasim | "Tests that are runner scripts", "Judging" | Test each row of the verdict table. Check actual result files against exit codes on a P10 M1 build. Exercise the exit-code and diagnostic fallback on the older acceptance baseline. |
+| M1c | Pass rules and adapters for runner scripts with JUnit, Icarus Verilog and kirimasim | "Tests that are runner scripts", "Judging" | Test each row of the verdict table. Check actual result files against exit codes on the latest main of kirimasim. Check that a kirimasim without P10 M1, such as the 0.3.0 release, gives errors without starting its tests. |
 | M1d | Read a workbook with openpyxl and apply its mapping. Implement `plan export` to TOML, `plan check`, `plan dump` | "Excel layout", "Keeping an Excel plan under version control" | The workbook errors of "Checking a plan" have tests; the TOML of `plan export`, read back with `tomllib`, is the plan read from the workbook; the same plan gives the same bytes twice |
-| M1e | Acceptance on the corpus, with Icarus Verilog and with kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. Compare each job with the reference runner at matching revisions and limits |
+| M1e | Acceptance on the corpus, with Icarus Verilog and with the latest main of kirimasim | "Acceptance corpus" | The results stated there, recorded in a note with the versions, the machine's system, the limits that were set and the commands. Compare each job with the reference runner at matching revisions and limits |
 
 ### L. Local GitLab CI
 

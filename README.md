@@ -11,7 +11,7 @@
 
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
-As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
 
 ## Generate an example plan
 
