@@ -70,9 +70,9 @@ notes = "Reviewed on 2026-11-30"
 ```text
 plan fifo
 defaults first_seed=10 timeout=10m pass.exit_codes=0
-build fifo_tb simulator=kirimasim files="-f fifo_tb.f" top=tb
-item FIFO-001 "FIFO keeps order" priority=1
-  test fifo_order build=fifo_tb args="+N=1000" seeds=20 timeout=10m params.MODE=3
+build fifo_tb simulator=kirimasim files='-f fifo_tb.f' top=tb
+item FIFO-001 'FIFO keeps order' priority=1
+  test fifo_order build=fifo_tb args=+N=1000 params.MODE=3 seeds=20 timeout=10m
 ```
 
 - One line for the plan, the defaults, each build, each item and each test, with the items ordered by ID and the tests by name, so that a diff shows what changed rather than where.

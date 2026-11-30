@@ -70,9 +70,9 @@ notes = "Reviewed on 2026-11-30"
 ```text
 plan fifo
 defaults first_seed=10 timeout=10m pass.exit_codes=0
-build fifo_tb simulator=kirimasim files="-f fifo_tb.f" top=tb
-item FIFO-001 "FIFO keeps order" priority=1
-  test fifo_order build=fifo_tb args="+N=1000" seeds=20 timeout=10m params.MODE=3
+build fifo_tb simulator=kirimasim files='-f fifo_tb.f' top=tb
+item FIFO-001 'FIFO keeps order' priority=1
+  test fifo_order build=fifo_tb args=+N=1000 params.MODE=3 seeds=20 timeout=10m
 ```
 
 - 計画、既定値、各ビルド、各項目、各テストに 1 行ずつで、項目は ID の順に、テストは名前の順に並べます。差分が、どこが変わったかではなく、何が変わったかを示すようにするためです。

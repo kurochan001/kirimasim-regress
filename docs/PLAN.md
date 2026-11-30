@@ -299,7 +299,7 @@ The two ways compared:
 
 ### Keeping an Excel plan under version control
 
-An Excel workbook can be committed to git, but git treats it as binary: `git diff` shows only that the file changed, and two people's edits cannot be merged. The tool therefore keeps a TOML copy beside the workbook. The command names below are drafts.
+An Excel workbook can be committed to git, but git treats it as binary: `git diff` shows only that the file changed, and two people's edits cannot be merged. The tool therefore keeps a TOML copy beside the workbook. M1d fixed the commands below ([M1d proposal](notes/m1d-proposal.md)).
 
 | File | Written by | Used for |
 | --- | --- | --- |
@@ -710,7 +710,7 @@ M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a 
 
 M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the adapters of kirimasim and Icarus Verilog and how their runs are judged, and decides the six open points of M1c. On 2026-12-01 the maintainer approved every recommendation of it, and M1c was implemented the same day: tests with a build run on Icarus Verilog and kirimasim, and builds run as jobs before their tests.
 
-M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it.
+M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it, and M1d was implemented the same day.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -846,7 +846,7 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 
 - Excel's own behavior. The rules for reading cells rest on what Excel does: it turns `1-3` into a date, stores the values of formulas, writes two kinds of CSV and makes lock files. None of this is confirmed with Excel itself. As plans are read from workbooks from M1a, these are checked with workbooks saved by Excel before M1a's tests rely on them.
 - What a filled workbook loses. openpyxl does not keep shapes and text boxes, and keeps pictures only with Pillow (see "Report"). M2 measures this on the generic template and on a template with a picture, a shape and a chart, and chooses between three ways: to require Pillow and state what is still lost; to change only the cells inside a copy of the file, with `zipfile` and `xml.etree` of the standard library, so that everything else stays byte for byte; or to write the results to a sheet or a workbook of their own. Until then, "a copy of the plan's own workbook" and "a copy of the template" hold only for workbooks without such content.
-- Two files for one plan. `plan check` in CI stops a stale TOML copy from being merged, but a machine without CI can still run a workbook whose copy is stale. `run` warns there (see "Keeping an Excel plan under version control"); whether that warning should be an error is decided in M1.
+- Two files for one plan. `plan check` in CI stops a stale TOML copy from being merged, but a machine without CI can still run a workbook whose copy is stale. `run` warns there (see "Keeping an Excel plan under version control"); M1d decided that it stays a warning, as CI's `plan check` is the gate.
 - What a runner script hides. The tool judges such a test by one exit code and one JUnit file. A runner that reports success wrongly is not found by this tool; the corpus's own runner makes further checks that this tool does not repeat (see "Acceptance corpus").
 - Time limits and load. Time limits are limits of wall-clock time, so the M1 criterion that `-j 1` and `-j N` agree holds only with limits well above the measured times. The acceptance runs set them so, and say what they set.
 - The classes of kirimasim's exit codes 2 and 6 are drafts. Code 2 is a fault of the design in one case and a limit of the simulator in another, and only the result file of kirimasim P10 M1 tells them apart.
@@ -1149,3 +1149,5 @@ On 2026-12-01 the maintainer approved every recommendation of the M1c proposal. 
 M1c was implemented on 2026-12-01. "Judging", "Regression exit codes" and "Command line" now give what the M1c proposal fixed. `tools/check_simulators.py` ran small designs on Icarus Verilog `ca6b8d376` and on kirimasim `4f29ce63`, a local build of a commit of main: `$finish` passed on both; `$fatal`, `$error` and an undeclared identifier failed on both, with the reasons and first errors of the two tables. Not confirmed: kirimasim at the newest main, `6703a5b0`, and the 0.3.0 release, neither of which was run.
 
 On 2026-12-01 M1d was proposed in `docs/notes/m1d-proposal.md`, and the maintainer approved every recommendation of it: the commands `plan export`, `plan check` (exit codes 0, 1 and 2) and `plan dump`, `plan export --xlsx`, the form of the TOML copy and of the dump, and a warning, not an error, for a stale copy at run time, which decides the open question "Two files for one plan".
+
+M1d was implemented on 2026-12-01. "Keeping an Excel plan under version control" names the commands as fixed, and "Risks and open questions" records that a stale copy at run time stays a warning. The example of the dump in the M1d proposal now has the quoting that `plan dump` prints. With the corpus's workbook, workbook, copy, workbook and copy again gave the same bytes.
