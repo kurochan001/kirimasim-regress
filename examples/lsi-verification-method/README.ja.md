@@ -18,7 +18,7 @@ python3 examples/lsi-verification-method/make_plan.py \
 
 ## 計画に書くもの
 
-計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`）は、シート `defaults` に 1 回だけ書きます。テストによって違うフィールドは、その名前の列になります。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
+計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `timeout`、`out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`。与えたときは `command_timeout` も）は、シート `defaults` に 1 回だけ書きます。テストによって違うフィールドは、その名前の列になります。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
 
 | キー | 内容 |
 | --- | --- |
@@ -28,29 +28,33 @@ python3 examples/lsi-verification-method/make_plan.py \
 | `item.id`、`item.title` | 例の `id` と、登録表にあればその `summary` |
 | `test.name` | `tools/run_regression.py` のジョブの名前。例の `id` に、行列のキーごとの `-<key><value>` を続けたもの |
 | `test.script`、`test.args` | 題材のチェックアウトを基準にしたランナースクリプトのパスと、その引数 |
+| `test.timeout` | ジョブ全体の上限。既定は `tools/run_regression.py` の既定と同じ `10800s`。`--job-timeout` で変えられる |
 | `test.out_arg`、`test.junit` | ツールは `--out` の後に新しい出力先を渡し、ランナーはそこに `junit.xml` を書く |
-| `test.timeout_arg` | `--timeout`。ツールは、計画の `command_timeout` をこれで渡す |
+| `test.timeout_arg`、`test.command_timeout` | `--timeout`。これを受け取るランナーにだけ付く。ツールは `command_timeout` を秒にしてこれで渡す。`command_timeout` は `--command-timeout` で与えたときだけ付く。`tools/run_regression.py` は既定では `--timeout` を渡さず、各ランナーは自分の既定値を使うからである |
 | `test.pass.exit_codes` | `[0]` |
 
 ## 比較元の CI と照合するには
 
 lsi-verification-method のワークフロー「Kirimasim latest」が、kirimasim の比較元です。その smoke ジョブは `tools/run_kirimasim_examples.py --profile smoke --seed 17 --jobs 2 --command-timeout 60 --job-timeout 900` を実行します。このスクリプトは、`tools/run_regression.py` に `--job-timeout 900`、`--command-timeout 70`（60 秒に 5 秒の余裕を 2 回足したもの）、`--child-timeout 900` を渡します。Icarus Verilog では、M1e が `tools/run_regression.py` を自分で実行します。[2a9aa2f のワークフロー](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/.github/workflows/kirimasim.yml)
 
-- ツールの `timeout` は `--job-timeout` に、`command_timeout` は `--command-timeout` にあたります。照合するときは、どちらも比較元と同じ値にします。
-- 計画には、`--child-timeout` を渡すフィールドがありません。これを受け取るのは `local-regression-report` だけで、その既定は 600 秒です。M1e でこれに比較元と同じ値をどう渡すかは、決まっていません。
+- 計画の `timeout` は `--job-timeout` に、`command_timeout` は `--command-timeout` にあたります。`make_plan.py` は同じオプションを受け取り、その既定は `tools/run_regression.py` と同じです。照合するときは、下のように比較元と同じ値を与えます。
+- 計画には、`--child-timeout` と `--build-timeout` を渡すフィールドがありません。`make_plan.py` の `--child-timeout` と `--build-timeout` は、`tools/run_regression.py` と同じように、それを受け取るランナーの引数に書きます。139 例のうち `--child-timeout` を受け取るのは `local-regression-report` だけで、その既定は 600 秒です。UVM の例は `--build-timeout` を受け取ります。
 - 決まった kirimasim のコミットでの比較元の実行は、ワークフローを手で起動して作ります。そのリポジトリへの書き込みの権限が要ります。`commit` を空にすると、最新の main を使います。実行は、起動したブランチの題材を使います。2026-11-29 の時点では `2a9aa2f` です。
 
 ```sh
+python3 examples/lsi-verification-method/make_plan.py --lsi ../lsi-verification-method \
+    --job-timeout 900 --command-timeout 70 --child-timeout 900 --out lsi-kirimasim-smoke.json
 gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
 ```
 
-## 確かめたこと（2026-11-29 と 2026-11-30）
+## 確かめたこと（2026-11-29 から 2026-12-01）
 
 - 166 件のテストの名前、スクリプト、引数が、lsi-verification-method `2a9aa2f` で同じ 139 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。
 - 2026-11-30 に、`2a9aa2f` から書いたブックは、openpyxl 3.1.5 で読み戻すと、JSON と同じ計画になる。シート `plan` の 167 行に 166 件のテストがある。
 - 2 件のテストを、Linux（x86-64）、Python 3.13、Icarus Verilog 12.0 で手で実行した。題材が固定する Icarus Verilog（版 14、コミット `ca6b8d3`）ではない。`local-apb-wait0` と `local-fifo-depth3-width8` は、どちらも終了コード 0 で終わり、6 つのテストケースを持ち失敗のない `junit.xml` を書いた。残りの 164 件は、ここでは実行していない。
 - 2026-11-30 に、`--examples uvm` の 8 件のテストの名前、スクリプト、引数が、同じ 8 例について `tools/run_regression.py --suite simulation --profile smoke --list` が出すジョブと一致する。パスのところは `{uvm_home}` になる。
 - 2026-11-30 に、この 8 件を、その計画の形のまま手で実行しました。macOS（arm64）、Python 3.14.7、Verilator 5.054、UVM 1800.2-2020.3.2 です。6 件は、終了コード 0 で終わり、失敗のない `junit.xml` を書きました。2 件は終了コード 1 で終わりました。`local-uvm-coordination`（19 ケースのうち 4）と `local-uvm-reg-sequences`（26 ケースのうち 11）です。どちらの失敗も、カバーグループのビンが食い違うというものです。この 2 件は、もう一度実行しても同じケースが失敗しました。失敗したケースは、Verilator のカバレッジのファイルにある名前を、例に固定で書いてある名前と比べています。Verilator 5.054 は、クラスの中のカバーグループのビンを `coord_pkg::edge_scoreboard::measured.cp_gain.zero` と書きましたが、例は `__vlAnonCG_measured.cp_gain.zero` を期待しています。また、ビンの名前をキー `B` に書きましたが、もう 1 つの例はキー `bin` を読みます。ビンとそのヒットは、そろっていました。1 つ目の例の 23 個のビンは、すべてヒットしています。Verilator 5.054 の変更履歴には、実行時の登録の仕組みなど、カバーグループについての変更が並んでいます。つまり、2 件の失敗は、カウントではなく、カバレッジのファイルの形から来ています。題材が指定する Verilator 5.052 では、同じマシンで 8 件すべてが合格し、カバレッジのファイルには、この 2 件が期待する名前とキー（`__vlAnonCG_measured.cp_gain.zero`、`bin`）がありました。題材の `2a9aa2f` での夜間のジョブは、2026-11-28 には環境の準備の段階で止まり、次の 2026-11-30 の実行では、題材が固定する Verilator 5.052 で 8 件が合格しました（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)）。
+- 2026-12-01 に、`--job-timeout 900 --command-timeout 70 --child-timeout 900` で書いた 166 件のテストが、同じオプションの `tools/run_regression.py --list` のジョブと一致する。ツールが `command_timeout` から渡す `--timeout 70.0` を含めて比べた。これらのオプションがないときは、そのランナーの既定でのジョブと一致する。題材の夜間のジョブのオプション `--examples uvm --profile nightly --command-timeout 60 --child-timeout 7200 --build-timeout 600` では、8 件の UVM のテストが、同じようにそのジョブと一致する。
 - 単体テスト：`python3 -m unittest discover -s tests`。
 
 kirimasim-regress 自体はまだ実装していないので、ここには計画を実行するものはありません。これは、M1 を受け入れるときの入力です。

@@ -14,6 +14,10 @@ With --examples uvm it selects instead the simulation examples that need only
 Verilator, make, a C++ compiler and the UVM library. Their plan writes
 {uvm_home} for the place of that library, which differs between machines.
 
+Each test carries the time limits of tools/run_regression.py: a job limit of
+10800 s and no limit for each command, unless --job-timeout, --command-timeout,
+--child-timeout or --build-timeout give those of a reference run.
+
 The plan is written as an Excel workbook (which needs openpyxl), as JSON (the
 form for plans that tools generate) or as TOML, by the suffix of --out. The
 workbook follows the generic layout of docs/PLAN.md. The plan schema and the
@@ -48,6 +52,10 @@ SETS = {
                            and set(entry["options"]) <= {"timeout", "build-timeout", "uvm-home"})),
 }
 MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
+JOB_TIMEOUT = 10800  # The default of --job-timeout in tools/run_regression.py, in seconds.
+# The limits that tools/run_regression.py passes to a runner as its own arguments,
+# in that runner's order, when the registry entry lists the option.
+RUNNER_LIMITS = ("child-timeout", "build-timeout")
 # The headings of the generic workbook layout in docs/PLAN.md and docs/PLAN.ja.md.
 # Both languages name the same columns. Other fields keep their key as the heading.
 HEADINGS = {
@@ -126,7 +134,7 @@ def test_name(entry, configuration):
     return entry["id"] + "".join(f"-{k}{v}" for k, v in configuration.items())
 
 
-def test_args(entry, configuration, profile, seed):
+def test_args(entry, configuration, profile, seed, limits=None):
     args = []
     if entry.get("profile"):
         args += ["--profile", profile, "--seed", str(seed)]
@@ -136,7 +144,17 @@ def test_args(entry, configuration, profile, seed):
         # The place of the UVM library differs between machines: the plan names it,
         # and the configuration file of kirimasim-regress says where it is.
         args += ["--uvm-home", "{uvm_home}"]
+    for name in RUNNER_LIMITS:
+        if (limits or {}).get(name) is not None and name in entry["options"]:
+            args += [f"--{name}", str(float(limits[name]))]  # as tools/run_regression.py writes it
     return args
+
+
+def check_seconds(name, value, required=False):
+    if value is None and not required:
+        return
+    if type(value) is not int or value <= 0:
+        raise ValueError(f"--{name} must be a whole number of seconds greater than 0")
 
 
 def source_commit(root):
@@ -153,10 +171,22 @@ def source_commit(root):
     return result.stdout.strip()
 
 
-def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="icarus"):
-    """The plan as a dictionary of the plan schema (the draft of docs/PLAN.md)."""
+def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="icarus",
+              job_timeout=JOB_TIMEOUT, command_timeout=None, child_timeout=None, build_timeout=None):
+    """The plan as a dictionary of the plan schema (the draft of docs/PLAN.md).
+
+    The time limits are in seconds. job_timeout is each test's `timeout`;
+    command_timeout is its `command_timeout`, which the tool passes through
+    `timeout_arg`; child_timeout and build_timeout go into the arguments of the
+    runners that take them, as tools/run_regression.py passes them.
+    """
     if type(seed) is not int or not 0 <= seed <= MAX_SEED:
         raise ValueError(f"--seed must be an integer between 0 and {MAX_SEED}")
+    check_seconds("job-timeout", job_timeout, required=True)
+    limits = {"command-timeout": command_timeout, "child-timeout": child_timeout,
+              "build-timeout": build_timeout}
+    for name, value in limits.items():
+        check_seconds(name, value)
     items = []
     test_names = set()
     for entry in select(registry, examples):
@@ -172,11 +202,14 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
             test = {
                 "name": name,
                 "script": entry["script"],
-                "args": test_args(entry, configuration, profile, seed),
+                "args": test_args(entry, configuration, profile, seed, limits),
+                "timeout": f"{job_timeout}s",
                 "out_arg": "--out",
             }
             if "timeout" in entry["options"]:
                 test["timeout_arg"] = "--timeout"
+                if command_timeout is not None:
+                    test["command_timeout"] = f"{command_timeout}s"
             test["junit"] = "junit.xml"
             test["pass"] = {"exit_codes": [0]}
             item["test"].append(test)
@@ -234,7 +267,7 @@ def to_toml(plan):
             for key in ("name", "script"):
                 lines.append(f"  {key} = {toml_string(test[key])}")
             lines.append(f"  args = {toml_list(test['args'])}")
-            for key in ("out_arg", "timeout_arg", "junit"):
+            for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit"):
                 if key in test:
                     lines.append(f"  {key} = {toml_string(test[key])}")
             codes = ", ".join(str(c) for c in test["pass"]["exit_codes"])
@@ -259,10 +292,9 @@ def workbook_sheets(plan, headings="en"):
     names = HEADINGS[headings]
     head, source = plan["plan"], plan["plan"]["source"]
     tests = [test for item in plan["item"] for test in item["test"]]
-    fields = {"out_arg": [t.get("out_arg") for t in tests],
-              "timeout_arg": [t.get("timeout_arg") for t in tests],
-              "junit": [t.get("junit") for t in tests],
-              "pass.exit_codes": [exit_codes_cell(t["pass"]["exit_codes"]) for t in tests]}
+    fields = {key: [t.get(key) for t in tests]
+              for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit")}
+    fields["pass.exit_codes"] = [exit_codes_cell(t["pass"]["exit_codes"]) for t in tests]
     shared = {key: values[0] for key, values in fields.items()
               if values and values[0] is not None and len(set(values)) == 1}
     columns = [key for key, values in fields.items()
@@ -333,6 +365,14 @@ def main(argv=None):
                    help="the set of examples: those that need only Icarus Verilog, or the UVM examples "
                         "on Verilator, whose plan writes {uvm_home} for the place of the UVM library "
                         "(default: %(default)s)")
+    for name, default, reference in (
+            ("job-timeout", JOB_TIMEOUT, "each test's timeout, the limit of the whole job"),
+            ("command-timeout", None, "each test's command_timeout, passed to runners through --timeout"),
+            ("child-timeout", None, "--child-timeout for the runners that take it"),
+            ("build-timeout", None, "--build-timeout for the runners that take it")):
+        p.add_argument("--" + name, type=int, default=default, metavar="SECONDS",
+                       help=f"{reference}, as in tools/run_regression.py"
+                            + (" (default: %(default)s)" if default else " (default: none)"))
     a = p.parse_args(argv)
     path = a.lsi / "tools/regressions.json"
     if a.out.suffix not in (".xlsx", ".json", ".toml"):
@@ -345,7 +385,9 @@ def main(argv=None):
             p.error("--out must be a different file from the source registry")
         plan = make_plan(json.loads(data), profile=a.profile, seed=a.seed,
                          registry_sha256=hashlib.sha256(data).hexdigest(),
-                         commit=source_commit(a.lsi), examples=a.examples)
+                         commit=source_commit(a.lsi), examples=a.examples,
+                         job_timeout=a.job_timeout, command_timeout=a.command_timeout,
+                         child_timeout=a.child_timeout, build_timeout=a.build_timeout)
         if a.out.suffix == ".xlsx":
             rendered = to_xlsx(plan, a.headings)
         else:

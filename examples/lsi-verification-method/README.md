@@ -18,7 +18,7 @@ Script paths in the generated plan are relative to the corpus checkout. When the
 
 ## What the plan contains
 
-The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, stands once in the sheet `defaults`; a field that differs between tests has a column of its own name. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
+The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `timeout`, `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, and `command_timeout` when it is given, stands once in the sheet `defaults`; a field that differs between tests has a column of its own name. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
 
 | Key | What it holds |
 | --- | --- |
@@ -28,29 +28,33 @@ The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#veri
 | `item.id`, `item.title` | The example's `id` and, when the registry has one, its `summary` |
 | `test.name` | The job name of `tools/run_regression.py`: the example's `id`, then `-<key><value>` for each matrix key |
 | `test.script`, `test.args` | The runner script, relative to the corpus checkout, and its arguments |
+| `test.timeout` | The limit of the whole job: by default `10800s`, the default of `tools/run_regression.py`, or `--job-timeout` |
 | `test.out_arg`, `test.junit` | The tool passes a new output directory after `--out`; the runner writes `junit.xml` in it |
-| `test.timeout_arg` | `--timeout`. The tool passes the plan's `command_timeout` through it |
+| `test.timeout_arg`, `test.command_timeout` | `--timeout`, for the runners that take it. The tool passes `command_timeout` through it in seconds. `command_timeout` is there only when `--command-timeout` gives it, as `tools/run_regression.py` passes no `--timeout` by default and each runner then uses its own default |
 | `test.pass.exit_codes` | `[0]` |
 
 ## Comparing with the reference CI
 
 The "Kirimasim latest" workflow of lsi-verification-method is the reference for kirimasim. Its smoke job runs `tools/run_kirimasim_examples.py --profile smoke --seed 17 --jobs 2 --command-timeout 60 --job-timeout 900`. That script runs `tools/run_regression.py` with `--job-timeout 900`, `--command-timeout 70` (60 s plus twice a margin of 5 s) and `--child-timeout 900`. For Icarus Verilog, M1e runs `tools/run_regression.py` itself. [Workflow at 2a9aa2f](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/.github/workflows/kirimasim.yml)
 
-- The tool's `timeout` matches `--job-timeout`, and its `command_timeout` matches `--command-timeout`. Set both to the reference's values when comparing.
-- The plan has no field for `--child-timeout`. Only `local-regression-report` takes it, with a default of 600 s. How M1e gives it the reference's value is not decided.
+- The plan's `timeout` matches `--job-timeout`, and its `command_timeout` matches `--command-timeout`. `make_plan.py` takes the same options, with the defaults of `tools/run_regression.py`. Give it the reference's values when comparing, as below.
+- The plan has no field for `--child-timeout` and `--build-timeout`. `make_plan.py --child-timeout` and `--build-timeout` write them into the arguments of the runners that take them, as `tools/run_regression.py` does. Of the 139 examples, only `local-regression-report` takes `--child-timeout`, with a default of 600 s; the UVM examples take `--build-timeout`.
 - A reference run at a given kirimasim commit is made by starting the workflow by hand, which needs write access to that repository. An empty `commit` uses the latest main. The run uses the corpus of the branch it starts on; on 2026-11-29 that is `2a9aa2f`.
 
 ```sh
+python3 examples/lsi-verification-method/make_plan.py --lsi ../lsi-verification-method \
+    --job-timeout 900 --command-timeout 70 --child-timeout 900 --out lsi-kirimasim-smoke.json
 gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<40-hex kirimasim commit>
 ```
 
-## What was checked (2026-11-29 and 2026-11-30)
+## What was checked (2026-11-29 to 2026-12-01)
 
 - The 166 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 139 examples at lsi-verification-method `2a9aa2f`.
 - On 2026-11-30, the workbook written at `2a9aa2f` reads back, with openpyxl 3.1.5, as the same plan as the JSON: 166 tests in the 167 rows of the sheet `plan`.
 - Two of the tests were run by hand with Icarus Verilog 12.0 on Linux (x86-64), Python 3.13, not with the Icarus Verilog that the corpus pins (version 14, commit `ca6b8d3`): `local-apb-wait0` and `local-fifo-depth3-width8` both ended with exit code 0 and wrote `junit.xml` with six test cases and no failures. The other 164 were not run here.
 - On 2026-11-30, with `--examples uvm`, the 8 test names, scripts and arguments are identical to the jobs that `tools/run_regression.py --suite simulation --profile smoke --list` gives for the same 8 examples, with `{uvm_home}` in place of the path.
 - On 2026-11-30 the eight tests were run by hand in the form of that plan, on macOS (arm64) with Python 3.14.7, Verilator 5.054 and UVM 1800.2-2020.3.2. Six ended with exit code 0 and a `junit.xml` without failures. Two ended with exit code 1: `local-uvm-coordination` (4 of 19 cases) and `local-uvm-reg-sequences` (11 of 26). Their failures name covergroup bins that differ. A second run of each gave the same failing cases. The failing cases compare names in Verilator's coverage file with names that the examples fix. Verilator 5.054 wrote the bins of a covergroup in a class as `coord_pkg::edge_scoreboard::measured.cp_gain.zero`, where the example expects `__vlAnonCG_measured.cp_gain.zero`, and it wrote a bin's name under the key `B`, where the other example reads the key `bin`. The bins and their hits were there: all 23 bins of the first example were hit. The change notes of Verilator 5.054 list changes to covergroups, a runtime registry among them. So both failures come from the form of the coverage file, not from the counts. With Verilator 5.052, which the corpus pins, all eight examples passed on the same machine, and the coverage file had the names and the key that the two expect (`__vlAnonCG_measured.cp_gain.zero`, `bin`). The corpus's nightly job at `2a9aa2f` stopped in its environment step on 2026-11-28, and its next run, on 2026-11-30, passed the eight with the Verilator 5.052 that it pins ([run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)).
+- On 2026-12-01, with `--job-timeout 900 --command-timeout 70 --child-timeout 900`, the 166 tests are identical to the jobs of `tools/run_regression.py --list` with the same options, once the `--timeout 70.0` that the tool passes from `command_timeout` is counted. Without these options they are identical to the jobs of that runner's defaults. With `--examples uvm --profile nightly --command-timeout 60 --child-timeout 7200 --build-timeout 600`, the options of the corpus's nightly job, the 8 UVM tests are identical to its jobs in the same way.
 - The unit tests: `python3 -m unittest discover -s tests`.
 
 kirimasim-regress itself is not implemented yet, so nothing here runs the plan; it is the input M1 will be accepted on.

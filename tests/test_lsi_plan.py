@@ -56,7 +56,7 @@ def read_workbook(data):
         if cells["test"] is None:
             continue
         test = {"name": cells["test"], "script": cells["script"], "args": shlex.split(cells["args"] or "")}
-        for key in ("out_arg", "timeout_arg", "junit", "pass.exit_codes"):
+        for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "pass.exit_codes"):
             value = cells.get(key) if cells.get(key) is not None else defaults.get(key)
             if value is None:
                 continue
@@ -87,8 +87,8 @@ REGISTRY = {
 class MakePlanTests(unittest.TestCase):
     def plan(self, **kw):
         plan = make_plan.make_plan(
-            REGISTRY, profile=kw.get("profile", "smoke"), seed=kw.get("seed", 17),
-            registry_sha256="0" * 64, commit="abc")
+            kw.pop("registry", REGISTRY), profile=kw.pop("profile", "smoke"), seed=kw.pop("seed", 17),
+            registry_sha256="0" * 64, commit="abc", **kw)
         return plan, *make_plan.counts(plan)
 
     def test_json_and_toml_hold_the_same_plan(self):
@@ -202,6 +202,57 @@ class MakePlanTests(unittest.TestCase):
         self.assertNotIn("timeout_arg", plan["item"][0]["test"][0])
         self.assertEqual(plan["item"][1]["test"][0]["timeout_arg"], "--timeout")
 
+    def test_time_limits_are_those_of_the_reference_runner_by_default(self):
+        plan, _, _ = self.plan()
+        tests = [test for item in plan["item"] for test in item["test"]]
+        self.assertEqual({test["timeout"] for test in tests}, {"10800s"})
+        self.assertFalse(any("command_timeout" in test for test in tests))
+        self.assertFalse(any("-timeout" in arg for test in tests for arg in test["args"]))
+
+    def test_time_limits_of_a_reference_run(self):
+        uvm = {"id": "u-build", "script": "examples/u/run.py", "kind": "simulation", "profile": True,
+               "options": ["build-timeout", "timeout", "uvm-home"], "tools": ["verilator", "make", "c++"]}
+        limits = dict(job_timeout=900, command_timeout=70, child_timeout=900, build_timeout=600)
+        plan, _, _ = self.plan(**limits)
+        plain, matrix = plan["item"][0]["test"][0], plan["item"][1]["test"][0]
+        self.assertEqual((plain["timeout"], matrix["timeout"]), ("900s", "900s"))
+        # Only a runner that takes --timeout gets command_timeout, which the tool passes through it.
+        self.assertNotIn("command_timeout", plain)
+        self.assertEqual((matrix["timeout_arg"], matrix["command_timeout"]), ("--timeout", "70s"))
+        # Other limits are the runner's own arguments, written as tools/run_regression.py writes them.
+        self.assertEqual(plain["args"][-2:], ["--child-timeout", "900.0"])
+        self.assertNotIn("--child-timeout", matrix["args"])
+        uvm_plan, _, _ = self.plan(registry=dict(REGISTRY, examples=[uvm]), examples="uvm", **limits)
+        self.assertEqual(uvm_plan["item"][0]["test"][0]["args"][-4:],
+                         ["--uvm-home", "{uvm_home}", "--build-timeout", "600.0"])
+        for name in ("plan", "uvm_plan"):
+            with self.subTest(name):
+                value = plan if name == "plan" else uvm_plan
+                self.assertEqual(tomllib.loads(make_plan.to_toml(value)), value)
+                self.assertEqual(json.loads(make_plan.to_json(value)), value)
+
+    def test_cli_time_limits_must_be_positive_whole_seconds(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            (root / "tools/regressions.json").write_text(json.dumps(REGISTRY), encoding="utf-8")
+            out = root / "plan.json"
+            result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root, "--out", out,
+                                     "--job-timeout", "900", "--command-timeout", "70"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["item"][1]["test"][0]["command_timeout"],
+                             "70s")
+            for option, value in (("--job-timeout", "0"), ("--command-timeout", "-5"),
+                                  ("--child-timeout", "1.5"), ("--build-timeout", "x")):
+                with self.subTest(option=option, value=value):
+                    out.write_bytes(b"previous")
+                    result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root,
+                                             "--out", out, option, value], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(option, result.stderr)
+                    self.assertEqual(out.read_bytes(), b"previous")
+
     def test_profile_seed_and_source_are_recorded(self):
         plan, _, _ = self.plan(profile="nightly", seed=5)
         self.assertEqual((plan["plan"]["profile"], plan["plan"]["seed"]), ("nightly", 5))
@@ -250,7 +301,12 @@ class MakePlanTests(unittest.TestCase):
                 self.assertEqual(read_workbook(make_plan.to_xlsx(plan)), plan)
         sheets = make_plan.workbook_sheets(varied)
         self.assertEqual(sheets["plan"][0], ["ID", "Title", "Test", "Script", "Args", "timeout_arg"])
-        self.assertEqual(sheets["defaults"][1:], [["out_arg", "--out"], ["junit", "junit.xml"], ["pass.exit_codes", 0]])
+        self.assertEqual(sheets["defaults"][1:], [["timeout", "10800s"], ["out_arg", "--out"], ["junit", "junit.xml"],
+                                                  ["pass.exit_codes", 0]])
+        limited, _, _ = self.plan(job_timeout=900, command_timeout=70)  # command_timeout differs: a column
+        self.assertEqual(read_workbook(make_plan.to_xlsx(limited)), limited)
+        self.assertEqual(make_plan.workbook_sheets(limited)["plan"][0],
+                         ["ID", "Title", "Test", "Script", "Args", "timeout_arg", "command_timeout"])
         self.assertEqual(make_plan.workbook_sheets(shared)["plan"][0], ["ID", "Title", "Test", "Script", "Args"])
         self.assertEqual([row[0] for row in make_plan.workbook_sheets(shared)["plan"][1:]],
                          ["b-matrix", None, None, None])
