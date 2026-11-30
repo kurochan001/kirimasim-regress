@@ -379,15 +379,14 @@ def read_rows(plan, sheets, problems, mapping):
     names.update(mapping["sheets"])
     for sheet in list(mapping["sheets"].values()) + [mapping["sheet"]]:
         if sheet not in sheets:
-            problems.error(Place(plan.path.name), f"the mapping names the sheet {sheet!r}, which is not there")
+            problems.error(Place(plan.path.name), f"the mapping names the sheet {sheet!r}, which is not there"
+                           if mapping["columns"] or mapping["sheets"] else f"the workbook has no sheet {sheet!r}")
     read_about(plan, read_pairs(plan, sheets.get(names["about"], []), names["about"], problems, "about"), problems)
     read_defaults(plan, read_pairs(plan, sheets.get(names["defaults"], []), names["defaults"], problems, "defaults"),
                   problems)
     read_builds(plan, sheets.get(names["builds"], []), names["builds"], problems)
     if mapping["sheet"] in sheets:
         read_plan_rows(plan, sheets[mapping["sheet"]], mapping["sheet"], problems, mapping)
-    elif not mapping["columns"]:
-        problems.error(Place(plan.path.name), f"the workbook has no sheet {mapping['sheet']!r}")
 
 
 def workbook_sheets(path, problems):

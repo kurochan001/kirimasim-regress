@@ -329,6 +329,8 @@ class FormTests(unittest.TestCase):
         (self.root / "bad.toml").write_text('[mapping]\nsheet = "none"\ncolour = 1\n', encoding="utf-8")
         self.assertIn("the mapping does not know colour", messages(read(self.root / "noid.xlsx",
                                                                         mapping=self.root / "bad.toml")[1])[0])
+        write_workbook(self.root / "nosheet.xlsx", {"Sheet": [["x"]]})
+        self.assertEqual(messages(read(self.root / "nosheet.xlsx")[1]), ["nosheet.xlsx: the workbook has no sheet 'plan'"])
         (self.root / "bad.toml").write_text('[mapping]\nsheet = "none"\n', encoding="utf-8")
         self.assertIn("noid.xlsx: the mapping names the sheet 'none', which is not there",
                       messages(read(self.root / "noid.xlsx", mapping=self.root / "bad.toml")[1]))
