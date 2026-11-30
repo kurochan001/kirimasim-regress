@@ -73,6 +73,8 @@ def parser():
     run.add_argument("--master-seed", type=int, help="the master seed of --random-seeds (default: drawn)")
     run.add_argument("--wave-rerun", action="store_true",
                      help="rerun each failed attempt once with waveforms, as its next attempt")
+    run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
+    run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     return p
 
@@ -168,7 +170,7 @@ def run(args):
     jobs = settings.get("run.jobs") or cpu_count()
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
-                      wave_rerun=args.wave_rerun)
+                      wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped)
     regression = Regression(plan, settings, options)
     runs = regression.runs()
     wide = sorted({run.test for run in runs if run.cpus > jobs})

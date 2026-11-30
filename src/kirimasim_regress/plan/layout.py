@@ -30,6 +30,7 @@ TEST_FIELDS = {
     "cpus": lambda x: v.whole(x, 1),
     "skip": v.text,
     "known_issue": v.text,
+    "known_error": v.pattern,
     "out_arg": v.text,
     "timeout_arg": v.text,
     "junit": v.text,
@@ -54,7 +55,8 @@ ITEM_FIELDS = {
     "notes": v.text,
     "coverage.goals": v.text,
 }
-BUILD_FIELDS = {"name": v.name, "simulator": v.text, "files": v.words, "top": v.text, "options": v.words}
+BUILD_FIELDS = {"name": v.name, "simulator": v.text, "files": v.words, "top": v.text, "options": v.words,
+                "fail_on_error": v.boolean}
 DEFAULT_FIELDS = {key: read for key, read in TEST_FIELDS.items() if key not in ("name", "build", "script")}
 DEFAULT_FIELDS["first_seed"] = lambda x: v.whole(x, 0)
 WORKBOOK_DEFAULTS = {"param_columns": v.text_list, "input_columns": v.text_list}
@@ -64,7 +66,7 @@ PLAN_ORDER = ["name", "source"]
 BUILD_ORDER = list(BUILD_FIELDS)
 ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "test"]
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
-              "tags", "cpus", "skip", "known_issue", "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
+              "tags", "cpus", "skip", "known_issue", "known_error", "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
               "input_arg", "input_copy", "param_arg", "wave_arg", "env", "path", "cwd", "interpreter"]
 DEFAULT_ORDER = ["first_seed"] + [key for key in TEST_ORDER if key not in ("name", "build", "script")]
 PASS_ORDER = ["exit_codes", "require", "forbid"]

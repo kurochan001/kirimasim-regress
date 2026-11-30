@@ -104,6 +104,8 @@ def check_model(plan, problems, named_paths=None, root=None):
         if unpassed and "input_arg" not in merged:
             problems.warning(here, f"{label}: the settings files {', '.join(unpassed)} have no rule to pass them "
                                    "(input_arg or input_copy)")
+        if "known_issue" in merged and "known_error" not in merged:
+            problems.warning(here, f"{label}: known_issue without known_error makes every failure of the test known")
         if "skip" in merged and "known_issue" in merged:
             problems.warning(here, f"{label}: the test has both skip and known_issue; skip wins")
         check_test_braces(merged, label, here, problems, named_paths)

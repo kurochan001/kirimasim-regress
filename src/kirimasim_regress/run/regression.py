@@ -14,6 +14,7 @@ import json
 import os
 import platform
 import random
+import re
 import shlex
 import shutil
 import signal
@@ -29,7 +30,8 @@ from pathlib import Path
 from kirimasim_regress import __version__
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list
-from kirimasim_regress.run.judge import judge
+from kirimasim_regress.run.adapters import adapter_for, first_line
+from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 
 ORDER = ("fail", "error", "timeout", "not run")
@@ -85,6 +87,11 @@ class Run:
     mark: str = ""
     deadline: float = 0.0
     log: object = None
+    kind: str = "test"
+    adapter: object = None
+    build: object = None
+    timeout: object = None
+    known: bool = False
 
     @property
     def seed_name(self):
@@ -92,7 +99,19 @@ class Run:
 
     @property
     def label(self):
-        return f"{self.test}/{self.seed_name}/attempt-{self.attempt}"
+        return f"{self.test}/build" if self.kind == "build" else f"{self.test}/{self.seed_name}/attempt-{self.attempt}"
+
+
+def follow_see(message, out):
+    """A runner's message that names a file with "see <file>", with the first line of that file about an error."""
+    found = re.search(r"\bsee (\S+)", message or "")
+    if not found or not Path(out).is_dir():
+        return message
+    for path in sorted(Path(out).rglob(Path(found.group(1)).name)):
+        line = first_line(read_log(path), r"(?i)error") if path.is_file() else ""
+        if line:
+            return f"{message}; {line.strip()}"
+    return message
 
 
 @dataclass
@@ -107,6 +126,8 @@ class Options:
     random_seeds: bool = False
     master_seed: object = None
     wave_rerun: bool = False
+    allow_known: bool = False
+    allow_skipped: bool = False
 
 
 def is_selected(item, test, merged, options):
@@ -135,6 +156,21 @@ class Regression:
         self.interrupted = self.cleanup_failed = False
         self.started = self.ended = None
         self.attempts = {}
+        self.builds = {b["name"].casefold(): b for b in self.model["build"] if "name" in b}
+        self.adapters, self.p10 = {}, {}
+
+    def adapter(self, simulator):
+        if simulator not in self.adapters:
+            self.adapters[simulator] = adapter_for(simulator, self.settings, self.root)
+        return self.adapters[simulator]
+
+    def has_p10(self, adapter):
+        if adapter.command not in self.p10:
+            self.p10[adapter.command] = adapter.has_p10_m1()
+        return self.p10[adapter.command]
+
+    def build_directory(self, build):
+        return self.options.out / "builds" / build["name"]
 
     # Jobs ------------------------------------------------------------------------------------------
 
@@ -174,7 +210,16 @@ class Regression:
         if "skip" in spec:
             return "not run", f"skipped: {spec['skip']}"
         if "build" in spec:
-            return "error", "no adapter: tests that name a build run from M1c"
+            build = self.builds.get(spec["build"].casefold())
+            run.build, run.adapter = build, self.adapter(build["simulator"]) if build else None
+            if run.adapter is None:
+                return "error", f"no adapter: {build['simulator'] if build else spec['build']} has no adapter yet"
+            if run.adapter.name == "kirimasim":
+                found = self.has_p10(run.adapter)
+                if found is None:
+                    return "error", f"simulator not found: {run.adapter.command}"
+                if not found:
+                    return "error", "kirimasim without P10 M1: --result and --fail-on-error are not accepted"
         for kind, path in sorted(spec.get("inputs", {}).items()):
             source = self.root / self.fill(path)
             if not source.is_file():
@@ -183,19 +228,23 @@ class Regression:
             run.inputs[kind] = {"path": self.fill(path), "sha256": sha256(source), "file": source}
         run.params = dict(spec.get("params", {}))
         run.directory = self.options.out / "runs" / run.test / run.seed_name / f"attempt-{run.attempt}"
-        script = self.root / self.fill(spec["script"])
-        if "interpreter" in spec:
-            command = self.words(spec["interpreter"]) + [str(script)]
-        elif script.suffix == ".py":
-            command = [sys.executable, str(script)]
+        run.timeout = v.seconds(spec["timeout"]) if "timeout" in spec else None
+        if run.adapter is not None:
+            command = run.adapter.run_command(run, run.build, self.build_directory(run.build), self.root, self.fill)
         else:
-            command = [str(script)]
-        command += [self.fill(arg) for arg in spec.get("args", [])]
-        if "out_arg" in spec:
-            command += [spec["out_arg"], str(run.directory / "out")]
-        if "timeout_arg" in spec and "command_timeout" in spec:
-            command += [spec["timeout_arg"], str(v.seconds(spec["command_timeout"]))]
-        if run.seed is not None and "seed_arg" in spec:
+            script = self.root / self.fill(spec["script"])
+            if "interpreter" in spec:
+                command = self.words(spec["interpreter"]) + [str(script)]
+            elif script.suffix == ".py":
+                command = [sys.executable, str(script)]
+            else:
+                command = [str(script)]
+            command += [self.fill(arg) for arg in spec.get("args", [])]
+            if "out_arg" in spec:
+                command += [spec["out_arg"], str(run.directory / "out")]
+            if "timeout_arg" in spec and "command_timeout" in spec:
+                command += [spec["timeout_arg"], str(v.seconds(spec["command_timeout"]))]
+        if run.seed is not None and "seed_arg" in spec and not (run.adapter and run.adapter.name == "kirimasim"):
             command += self.words(spec["seed_arg"], seed=run.seed)
         for name, value in sorted(run.params.items()):
             if "param_arg" in spec:
@@ -223,10 +272,15 @@ class Regression:
             env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
         run.mark = f"{self.id}.{run.test}.{run.seed_name}.{run.attempt}"
         env[MARK] = run.mark
-        cwd = self.root / self.fill(run.spec["cwd"]) if "cwd" in run.spec else self.root
+        if run.kind == "build":
+            cwd = self.root
+        elif run.adapter is not None:
+            cwd = run.directory
+        else:
+            cwd = self.root / self.fill(run.spec["cwd"]) if "cwd" in run.spec else self.root
         run.log = open(run.directory / "output.log", "wb")
         run.start = now()
-        run.deadline = time.monotonic() + (v.seconds(run.spec["timeout"]) if "timeout" in run.spec else 10**9)
+        run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
         run.process = subprocess.Popen(run.command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=run.log,
                                        stderr=subprocess.STDOUT, start_new_session=True)
 
@@ -242,21 +296,31 @@ class Regression:
         if klass is None:
             if marked_pids(run.mark):
                 self.stop(run)
-            junit = run.directory / "out" / run.spec["junit"] if "junit" in run.spec else None
-            rules = run.spec.get("pass", {})
-            run.klass, run.reason, run.first_error = judge(run.exit_code, run.directory / "output.log", rules, junit,
-                                                           run.spec.get("junit_skipped") == "allow")
+            log = run.directory / "output.log"
+            if run.kind == "build":
+                run.klass, run.reason, run.first_error = run.adapter.classify_build(run.exit_code, log)
+            elif run.adapter is not None:
+                run.klass, run.reason, run.first_error = run.adapter.classify(run, log, False)
+            else:
+                junit = run.directory / "out" / run.spec["junit"] if "junit" in run.spec else None
+                run.klass, run.reason, run.first_error = judge(run.exit_code, log, run.spec.get("pass", {}), junit,
+                                                               run.spec.get("junit_skipped") == "allow")
+                run.first_error = follow_see(run.first_error, run.directory / "out")
         else:
             run.klass, run.reason = klass, reason
+        if run.klass == "fail" and "known_issue" in run.spec:
+            pattern = run.spec.get("known_error")
+            run.known = pattern is None or re.search(pattern, run.first_error or "") is not None
         self.record(run)
 
     def record(self, run):
         self.records.append(run)
-        row = {"item": run.item, "test": run.test, "seed": run.seed, "attempt": run.attempt,
+        row = {"kind": run.kind, "item": run.item, "test": run.test, "seed": run.seed, "attempt": run.attempt,
                "command": run.command, "class": run.klass, "reason": run.reason, "exit_code": run.exit_code,
                "first_error": run.first_error, "start": stamp(run.start), "end": stamp(run.end),
                "directory": str(run.directory.relative_to(self.options.out)) if run.directory else None,
-               "wave": run.wave, "params": run.params,
+               "wave": run.wave, "known": run.known, "known_issue": run.spec.get("known_issue") if run.known else None,
+               "params": run.params,
                "inputs": {kind: {"path": found["path"], "sha256": found["sha256"]}
                           for kind, found in run.inputs.items()}}
         with open(self.options.out / "results.jsonl", "a", encoding="utf-8") as handle:
@@ -285,9 +349,35 @@ class Regression:
                 pending.remove(run)
                 run.klass, run.reason = found
                 self.record(run)
+        builds = {}
+        for run in pending:
+            if run.adapter is not None and run.adapter.needs_build:
+                builds.setdefault(run.build["name"], (run.adapter, run.build))
+        build_runs = deque()
+        for name, (adapter, build) in builds.items():
+            job = Run("build", name, None, 1, {}, (0, 0, 0), kind="build", adapter=adapter, build=build)
+            job.directory = self.build_directory(build)
+            job.command = adapter.build_command(build, job.directory, self.root, self.fill)
+            build_runs.append(job)
+        self.total += len(build_runs)
         previous = {sig: signal.signal(sig, self.interrupt) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
-            self.loop(pending)
+            self.loop(build_runs)
+            done = {r.test: r for r in self.records if r.kind == "build"}
+            for run in list(pending):
+                job = done.get(run.build["name"]) if run.adapter is not None and run.adapter.needs_build else None
+                if job is not None and job.klass != "pass":
+                    pending.remove(run)
+                    run.klass = "fail" if job.klass == "fail" else ("not run" if job.klass == "not run" else "error")
+                    run.reason, run.first_error = f"build {job.reason}".strip(), job.first_error
+                    self.record(run)
+            if not self.interrupted and not self.cleanup_failed:
+                self.loop(pending)
+            else:
+                while pending:
+                    run = pending.popleft()
+                    run.klass, run.reason = "not run", "interrupted" if self.interrupted else "cleanup error"
+                    self.record(run)
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -297,8 +387,13 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
-        selected = [r for r in self.records]
-        return 0 if selected and all(r.klass == "pass" for r in self.latest()) and not self.cleanup_failed else 1
+        return 0 if not self.blocking() and not self.cleanup_failed else 1
+
+    def blocking(self):
+        """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
+        return [r for r in self.latest() if r.klass != "pass"
+                and not (r.known and self.options.allow_known)
+                and not (r.reason.startswith("skipped") and self.options.allow_skipped)]
 
     def loop(self, pending):
         free = self.options.jobs
@@ -320,7 +415,8 @@ class Regression:
                     self.running.remove(run)
                     free += run.cpus
                     self.finish(run, klass, reason)
-                    if self.options.wave_rerun and not run.wave and run.klass in ("fail", "error", "timeout"):
+                    if (self.options.wave_rerun and run.kind == "test" and not run.wave
+                            and run.klass in ("fail", "error", "timeout")):
                         again = self.new_run(run.item, run.test, run.seed, run.spec, run.order, run.cpus, wave=True)
                         if not self.prepare(again):
                             pending.appendleft(again)
@@ -341,7 +437,7 @@ class Regression:
 
     def latest(self):
         """The runs that judge the regression: every first attempt; a diagnostic rerun never replaces it."""
-        return [r for r in self.records if not r.wave]
+        return [r for r in self.records if not r.wave and r.kind == "test"]
 
     def write_regression(self, finished):
         settings = {key: {"value": value, "from": source} for key, (value, source) in self.settings.values.items()}
@@ -352,6 +448,7 @@ class Regression:
                   "selection": {"items": self.options.items, "tests": self.options.tests, "tags": self.options.tags,
                                 "priority": self.options.priority, "not_selected": len(self.unselected)},
                   "jobs": self.options.jobs, "settings": settings,
+                  "simulators": {name: adapter.version() for name, adapter in self.adapters.items() if adapter},
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
@@ -377,6 +474,12 @@ class Regression:
             lines += [f"This is a partial regression: {len(self.unselected)} tests were not selected.", ""]
         if self.cleanup_failed:
             lines += ["A process of a job was left after its end: cleanup error.", ""]
+        known = [r for r in self.latest() if r.known]
+        if known:
+            lines += [f"{len(known)} of the failures are known failures; they are counted apart and never as passes.",
+                      ""]
+        if any("coverage" in item for item in self.model["item"]):
+            lines += ["Coverage was not collected, so the coverage goals were not checked.", ""]
         lines += ["| Class | Runs |", "| --- | --- |"] + [f"| {k} | {n} |" for k, n in counts.items()]
         lines += ["", "| Item | Verdict |", "| --- | --- |"]
         lines += [f"| {item} | {verdict} |" for item, verdict in self.item_verdicts().items()]
@@ -384,7 +487,8 @@ class Regression:
         if failures:
             lines += ["", "## Runs that did not pass", ""]
             for r in failures:
-                lines.append(f"- {r.klass} {r.label} ({r.item}): {r.first_error or r.reason}")
+                known = f" known failure ({r.spec.get('known_issue')})" if r.known else ""
+                lines.append(f"- {r.klass}{known} {r.label} ({r.item}): {r.first_error or r.reason}")
                 if r.command:
                     lines.append(f"  `{shlex.join(r.command)}`")
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
@@ -397,8 +501,12 @@ class Regression:
             seconds = (r.end - r.start).total_seconds() if r.start and r.end else 0
             case = ET.SubElement(suite, "testcase", classname=r.item, name=r.label, time=f"{seconds:.3f}")
             element = {"fail": "failure", "timeout": "failure", "error": "error", "not run": "skipped"}.get(r.klass)
+            message = r.reason or r.klass
+            if r.known:
+                message = f"known failure ({r.spec.get('known_issue')}): {message}"
+                element = "skipped" if self.options.allow_known else "failure"
             if element:
-                child = ET.SubElement(case, element, message=r.reason or r.klass)
+                child = ET.SubElement(case, element, message=message)
                 child.text = r.first_error or None
         ET.indent(suite)
         write_atomic(self.options.out / "junit.xml",

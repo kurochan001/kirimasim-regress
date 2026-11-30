@@ -182,6 +182,18 @@ def table(value, item=text):
     return {text(k): item(v) for k, v in value.items()}
 
 
+def boolean(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+        return value.strip().lower() == "true"
+    raise ValueError(f"{value!r} is not true or false")
+
+
+def pattern(value):
+    return patterns(text(value))[0] if text(value) else patterns(text(value))
+
+
 def choice(*allowed):
     def read(value):
         value = text(value)

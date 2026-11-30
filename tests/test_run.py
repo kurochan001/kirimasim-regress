@@ -259,7 +259,7 @@ id = "HANG"
         self.assertEqual(code, 2)
         self.assertIn("fifo_order need more places (cpus) than -j 2 gives", err)
         self.assertFalse((self.root / "out").exists())
-        built = self.plan('[plan]\nname = "b"\n\n[[build]]\nname = "tb"\nsimulator = "kirimasim"\n\n[[item]]\n'
+        built = self.plan('[plan]\nname = "b"\n\n[[build]]\nname = "tb"\nsimulator = "verilator"\n\n[[item]]\n'
                           'id = "B"\n\n  [[item.test]]\n  name = "built"\n  build = "tb"\n  timeout = "5s"\n')
         code, _, _ = self.run_cli("run", built, "--out", self.root / "out-b")
         self.assertEqual(code, 1)
