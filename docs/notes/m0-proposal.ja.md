@@ -89,6 +89,11 @@ version = { attr = "kirimasim_regress.__version__" }
 [tool.ruff]
 target-version = "py311"
 line-length = 120
+
+[tool.ruff.lint]
+# The rules that find errors, not matters of style. ruff's own default is wider;
+# written out, these do not change with a new version of ruff.
+select = ["E4", "E7", "E9", "F"]
 ```
 
 ### ビルドのバックエンド
@@ -154,12 +159,12 @@ result: pass
 
 | 選択肢 | 版とライセンス（PyPI、2026-12-01） | 利点 | 欠点 |
 | --- | --- | --- | --- |
-| ruff（推奨） | 0.17.6、MIT、依存なし | 速い 1 つのプログラム。既定の規則（E4、E7、E9、F）は、書き方の規則なしに誤りを見つける | Python のソースではなく、バイナリの wheel |
+| ruff（推奨） | 0.17.6、MIT、依存なし | 速い 1 つのプログラム。規則 E4、E7、E9、F は、書き方の規則なしに誤りを見つける | Python のソースではなく、バイナリの wheel |
 | pyflakes | 4.1.0、MIT、依存なし | 小さく、純粋な Python | 見つける誤りの種類が少ない |
 | flake8 | 7.5.0、MIT、依存が 3 つ | よく知られている | 書き方の規則を加え、pycodestyle、pyflakes、mccabe を持ち込む |
 | なし | | 依存がない | 使われない名前や import、一部の誤りは、レビューでしか見つからない |
 
-ruff は既定の規則で実行します。フォーマッターは M0 に含めません。`requirements-dev.txt` は `ruff==0.17.6` に固定します。
+ruff は、`pyproject.toml` に書いた規則 E4、E7、E9、F で実行します。このノートは、はじめそれを ruff の既定の規則と呼んでいましたが、それは確かめていませんでした。ruff 0.17.6 の既定はもっと広く、今のコードに書き方についての指摘を 23 件出しました。そこで、4 つの規則のグループを書き出します（承認の後、2026-12-01 に訂正）。フォーマッターは M0 に含めません。`requirements-dev.txt` は `ruff==0.17.6` に固定します。
 
 ### GitHub の CI：.github/workflows/ci.yml
 
@@ -333,19 +338,22 @@ Claude Code の既定がこの規則と違うときは、規則に従います�
 1. 配置と名前：配布物とコマンドの `kirimasim-regress`、モジュールの `kirimasim_regress`、`src` の配置、版 `0.1.0.dev0`。
 2. ビルドのバックエンドとしての setuptools 84.2.1。
 3. 実行時の `openpyxl>=3.1.5,<3.2`。
-4. 開発だけに使う lint ツールとしての ruff 0.17.6 と、その既定の規則。
+4. 開発だけに使う lint ツールとしての ruff 0.17.6 と、規則 E4、E7、E9、F。
 5. GitHub の CI：`ubuntu-24.04` と `macos-26`、Python 3.11 から 3.15、コミットで固定したアクション、どのジョブも `tools/local_ci.py` を実行すること。
 6. すべての Python のファイルのライセンスの行。
 7. `CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md` とその日本語版の本文。上の 2 つの選択、外からは issue だけ、EUPL のコードは読まない、を含む。
 
 ## 未確認のこと
 
-- 今ある Python のファイルが、ruff の既定の規則を通るか。M0 で、見つかったものを独立したコミットで直す。
-- 今ある文書が、`tools/check_docs.py` のすべての検査を通るか。M0 で、見つかったものを独立したコミットで直す。
-- setuptools 84.2.1 が、式 `Apache-2.0 WITH LLVM-exception` を受け付け、メタデータに書くか。M0 で wheel をビルドし、そのメタデータを読む。
 - このリポジトリで、Claude Code が、`CLAUDE.md` が `@` で示すファイルを読むか。
 - `actions/setup-python` v7.1.0 が `macos-26` で Python 3.15 を用意するか、ジョブにどれだけ時間がかかるか。CI の最初の実行で分かる。
 - このノートを書いたマシンには Python 3.15 がなく、テストはそこで実行していない。
+
+## M0 の中で確かめたこと
+
+- setuptools 84.2.1 は、式 `Apache-2.0 WITH LLVM-exception` を受け付ける。wheel のメタデータには `License-Expression: Apache-2.0 WITH LLVM-exception` とファイル `LICENSE` がある。
+- 今ある Python のファイルは、ruff 0.17.6 の規則 E4、E7、E9、F を通る。
+- 今ある文書は、`tools/check_docs.py` のすべての検査を通る。8 組、26 の図、502 のリンク、70 の参照。見つかった問題は、このノートの中の参照の例だけで、それはインラインコードなので参照としては読まない。
 
 ## 確かめた出どころ
 

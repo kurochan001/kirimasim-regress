@@ -991,7 +991,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
    - On 2026-11-29 the maintainer approved openpyxl and made it a dependency that the tool needs from the start: Excel plans are read from M1a, and M2 writes Excel reports. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
-   - On 2026-12-01 the maintainer approved ruff 0.17.6 as the lint tool of CI, a dependency of development only, and setuptools 84.2.1 as the build backend, a dependency of building only, both as the M0 proposal reviewed them. The same approval set openpyxl to `>=3.1.5,<3.2`.
+   - On 2026-12-01 the maintainer approved ruff 0.17.6 as the lint tool of CI, with the rules E4, E7, E9 and F, a dependency of development only, and setuptools 84.2.1 as the build backend, a dependency of building only, both as the M0 proposal reviewed them. The same approval set openpyxl to `>=3.1.5,<3.2`.
    - On 2026-11-30 the maintainer approved Surfer, as recommended with kirimasim's P13, as a program that `view` starts or connects to. It is not a Python dependency, and the tool runs without it. Its licence is the EUPL-1.2. The version reviewed was 0.6.0, released on 2026-02-12; the proposal of `view` records the version it is written against.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
 5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them.
@@ -1107,3 +1107,5 @@ On 2026-12-01 the maintainer approved proposing, for a later milestone, measured
 On 2026-12-01 M0 was proposed in `docs/notes/m0-proposal.md`: the licence in each file, the package with its command, the checks before a push and in CI, and the full text of `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`, each with a recommended choice.
 
 On 2026-12-01 the maintainer approved every recommendation of the M0 proposal. The approvals of the rules, of the lint tool and the build backend, and the decision on code under the EUPL are recorded.
+
+The M0 proposal called the rules E4, E7, E9 and F ruff's default rules, which was not checked. The default of ruff 0.17.6 is wider. The four groups are written in `pyproject.toml`, and the proposal and the approval of the lint tool name them.

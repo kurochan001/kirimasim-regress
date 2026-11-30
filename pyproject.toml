@@ -23,6 +23,6 @@ target-version = "py311"
 line-length = 120
 
 [tool.ruff.lint]
-# The rules that find errors, not matters of style. They were ruff's default before 0.17;
-# written out, they do not change with a new version of ruff.
+# The rules that find errors, not matters of style. ruff's own default is wider;
+# written out, these do not change with a new version of ruff.
 select = ["E4", "E7", "E9", "F"]

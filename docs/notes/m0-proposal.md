@@ -89,6 +89,11 @@ version = { attr = "kirimasim_regress.__version__" }
 [tool.ruff]
 target-version = "py311"
 line-length = 120
+
+[tool.ruff.lint]
+# The rules that find errors, not matters of style. ruff's own default is wider;
+# written out, these do not change with a new version of ruff.
+select = ["E4", "E7", "E9", "F"]
 ```
 
 ### The build backend
@@ -154,12 +159,12 @@ The plan lists the lint tool of CI as a dependency of development only, to appro
 
 | Choice | Version and licence (PyPI, 2026-12-01) | For | Against |
 | --- | --- | --- | --- |
-| ruff (recommended) | 0.17.6, MIT, no dependencies | One fast program; its default rules (E4, E7, E9, F) find errors without rules of style | A binary wheel, not Python source |
+| ruff (recommended) | 0.17.6, MIT, no dependencies | One fast program; its rules E4, E7, E9 and F find errors without rules of style | A binary wheel, not Python source |
 | pyflakes | 4.1.0, MIT, no dependencies | Small, pure Python | Finds fewer kinds of error |
 | flake8 | 7.5.0, MIT, three dependencies | Well known | Adds rules of style, and brings pycodestyle, pyflakes and mccabe |
 | None | | No dependency | Unused names and imports, and some errors, are found only by review |
 
-ruff runs with its default rules. A formatter is not part of M0. `requirements-dev.txt` pins `ruff==0.17.6`.
+ruff runs with the rules E4, E7, E9 and F, written in `pyproject.toml`. This note first called them ruff's default rules, which was not checked. The default of ruff 0.17.6 is wider, and it found 23 matters of style in the present code; so the four groups are written out (corrected on 2026-12-01, after the approval). A formatter is not part of M0. `requirements-dev.txt` pins `ruff==0.17.6`.
 
 ### CI on GitHub: .github/workflows/ci.yml
 
@@ -333,19 +338,22 @@ Where a default of Claude Code differs from these rules, the rules hold. Commits
 1. The layout and the names: the distribution and the command `kirimasim-regress`, the module `kirimasim_regress`, a `src` layout, the version `0.1.0.dev0`.
 2. setuptools 84.2.1 as the build backend.
 3. `openpyxl>=3.1.5,<3.2` at run time.
-4. ruff 0.17.6 as the lint tool, with its default rules, for development only.
+4. ruff 0.17.6 as the lint tool, with the rules E4, E7, E9 and F, for development only.
 5. CI on GitHub: `ubuntu-24.04` and `macos-26`, Python 3.11 to 3.15, the actions pinned by commit, and every job running `tools/local_ci.py`.
 6. The lines of the licence in every Python file.
 7. The texts of `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md` and their Japanese versions, with the two choices above: issues only from outside, and code under the EUPL not read.
 
 ## Not confirmed
 
-- Whether the present Python files pass ruff's default rules. M0 fixes what it finds, in a commit of its own.
-- Whether the present documents pass every check of `tools/check_docs.py`. M0 fixes what it finds, in commits of their own.
-- Whether setuptools 84.2.1 accepts the expression `Apache-2.0 WITH LLVM-exception` and writes it into the metadata. M0 builds the wheel and reads its metadata.
 - Whether Claude Code reads the files that `CLAUDE.md` names with `@`, in this repository.
 - Whether `actions/setup-python` v7.1.0 provides Python 3.15 on `macos-26`, and how long the jobs take. The first run of CI shows it.
 - Python 3.15 is not installed on the machine that wrote this note, so the tests have not run on it.
+
+## Checked during M0
+
+- setuptools 84.2.1 accepts the expression `Apache-2.0 WITH LLVM-exception`. The wheel's metadata has `License-Expression: Apache-2.0 WITH LLVM-exception` and the file `LICENSE`.
+- The present Python files pass the rules E4, E7, E9 and F of ruff 0.17.6.
+- The present documents pass every check of `tools/check_docs.py`: 8 pairs, 26 figures, 502 links and 70 references. The only problems it found were the examples of references in this note, which are inline code and are not read as references.
 
 ## Sources checked
 
