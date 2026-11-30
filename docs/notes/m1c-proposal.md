@@ -2,7 +2,7 @@
 
 [日本語](m1c-proposal.ja.md) · [Design plan](../PLAN.md#milestones) · [Judging](../PLAN.md#judging) · [Open points for the proposals](../PLAN.md#open-points-for-the-proposals)
 
-The English text is the original. Proposed on 2026-12-01. It fixes how a test with a build runs on kirimasim and on Icarus Verilog and how its runs are judged, and decides the six open points of M1c.
+The English text is the original. Proposed on 2026-12-01. On 2026-12-01 the maintainer approved every recommendation of this note, the items of "Approvals this proposal needs" among them. It fixes how a test with a build runs on kirimasim and on Icarus Verilog and how its runs are judged, and decides the six open points of M1c.
 
 ## Purpose
 
