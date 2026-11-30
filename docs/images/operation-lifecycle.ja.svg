@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="490" viewBox="0 0 800 490">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="512" viewBox="0 0 800 512">
   <title id="title">テストの一生：作成からサインオフまで</title>
-  <desc id="desc">6 つの手順の運用の例。1：作成者がブランチで計画の行とテストベンチを書き、run --test で試す。2：すべてのシードで合格し、わざと埋めた不具合で失敗すれば、完成と判定する。3：レビュー担当が TOML の写しの差分を含むマージリクエストを読んで承認し、main へのマージで、テストが回帰に入る。その後、凍結の日まで毎晩、4：GitLab の定期実行が 1:00 に新しいシードで計画全体を実行する。朝の報告は、共有フォルダの report.xlsx と summary.md と、GitLab の JUnit の表示。失敗があれば、5：人が 1 件ずつ再現して原因を突き止め、直すか既知の問題として記録する。直したものと失敗したシードは計画に入り、次の夜に実行される。6：凍結の日に、凍結したコミットで計画を実行し、人が報告書を見てサインオフする。凍結の後も計画は残り、ECO などの変更のたびにまた実行する。ツールはテストを実行して報告し、承認とサインオフは人がする。</desc>
+  <desc id="desc">6 つの手順の運用の例。1：作成者がブランチで計画の行とテストベンチを書き、run --test で試す。2：すべてのシードで合格し、わざと埋めた不具合で失敗すれば、完成と判定する。3：レビュー担当が TOML の写しの差分を含むマージリクエストを読んで承認し、main へのマージで、テストが回帰に入る。その後、凍結の日まで毎晩、4：GitLab の定期実行が 1:00 に新しいシードで計画全体を実行する。朝の報告は、共有フォルダの report.xlsx と summary.md と、GitLab の JUnit の表示。失敗があれば、5：人が 1 件ずつ再現して原因を突き止め、直すか既知の問題として記録する。直したものと失敗したシードは計画に入り、次の夜に実行される。6：凍結の日に、凍結したコミットで計画を実行し、人が報告書を見てサインオフする。凍結の後も計画は残る。チームが決めた後の時期まで、ランダムのテストとランダムなジッターを加えるテストを新しいシードで毎晩実行し、ECO などの変更のたびに計画全体をまた実行する。ツールはテストを実行して報告し、承認とサインオフは人がする。</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -16,7 +16,7 @@
       <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="0.5" y="0.5" width="799" height="489" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <rect x="0.5" y="0.5" width="799" height="511" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="20" y="36" class="heading">テストの一生：作成からサインオフまで</text>
 
   <rect x="20" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
@@ -56,15 +56,16 @@
 
   <path d="M662 354v23" class="arrow"/>
   <text x="674" y="370" class="tiny">凍結の日に</text>
-  <rect x="544" y="384" width="236" height="92" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <rect x="544" y="384" width="236" height="114" rx="8" fill="#edf6f1" stroke="#96bbad"/>
   <text x="560" y="414" class="step">6 · 凍結とサインオフ</text>
   <text x="560" y="438" class="small">凍結したコミットで実行</text>
   <text x="560" y="460" class="small">人がサインオフする</text>
-  <rect x="282" y="384" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <rect x="282" y="384" width="236" height="114" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
   <text x="298" y="414" class="step">凍結の後</text>
-  <text x="298" y="438" class="small">計画は残す</text>
-  <text x="298" y="460" class="small">ECO のたびにまた実行</text>
-  <path d="M544 430h-19" class="arrow"/>
-  <text x="24" y="420" class="tiny">ツールはテストを実行して報告する。</text>
-  <text x="24" y="442" class="tiny">承認とサインオフは人がする。</text>
+  <text x="298" y="438" class="small">決めた時期まで毎晩、</text>
+  <text x="298" y="460" class="small">ランダムとジッターの検証</text>
+  <text x="298" y="482" class="small">ECO のたびに計画全体を実行</text>
+  <path d="M544 441h-19" class="arrow"/>
+  <text x="24" y="430" class="tiny">ツールはテストを実行して報告する。</text>
+  <text x="24" y="452" class="tiny">承認とサインオフは人がする。</text>
 </svg>
