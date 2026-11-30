@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Write a kirimasim-regress plan for the pure-Icarus simulation examples
 of lsi-verification-method.
 

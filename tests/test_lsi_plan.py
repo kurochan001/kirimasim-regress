@@ -1,3 +1,6 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
 """Tests of examples/lsi-verification-method/make_plan.py.
 
     python3 -m unittest discover -s tests
