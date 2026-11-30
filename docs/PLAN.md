@@ -824,6 +824,29 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 - Versions and capacity. Record the server, Runner and simulator versions with acceptance evidence. Safe parallelism, timeouts, disk usage, restore duration and the JUnit view on the intended machines are not confirmed. Measure these in L1 and L2. Assign patch ownership and set the frequency of smoke runs and restore drills.
 - History. Choose the artifact lifetime, archive capacity and backup schedule before L2. Archive the runs needed for M4 in backed-up storage before CI artifacts expire. Retrieve them by commit SHA and pipeline ID. Include `report.xlsx` from M2.
 
+### Open points for the proposals
+
+The review of 2026-12-01 found these points that the plan leaves open. Each is decided in the proposal named, by the maintainer.
+
+- M0. The rules for contributors say which sources may be read. Surfer is under the EUPL-1.2, a copyleft licence. Whether the WCP client of `view` may be written from Surfer's source, or only from its documents, is decided there.
+- M1a. A Seeds cell of `17` is a count. A list of one seed has no form in a cell or in CSV, and `plan export --xlsx` must write one that reads back (M1d).
+- M1a. `.` and `..` fit the characters allowed in a test's name. Two names that differ only in case share one directory on the default file system of macOS.
+- M1a. A seed written twice in a list would share the directory of the first.
+- M1a. The names of paths of the configuration file and the fields `{name}`, `{value}`, `{path}` and `{seed}` of `input_arg`, `param_arg` and `seed_arg` share one form. There is no way to write a brace itself, and it is not said whether a name inside quotes in the Args cell is replaced; `make_plan.py` writes `'{uvm_home}'` in quotes.
+- M1a. A test whose `cpus` is more than `-j` can never start. Full-width characters are reported, but the check of the plan lists them neither as an error nor as a warning.
+- M1a. What a relative path in the configuration file is relative to, and where the tool finds the project's file and the personal one.
+- M1b. A run that writes to its log without end can fill the disk before its time limit. The log has no limit of size.
+- M1b. Each job starts in its own session, out of reach of a CI runner that ends the tool's process group. If CI kills the tool before its grace period ends, the jobs stay. The grace period has to fit inside that of CI, and L2 tests a cancelled job. The mechanism on macOS is not confirmed (see "A job is ended with every process it started").
+- M1b. A runner script has no field that turns waveforms on, so a rerun with waveforms of a script test is not defined. The plan's rule that removes the large files of passing runs has no field either.
+- M1b. The variables that a job inherits from the shell, such as `VERILATOR_ROOT`, can change a result and are not recorded. A list of names to record could be kept in the configuration file.
+- M1c. A test with a `known_issue` that fails in any way is a known failure, so a new fault in that test is hidden. Which classes it covers, and its place in the table of item verdicts, are not given.
+- M1c. A selected test with a `skip` reason is not run, which gives exit code 1, so a plan with a skipped test never returns 0.
+- M1c. The tests of a failed build are not run, so their items are "not run". kirimasim, which has no separate build, gives fail with the reason "build" for the same fault.
+- M1c. Whether the coverage goals of a run without `--coverage` are "not measured", and fail their items, or are not checked. The exit codes say "applicable required goals" without defining them.
+- M1c. Which element of `junit.xml` each class and a known failure take,, and how a failed build shows there.
+- M1c. The first error of a runner-script test. The runner's output often names only a file: for `local-cordic` it says "build failed; see" a build log under `out/`. M1e asks the report for that first error.
+- M1e. The corpus plan passes its seed in `args`, so the tool sees its runs as "unseeded". `seeds` with `seed_arg = "--seed={seed}"` would give the seed to the tool, which needs the form of a list of one seed above.
+
 ## Why it is designed this way
 
 The main decisions of this plan, each with the reason it was made (2026-11-29 and 2026-11-30).
@@ -1048,3 +1071,5 @@ The plan that `make_plan.py` wrote had no time limits: no `timeout` and no `comm
 `make_plan.py` now refuses text that a workbook would not give back as it was written. With openpyxl 3.1.5, a cell with U+FFFE or U+FFFF was saved without an error and the workbook could then not be read, a carriage return came back as a line feed, and text longer than 32,767 characters came back cut. No entry of the registry at `2a9aa2f` has such text.
 
 `make_plan.py` now stops when an example it selects takes a runner option that it does not write, such as `--python`, which `tools/run_regression.py` passes to every runner that takes it. Without this, a change of the registry could make the plan differ from that runner's jobs without a word. It also stops when the registry has no example of the set, where that runner reports an empty execution plan. At `2a9aa2f` the plans are the same as before.
+
+A review of the whole plan on 2026-12-01 found points that the plan leaves open: in the rules for contributors, the plan's format, running, judging and the outputs. They are listed in "Open points for the proposals" with the proposal that decides each. Nothing of them is decided here.
