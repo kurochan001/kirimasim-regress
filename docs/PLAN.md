@@ -694,6 +694,8 @@ The maintainer approved stage L for local GitLab CI after M1e acceptance and bef
 
 M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it, and M0 was implemented the same day: the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI, and the rules in `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`. The first run of CI on GitHub, and the maintainer's approval of M0 as done, are to come.
 
+M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a.
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1111,3 +1113,5 @@ On 2026-12-01 the maintainer approved every recommendation of the M0 proposal. T
 The M0 proposal called the rules E4, E7, E9 and F ruff's default rules, which was not checked. The default of ruff 0.17.6 is wider. The four groups are written in `pyproject.toml`, and the proposal and the approval of the lint tool name them.
 
 M0 was implemented on 2026-12-01, one purpose per commit: the lines of the licence, the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI and the rules. `tools/local_ci.py` passed on macOS (arm64) with Python 3.11 to 3.14. CI on GitHub had not run yet, as nothing was pushed.
+
+On 2026-12-01 M1a was proposed in `docs/notes/m1a-proposal.md`: the model of a plan and its keys, seeds with a list in brackets, names, names in braces, the declared columns of parameters and settings files, the reading of workbooks, mappings and CSV, the configuration files, the errors and warnings of `plan validate`, and the JSON of a plan with its digest.
