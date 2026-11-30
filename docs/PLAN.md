@@ -31,7 +31,7 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 ## Where it runs
 
 - Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Project regressions run on Linux. Both systems run development checks, including unit tests and lint. Windows is not supported at first: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
-- The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name is a draft). openpyxl, which reads and writes `.xlsx`, is a dependency that the tool needs from the start, as a team's plan is expected to be an Excel workbook. Reading a CSV, TOML or JSON plan, running it, and writing the results file, the Markdown summary and the JUnit file use the standard library.
+- The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name was approved with M0). openpyxl, which reads and writes `.xlsx`, is a dependency that the tool needs from the start, as a team's plan is expected to be an Excel workbook. Reading a CSV, TOML or JSON plan, running it, and writing the results file, the Markdown summary and the JUnit file use the standard library.
 
 ## Inputs
 
@@ -692,7 +692,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 
 The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
 
-M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it.
+M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it, and M0 was implemented the same day: the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI, and the rules in `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`. The first run of CI on GitHub, and the maintainer's approval of M0 as done, are to come.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -1109,3 +1109,5 @@ On 2026-12-01 M0 was proposed in `docs/notes/m0-proposal.md`: the licence in eac
 On 2026-12-01 the maintainer approved every recommendation of the M0 proposal. The approvals of the rules, of the lint tool and the build backend, and the decision on code under the EUPL are recorded.
 
 The M0 proposal called the rules E4, E7, E9 and F ruff's default rules, which was not checked. The default of ruff 0.17.6 is wider. The four groups are written in `pyproject.toml`, and the proposal and the approval of the lint tool name them.
+
+M0 was implemented on 2026-12-01, one purpose per commit: the lines of the licence, the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI and the rules. `tools/local_ci.py` passed on macOS (arm64) with Python 3.11 to 3.14. CI on GitHub had not run yet, as nothing was pushed.

@@ -11,7 +11,7 @@
 
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
-As of 2026-11-29, you can generate an example plan and inspect the exact tests it contains. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+As of 2026-12-01, you can generate an example plan and inspect the exact tests it contains, and the package installs the command `kirimasim-regress`, which so far only prints its version. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
 
 ## Why regression testing is needed
 
@@ -232,7 +232,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 
 | Milestone | Planned scope |
 | --- | --- |
-| M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. |
+| M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. Implemented on 2026-12-01; the first run of CI on GitHub and the maintainer's approval of M0 as done are to come. [M0 proposal](docs/notes/m0-proposal.md) |
 | M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner |
 | L1 and L2 | Local GitLab CI is approved to start after M1e. L1 repeats the GitHub checks on Linux and macOS runners. L2 keeps JUnit results and artifacts from the acceptance regression locally. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports from a verification workbook or a team's template |
@@ -252,9 +252,13 @@ The design plan gives the acceptance criteria for each milestone. openpyxl is re
 | `docs/notes/` | Proposals, one for each decision: M0, local GitLab CI and the M5 workload manager |
 | `docs/images/` | The diagrams of the documents, in English and Japanese |
 | `examples/lsi-verification-method/` | The generator of the acceptance plan, and its guide |
-| `tests/` | Unit tests of the generator |
+| `tests/` | Unit tests of the command, the generator and the checks |
+| `src/kirimasim_regress/` | The package and its command `kirimasim-regress` (M0) |
+| `tools/` | `check_docs.py`, the checks of the documents, and `local_ci.py`, every check before a push |
+| `.github/workflows/` | CI, which runs `tools/local_ci.py` on Linux and macOS |
+| `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md` | The rules for contributors and AI assistants |
 
-Every document is written in English, with a Japanese version beside it (`X.ja.md`); where they differ, the English one applies. Rules for contributors come with M0.
+Every document is written in English, with a Japanese version beside it (`X.ja.md`); where they differ, the English one applies. The rules for contributors are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
