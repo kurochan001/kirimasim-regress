@@ -139,7 +139,7 @@ files = ["-f", "fifo_tb.f"]
 top = "tb"
 ```
 
-The schema is versioned; the example above is a draft.
+The schema is versioned: `kirimasim-regress.plan/1`, fixed with M1a ([M1a proposal](notes/m1a-proposal.md)). A mapping is a TOML file given with `--map`, or a sheet `mapping` of the workbook.
 
 #### Seeds
 
@@ -155,6 +155,7 @@ Each row shows the runs for one test. Here `defaults.first_seed` is 10.
 - For a count with `--random-seeds`, derive each seed from the master seed, the test name and the seed index. Set the master with `--master-seed` or draw it once at startup. Record the master seed in the regression record and the seeds used in the results and report. For the same master, test and index, the seed is the same at every `-j`. [Random verification](#random-verification)
 - How a seed reaches the simulator belongs to the adapter. kirimasim takes `--seed=<n>` (kirimasim's CLI.md, section 2.2). For a simulator without such an option, and for a runner script, `seed_arg` names the argument that carries the seed, for example `seed_arg = "+seed={seed}"`, which the testbench reads.
 - Each seed is one run. A test passes only when every one of its runs passes.
+- In a cell, a list is written in brackets, `[17]` or `[4; 9]`, and a bare number is a count. A list holds no seed twice, and a seed is a whole number from 0 to 4294967295 (M1a).
 
 #### Settings files of a test
 
@@ -192,7 +193,7 @@ id = "UART-003"
   inputs = { REGFILE = "regs/uart_mode3.hex" }   # in a workbook, the column REGFILE
 ```
 
-The names are drafts, fixed in M1a.
+M1a fixed these names. In a workbook, the field `input_columns` of the sheet `defaults` lists the columns of settings files.
 
 #### Parameters of a test
 
@@ -203,6 +204,7 @@ A test often takes a few values of its own as well, such as a mode number or a b
 - A parameter in `defaults` applies to every test, and a test that names the same parameter replaces its value. An empty cell means that the test has no value of its own for that parameter.
 - The values are written to the results of each attempt and stand in the report, so that a failure shows the values it ran with.
 - A parameter that is fixed when the design is built is not one of these. Each such configuration is a build of its own.
+- In a workbook, the field `param_columns` of the sheet `defaults` lists the parameter columns, and a default for every test is a dotted field such as `params.UVM_VERBOSITY` (M1a).
 
 In a workbook:
 
@@ -246,7 +248,7 @@ With `input_copy = { REGFILE = "setting.hex" }` the testbench needs no path: `$r
 
 #### Checking a plan
 
-`kirimasim-regress plan validate <plan>` (the name is a draft) reads a plan in any of the four forms and reports every problem it finds, with the sheet and cell, or the line, where it is. `run` makes the same check before it starts anything.
+`kirimasim-regress plan validate <plan>` (M1a) reads a plan in any of the four forms and reports every problem it finds, with the sheet and cell, or the line, where it is. `run` makes the same check before it starts anything.
 
 Errors, which stop a run:
 
@@ -254,14 +256,20 @@ Errors, which stop a run:
 - a test with neither Build nor Script, or with both, or with a Build that the plan does not define;
 - a pattern that is not a valid regular expression, or a time limit, seed or exit code that cannot be read;
 - a value of an item that differs between the rows of that item;
-- a formula without a stored value, or a date cell.
+- a formula without a stored value, or a date cell;
+- a list of seeds without brackets, an empty list, or a seed written twice;
+- a brace that does not make a name, a reserved name used for a path, or a named path that the configuration does not define;
+- full-width digits or separators where a number, a list or a name is needed.
 
 Warnings, which do not stop a run:
 
 - a test with no time limit, as a run that never ends would hold its place in the job pool for ever;
 - an item with no test;
 - a test with parameters or settings files, when the plan gives no rule to pass them;
-- a column that the tool does not know.
+- a column that the tool does not know;
+- a settings file that does not exist yet;
+- a test with both `skip` and `known_issue`;
+- a key that is read only from a later milestone, such as `coverage`.
 
 #### A plan without Excel
 
@@ -365,7 +373,7 @@ Settings come from three places, by what they are.
 - The settings that a run used, each with the place it came from, are written to `regression.json`, and `run --list` prints them. Nothing is a hidden default (principle 5), and a run can be repeated (principle 4).
 - What a machine needs before a simulator runs, such as `module load` or a licence variable, is prepared in the shell that starts the tool, and the jobs inherit it. The tool starts no shell. Of its own, the tool reads at most one environment variable, which names the configuration file for CI. Secrets do not go in a committed file.
 - A path that differs between machines, such as where the UVM library is, has a name in the configuration file. The plan refers to it by that name in braces, as in `{uvm_home}`, in a build's files and options, in a test's arguments, and in `env` and `path`. A name that the configuration does not define is an error before any job starts. Such a path is recorded as the configuration file writes it.
-- The names of the file and of its keys are drafts, fixed in the proposals of M1a and M1b. The keys of a backend come with M5.
+- M1a fixed the files: `kirimasim-regress.toml` of the project, found from the plan's directory up to the top of its git work tree; the personal file that `KIRIMASIM_REGRESS_CONFIG` names, or else `~/.config/kirimasim-regress/config.toml`; and `--config`, which replaces the personal file. A relative path in a file is relative to that file. The keys of M1b come with M1b, and those of a backend with M5.
 
 ```toml
 # kirimasim-regress.toml, committed with the project
@@ -694,7 +702,7 @@ The maintainer approved stage L for local GitLab CI after M1e acceptance and bef
 
 M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it, and M0 was implemented the same day: the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI, and the rules in `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`. The first run of CI on GitHub, and the maintainer's approval of M0 as done, are to come.
 
-M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a. On 2026-12-01 the maintainer approved every recommendation of it.
+M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a. On 2026-12-01 the maintainer approved every recommendation of it, and M1a was implemented the same day: `plan validate` and `plan export --json` read every form of a plan and the configuration files. Its tests with workbooks saved by Excel wait for workbooks from the maintainer.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -1117,3 +1125,5 @@ M0 was implemented on 2026-12-01, one purpose per commit: the lines of the licen
 On 2026-12-01 M1a was proposed in `docs/notes/m1a-proposal.md`: the model of a plan and its keys, seeds with a list in brackets, names, names in braces, the declared columns of parameters and settings files, the reading of workbooks, mappings and CSV, the configuration files, the errors and warnings of `plan validate`, and the JSON of a plan with its digest.
 
 On 2026-12-01 the maintainer approved every recommendation of the M1a proposal. The six M1a points of "Open points for the proposals" record their decisions.
+
+M1a was implemented on 2026-12-01. "Seeds", "Settings files of a test", "Parameters of a test", "Excel layout", "Checking a plan" and "Settings of an environment" now give the forms that the M1a proposal fixed. Not confirmed: the tests with workbooks saved by Excel, which need workbooks from the maintainer, and Python 3.15, which this machine does not have.
