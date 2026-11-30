@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kirimasim-regress"
+dynamic = ["version"]
+description = "Runs a SystemVerilog verification plan as a regression and reports by plan item"
+readme = "README.md"
+license = "Apache-2.0 WITH LLVM-exception"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["openpyxl>=3.1.5,<3.2"]
+
+[project.scripts]
+kirimasim-regress = "kirimasim_regress.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "kirimasim_regress.__version__" }
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
