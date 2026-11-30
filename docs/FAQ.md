@@ -229,6 +229,10 @@ From M4, exploring seeds run in rounds. When a round has ended, the tool merges 
 
 No. From M4 it ranks the passing runs by the goals and points that only they reach, and gives the smallest set of runs it finds that keeps the merged coverage, as advice for a short regression. It never takes a test or a seed out of the plan: a run that adds no coverage can still be the one that finds a fault. [Random verification](PLAN.md#random-verification)
 
+### Why did coverage checks fail after the simulator was updated?
+
+The form of a simulator's coverage file can change between versions, while the counts stay right. Two UVM examples of the corpus fail with Verilator 5.054 and pass with 5.052 for this reason: 5.054 writes the name of a covergroup's bin under another key and with another name. So the planned adapters read a coverage file only of the versions they were checked with, and give "not measured" for another version, with the version in the report. Results are compared only between runs of the same simulator version. [How coverage is counted](PLAN.md#how-coverage-is-counted) · [The additional check with UVM](PLAN.md#an-additional-check-with-uvm)
+
 ## CI and cluster execution
 
 ### Will GitLab create a job for every seed? Where does Slurm fit?
