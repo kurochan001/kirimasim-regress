@@ -712,6 +712,8 @@ M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the ad
 
 M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it, and M1d was implemented the same day.
 
+M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1 is accepted on the corpus and runs kirimasim through the corpus's own commands. On 2026-12-01 the maintainer approved every recommendation of it.
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1151,3 +1153,5 @@ M1c was implemented on 2026-12-01. "Judging", "Regression exit codes" and "Comma
 On 2026-12-01 M1d was proposed in `docs/notes/m1d-proposal.md`, and the maintainer approved every recommendation of it: the commands `plan export`, `plan check` (exit codes 0, 1 and 2) and `plan dump`, `plan export --xlsx`, the form of the TOML copy and of the dump, and a warning, not an error, for a stale copy at run time, which decides the open question "Two files for one plan".
 
 M1d was implemented on 2026-12-01. "Keeping an Excel plan under version control" names the commands as fixed, and "Risks and open questions" records that a stale copy at run time stays a warning. The example of the dump in the M1d proposal now has the quoting that `plan dump` prints. With the corpus's workbook, workbook, copy, workbook and copy again gave the same bytes.
+
+On 2026-12-01 M1e was proposed in `docs/notes/m1e-proposal.md`, and the maintainer approved every recommendation of it: the runs with Icarus Verilog against `tools/run_regression.py` and with kirimasim against the corpus's run at the same commit, kirimasim through the corpus's own commands as they are (which decides the question left to M1 in "Tests that are runner scripts"), the comparison at `4f29ce63`, and kirimasim's suites and the UVM check left for later.

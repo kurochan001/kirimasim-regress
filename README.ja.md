@@ -249,7 +249,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | --- | --- |
 | `docs/PLAN.ja.md` | 設計計画。入力、実行、判定、カバレッジ、出力、マイルストーン、必要な承認 |
 | `docs/GLOSSARY.ja.md`、`docs/FAQ.ja.md` | 用語集とよくある質問 |
-| `docs/notes/` | 決定ごとの提案。M0、M1a から M1d、ローカル GitLab CI、M5 のワークロードマネージャー |
+| `docs/notes/` | 決定ごとの提案。M0、M1a から M1e、ローカル GitLab CI、M5 のワークロードマネージャー |
 | `docs/images/` | 文書で使う図。英語版と日本語版がある |
 | `examples/lsi-verification-method/` | 受入用の計画の生成スクリプトとその説明 |
 | `tests/` | コマンド、生成スクリプト、検査の単体テスト |
