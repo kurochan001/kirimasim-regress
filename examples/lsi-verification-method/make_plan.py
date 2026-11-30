@@ -14,6 +14,10 @@ With --examples uvm it selects instead the simulation examples that need only
 Verilator, make, a C++ compiler and the UVM library. Their plan writes
 {uvm_home} for the place of that library, which differs between machines.
 
+With --examples spice it selects the simulation examples that run ngspice, alone
+or with Icarus Verilog or Verilator. Their runners find the pinned ngspice
+through the command lsi-ngspice-config, which has to come first in PATH.
+
 Each test carries the time limits of tools/run_regression.py: a job limit of
 10800 s and no limit for each command, unless --job-timeout, --command-timeout,
 --child-timeout or --build-timeout give those of a reference run.
@@ -50,6 +54,10 @@ SETS = {
             lambda entry: (set(entry["tools"]) == {"c++", "make", "verilator"}
                            and "uvm-home" in entry["options"]
                            and set(entry["options"]) <= {"timeout", "build-timeout", "uvm-home"})),
+    "spice": ("lsi-verification-method examples with ngspice",
+              lambda entry: ("lsi-ngspice-config" in entry["tools"]
+                             and set(entry["tools"]) <= {"lsi-ngspice-config", "iverilog", "vvp",
+                                                         "verilator", "make", "c++"})),
 }
 MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
 JOB_TIMEOUT = 10800  # The default of --job-timeout in tools/run_regression.py, in seconds.
@@ -387,9 +395,9 @@ def main(argv=None):
     p.add_argument("--headings", choices=tuple(HEADINGS), default="en",
                    help="the language of a workbook's headings (default: %(default)s)")
     p.add_argument("--examples", choices=tuple(SETS), default="icarus",
-                   help="the set of examples: those that need only Icarus Verilog, or the UVM examples "
-                        "on Verilator, whose plan writes {uvm_home} for the place of the UVM library "
-                        "(default: %(default)s)")
+                   help="the set of examples: those that need only Icarus Verilog; the UVM examples "
+                        "on Verilator, whose plan writes {uvm_home} for the place of the UVM library; "
+                        "or the examples that run ngspice (default: %(default)s)")
     for name, default, reference in (
             ("job-timeout", JOB_TIMEOUT, "each test's timeout, the limit of the whole job"),
             ("command-timeout", None, "each test's command_timeout, passed to runners through --timeout"),

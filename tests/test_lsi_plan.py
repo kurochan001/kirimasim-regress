@@ -351,6 +351,26 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
         self.assertNotIn("{uvm_home}", make_plan.to_json(icarus))
 
+    def test_spice_set_takes_the_examples_that_run_ngspice(self):
+        spice = {"script": "examples/s/run.py", "kind": "simulation", "profile": True, "options": ["timeout"]}
+        registry = dict(REGISTRY, examples=REGISTRY["examples"] + [
+            dict(spice, id="s-alone", tools=["lsi-ngspice-config"]),
+            dict(spice, id="s-with-icarus", tools=["iverilog", "lsi-ngspice-config", "vvp"]),
+            dict(spice, id="s-with-verilator", tools=["c++", "lsi-ngspice-config", "verilator"],
+                 options=["build-timeout", "timeout"]),
+            dict(spice, id="s-needs-a-solver", tools=["lsi-ngspice-config", "z3"]),
+            dict(spice, id="s-formal", kind="formal", tools=["lsi-ngspice-config"]),
+        ])
+        common = dict(profile="smoke", seed=17, registry_sha256="0" * 64, commit="abc")
+        plan = make_plan.make_plan(registry, examples="spice", build_timeout=600, **common)
+        self.assertEqual([item["id"] for item in plan["item"]], ["s-alone", "s-with-icarus", "s-with-verilator"])
+        self.assertEqual(plan["plan"]["name"], "lsi-verification-method examples with ngspice")
+        self.assertEqual(plan["item"][2]["test"][0]["args"],
+                         ["--profile", "smoke", "--seed", "17", "--build-timeout", "600.0"])
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+        icarus = make_plan.make_plan(registry, **common)
+        self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
+
     def test_cli_headings_apply_to_a_workbook_only(self):
         result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", ".", "--headings", "ja",
                                  "--out", "plan.json"], capture_output=True, text=True)
