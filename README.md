@@ -185,7 +185,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 
 ## Roadmap
 
-![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2 for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](docs/images/milestones.svg)
+![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](docs/images/milestones.svg)
 
 | Milestone | Planned scope |
 | --- | --- |

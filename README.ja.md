@@ -185,7 +185,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 
 ## ロードマップ
 
-![M0 から M6 までのマイルストーンの順序と、それぞれが待つもの。M1 は kirimasim の P10 M1、M3b は kirimasim の P5.5 と P10 M2、M3c は Verilator、M5 は Slurm、M6 は kirimasim の P9 と P11。](docs/images/milestones.ja.svg)
+![M0 から M6 までのマイルストーンの順序と、それぞれが待つもの。M1 は kirimasim の P10 M1、M3b は kirimasim の P5.5 と P10 M2b、M3c は Verilator、M5 は Slurm、M6 は kirimasim の P9 と P11。](docs/images/milestones.ja.svg)
 
 | マイルストーン | 計画している内容 |
 | --- | --- |

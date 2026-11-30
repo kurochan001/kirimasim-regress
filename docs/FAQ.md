@@ -20,7 +20,7 @@ The runner will need openpyxl from M1a, the first part of M1, because a team's p
 
 ### Which kirimasim will the runner need?
 
-The planned kirimasim adapter targets the latest main of kirimasim. It reads the result file of `--result=<file>` and passes `--fail-on-error`, which kirimasim added in P10 M1 on 2026-11-29. The 0.3.0 release of 2026-11-26 has neither, and the tool will not start tests on such a kirimasim. The project version on main is still 0.3.0, so tell builds apart by the commit that `kirimasim --version` prints. Plan generation needs no simulator. [kirimasim adapter](PLAN.md#judging) · [kirimasim phases](GLOSSARY.md#kirimasim-phases-and-terms)
+The planned kirimasim adapter targets the latest main of kirimasim. It reads the result file of `--result=<file>` and passes `--fail-on-error`, which kirimasim added in P10 M1 on 2026-11-29. The 0.3.0 release of 2026-11-27 has neither, and the tool will not start tests on such a kirimasim. The project version on main is still 0.3.0, so tell builds apart by the commit that `kirimasim --version` prints. Plan generation needs no simulator. [kirimasim adapter](PLAN.md#judging) · [kirimasim phases](GLOSSARY.md#kirimasim-phases-and-terms)
 
 ### How can I generate a nightly plan and check which inputs it used?
 
@@ -165,7 +165,7 @@ Choose tests with `--item`, `--test`, `--tag` or `--priority`. The tests that ar
 
 ### What happens when I press Ctrl-C?
 
-The planned tool stops launching jobs and sends each running simulator its graceful stop signal once: SIGINT for kirimasim, which then writes its result file and exits with code 130. After the grace period it kills what is left of each job, and releases a job's slots only when no process of it can still run. The results so far are written and marked incomplete, and the regression exits with code 130. [Running](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes) · [How a job is ended](images/job-shutdown.svg)
+The planned tool stops launching jobs and sends each running simulator its graceful stop signal once: SIGINT for kirimasim, which then writes its result file and exits with code 130 if its simulation has started; while it compiles, it ends at once with no result file. After the grace period it kills what is left of each job, and releases a job's slots only when no process of it can still run. The results so far are written and marked incomplete, and the regression exits with code 130. [Running](PLAN.md#running) · [Regression exit codes](PLAN.md#regression-exit-codes) · [How a job is ended](images/job-shutdown.svg)
 
 ### Why do tests time out only at a higher `-j`?
 
@@ -219,7 +219,7 @@ Write the exclusion in the plan, with its reason, its evidence and the person wh
 
 ### Can kirimasim measure code coverage?
 
-Not yet: kirimasim has no plan for code coverage of the design. M3c measures it through the Verilator adapter, and a code coverage goal run on kirimasim is "not measured". This project proposes a phase for it, P12, to kirimasim. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim)
+Not yet. kirimasim proposed code coverage of the design as P12 on 2026-11-30; it is not approved, apart from its place in the order. Until it is done, M3c measures it through the Verilator adapter, and a code coverage goal run on kirimasim is "not measured". [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim)
 
 ### When does seed exploration stop?
 
