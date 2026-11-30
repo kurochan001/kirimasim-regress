@@ -48,7 +48,9 @@ class Icarus:
 
     def version(self):
         try:
-            result = subprocess.run([self.iverilog, "-V"], capture_output=True, text=True, errors="replace")
+            with tempfile.TemporaryDirectory() as directory:
+                result = subprocess.run([self.iverilog, "-V"], capture_output=True, text=True, errors="replace",
+                                        cwd=directory)
         except OSError as error:
             return f"not found: {error}"
         return (result.stdout or result.stderr).splitlines()[0] if (result.stdout or result.stderr) else ""
@@ -93,7 +95,9 @@ class Kirimasim:
 
     def version(self):
         try:
-            result = subprocess.run([self.command, "--version"], capture_output=True, text=True, errors="replace")
+            with tempfile.TemporaryDirectory() as directory:  # a build may write files where it runs
+                result = subprocess.run([self.command, "--version"], capture_output=True, text=True,
+                                        errors="replace", cwd=directory)
         except OSError as error:
             return f"not found: {error}"
         return result.stdout.splitlines()[0] if result.stdout else result.stderr.strip()
@@ -107,7 +111,8 @@ class Kirimasim:
             result_file = Path(directory) / "probe.json"
             try:
                 result = subprocess.run([self.command, "--fail-on-error", f"--result={result_file}", "parse",
-                                         str(probe)], capture_output=True, text=True, errors="replace")
+                                         str(probe)], capture_output=True, text=True, errors="replace",
+                                        cwd=directory)
             except OSError:
                 return None
             return result.returncode == 0 and result_file.is_file()
