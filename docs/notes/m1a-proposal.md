@@ -2,7 +2,7 @@
 
 [日本語](m1a-proposal.ja.md) · [Design plan](../PLAN.md#milestones) · [Verification plan](../PLAN.md#verification-plan) · [Open points for the proposals](../PLAN.md#open-points-for-the-proposals)
 
-The English text is the original. Proposed on 2026-12-01. It fixes the names and forms that the plan leaves as drafts for M1a, and decides the six open points of M1a.
+The English text is the original. Proposed on 2026-12-01. On 2026-12-01 the maintainer approved every recommendation of this note, the items of "Approvals this proposal needs" among them. It fixes the names and forms that the plan leaves as drafts for M1a, and decides the six open points of M1a.
 
 ## Purpose
 

@@ -694,7 +694,7 @@ The maintainer approved stage L for local GitLab CI after M1e acceptance and bef
 
 M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it, and M0 was implemented the same day: the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI, and the rules in `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`. The first run of CI on GitHub, and the maintainer's approval of M0 as done, are to come.
 
-M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a.
+M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a. On 2026-12-01 the maintainer approved every recommendation of it.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -854,12 +854,12 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 The review of 2026-12-01 found these points that the plan leaves open. Each is decided in the proposal named, by the maintainer.
 
 - M0. The rules for contributors say which sources may be read. Surfer is under the EUPL-1.2, a copyleft licence. Whether the WCP client of `view` may be written from Surfer's source, or only from its documents, is decided there. Decided on 2026-12-01: code under the EUPL is not read, and the client is written from Surfer's documentation and its behaviour.
-- M1a. A Seeds cell of `17` is a count. A list of one seed has no form in a cell or in CSV, and `plan export --xlsx` must write one that reads back (M1d).
-- M1a. `.` and `..` fit the characters allowed in a test's name. Two names that differ only in case share one directory on the default file system of macOS.
-- M1a. A seed written twice in a list would share the directory of the first.
-- M1a. The names of paths of the configuration file and the fields `{name}`, `{value}`, `{path}` and `{seed}` of `input_arg`, `param_arg` and `seed_arg` share one form. There is no way to write a brace itself, and it is not said whether a name inside quotes in the Args cell is replaced; `make_plan.py` writes `'{uvm_home}'` in quotes.
-- M1a. A test whose `cpus` is more than `-j` can never start. Full-width characters are reported, but the check of the plan lists them neither as an error nor as a warning.
-- M1a. What a relative path in the configuration file is relative to, and where the tool finds the project's file and the personal one.
+- M1a. A Seeds cell of `17` is a count. A list of one seed has no form in a cell or in CSV, and `plan export --xlsx` must write one that reads back (M1d). Decided on 2026-12-01: a list is written in brackets, `[17]` or `[4; 9]`.
+- M1a. `.` and `..` fit the characters allowed in a test's name. Two names that differ only in case share one directory on the default file system of macOS. Decided on 2026-12-01: a name may not start with `.` or `-`, and two names that differ only in case are the same name.
+- M1a. A seed written twice in a list would share the directory of the first. Decided on 2026-12-01: a seed written twice in a list is an error.
+- M1a. The names of paths of the configuration file and the fields `{name}`, `{value}`, `{path}` and `{seed}` of `input_arg`, `param_arg` and `seed_arg` share one form. There is no way to write a brace itself, and it is not said whether a name inside quotes in the Args cell is replaced; `make_plan.py` writes `'{uvm_home}'` in quotes. Decided on 2026-12-01: `{name}`, `{value}`, `{path}` and `{seed}` are reserved, `{{` and `}}` are braces themselves, and names are filled after the Args cell is split, inside quotes too.
+- M1a. A test whose `cpus` is more than `-j` can never start. Full-width characters are reported, but the check of the plan lists them neither as an error nor as a warning. Decided on 2026-12-01: `cpus` above `-j` is an error before any job starts (M1b), and full-width digits or separators where a number, list or name is needed are an error.
+- M1a. What a relative path in the configuration file is relative to, and where the tool finds the project's file and the personal one. Decided on 2026-12-01: a relative path is relative to the directory of its file; the project's file is `kirimasim-regress.toml` in the plan's directory or the nearest parent; the personal one is named by `KIRIMASIM_REGRESS_CONFIG`, or else is `~/.config/kirimasim-regress/config.toml`.
 - M1b. A run that writes to its log without end can fill the disk before its time limit. The log has no limit of size.
 - M1b. Each job starts in its own session, out of reach of a CI runner that ends the tool's process group. If CI kills the tool before its grace period ends, the jobs stay. The grace period has to fit inside that of CI, and L2 tests a cancelled job. The mechanism on macOS is not confirmed (see "A job is ended with every process it started").
 - M1b. A runner script has no field that turns waveforms on, so a rerun with waveforms of a script test is not defined. The plan's rule that removes the large files of passing runs has no field either.
@@ -1115,3 +1115,5 @@ The M0 proposal called the rules E4, E7, E9 and F ruff's default rules, which wa
 M0 was implemented on 2026-12-01, one purpose per commit: the lines of the licence, the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI and the rules. `tools/local_ci.py` passed on macOS (arm64) with Python 3.11 to 3.14. CI on GitHub had not run yet, as nothing was pushed.
 
 On 2026-12-01 M1a was proposed in `docs/notes/m1a-proposal.md`: the model of a plan and its keys, seeds with a list in brackets, names, names in braces, the declared columns of parameters and settings files, the reading of workbooks, mappings and CSV, the configuration files, the errors and warnings of `plan validate`, and the JSON of a plan with its digest.
+
+On 2026-12-01 the maintainer approved every recommendation of the M1a proposal. The six M1a points of "Open points for the proposals" record their decisions.
