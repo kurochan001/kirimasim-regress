@@ -31,7 +31,7 @@ python3 examples/lsi-verification-method/make_plan.py \
     --lsi ../lsi-regress-example --profile nightly --seed 23 --out lsi-nightly.toml
 ```
 
-Open `lsi-nightly.toml`. Under `[plan]`, look for `profile = "nightly"` and `seed = 23`. Under `[plan.source]`, `commit` identifies the corpus checkout and `registry_sha256` identifies the exact registry bytes. The commit field is empty for an exported directory without Git metadata. [Generator and source fields](../examples/lsi-verification-method/README.md)
+Open `lsi-nightly.toml`. Under `[plan.source]`, look for `profile = "nightly"` and `seed = 23`; there, `commit` identifies the corpus checkout and `registry_sha256` identifies the exact registry bytes. The commit field is empty for an exported directory without Git metadata. [Generator and source fields](../examples/lsi-verification-method/README.md)
 
 ### What if the script path in the generated plan is missing from this repository?
 

@@ -18,13 +18,13 @@ Script paths in the generated plan are relative to the corpus checkout. When the
 
 ## What the plan contains
 
-The plan has the shape of the draft schema in the [plan](../../docs/PLAN.md#verification-plan). In the table below, the prefixes `plan`, `item` and `test` are the TOML tables `[plan]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `timeout`, `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, and `command_timeout` when it is given, stands once in the sheet `defaults`; a field that differs between tests has a column of its own name. The keys under `plan` other than `name` are this generator's; the M1a proposal decides whether the schema keeps them.
+The plan has the shape of the model of the [M1a proposal](../../docs/notes/m1a-proposal.md#the-model-of-a-plan), and `kirimasim-regress plan validate` reads it. In the table below, the prefixes `plan`, `defaults`, `item` and `test` are the TOML tables `[plan]`, `[defaults]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `timeout`, `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, and `command_timeout` when it is given, stands once in the defaults: in `[defaults]`, and in the sheet `defaults` of the workbook. A field that differs between tests stays with each test, and has a column of its own name in the workbook. So the three forms hold the same plan, and `plan export --json` gives the same JSON for each.
 
 | Key | What it holds |
 | --- | --- |
 | `plan.name` | A fixed name for this corpus plan |
-| `plan.profile`, `plan.seed` | The `--profile` and `--seed` the plan was made with. Each test whose runner takes a profile has them in its `args` too |
-| `plan.source` | Where the plan came from: `repository`, `commit` (empty without Git metadata), `registry` and `registry_sha256` |
+| `plan.source` | Where the plan came from: `repository`, `commit` (empty without Git metadata), `registry` and `registry_sha256`, and the `profile` and `seed` it was made with. Each test whose runner takes a profile has them in its `args` too |
+| `defaults` | The fields that every test gives the same value |
 | `item.id`, `item.title` | The example's `id` and, when the registry has one, its `summary` |
 | `test.name` | The job name of `tools/run_regression.py`: the example's `id`, then `-<key><value>` for each matrix key |
 | `test.script`, `test.args` | The runner script, relative to the corpus checkout, and its arguments |

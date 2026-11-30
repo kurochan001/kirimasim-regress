@@ -31,7 +31,7 @@ python3 examples/lsi-verification-method/make_plan.py \
     --lsi ../lsi-regress-example --profile nightly --seed 23 --out lsi-nightly.toml
 ```
 
-`lsi-nightly.toml` を開き、`[plan]` の `profile = "nightly"` と `seed = 23` を確認します。`[plan.source]` の `commit` は題材のコミットを、`registry_sha256` は読み込んだ登録表のバイト列を識別します。Git の管理情報がないコピーではコミット欄は空になります。[生成スクリプトと記録する情報](../examples/lsi-verification-method/README.ja.md)
+`lsi-nightly.toml` を開き、`[plan.source]` の `profile = "nightly"` と `seed = 23` を確認します。そこの `commit` は題材のコミットを、`registry_sha256` は読み込んだ登録表のバイト列を識別します。Git の管理情報がないコピーではコミット欄は空になります。[生成スクリプトと記録する情報](../examples/lsi-verification-method/README.ja.md)
 
 ### 生成した計画に書かれたスクリプトが、このリポジトリに見つからないのはなぜですか？
 

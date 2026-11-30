@@ -41,9 +41,10 @@ def read_workbook(data):
         return rows[0], rows[1:]
 
     about, defaults = dict(table("about")[1]), dict(table("defaults")[1])
-    plan = {"plan": {"name": about["name"], "profile": about["profile"], "seed": about["seed"],
-                     "source": {key: about.get("source." + key) or ""
-                                for key in ("repository", "commit", "registry", "registry_sha256")}},
+    plan = {"plan": {"name": about["name"],
+                     "source": {key: about.get("source." + key) if key == "seed" else about.get("source." + key) or ""
+                                for key in ("repository", "commit", "registry", "registry_sha256", "profile",
+                                            "seed")}},
             "item": []}
     head, rows = table("plan")
     # English and Japanese headings name the same columns.
@@ -59,16 +60,24 @@ def read_workbook(data):
         if cells["test"] is None:
             continue
         test = {"name": cells["test"], "script": cells["script"], "args": shlex.split(cells["args"] or "")}
-        for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "pass.exit_codes"):
-            value = cells.get(key) if cells.get(key) is not None else defaults.get(key)
-            if value is None:
-                continue
-            if key == "pass.exit_codes":
-                test["pass"] = {"exit_codes": [int(code) for code in str(value).split(";")]}
-            else:
-                test[key] = value
+        fields(test, cells)
         plan["item"][-1]["test"].append(test)
+    if defaults:
+        plan["defaults"] = fields({}, defaults)
     return plan
+
+
+def fields(target, cells):
+    """The shared fields of a row or of the sheet defaults, as make_plan.py writes them."""
+    for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "pass.exit_codes"):
+        value = cells.get(key)
+        if value is None:
+            continue
+        if key == "pass.exit_codes":
+            target["pass"] = {"exit_codes": [int(code) for code in str(value).split(";")]}
+        else:
+            target[key] = value
+    return target
 
 REGISTRY = {
     "schema_version": 1,
@@ -210,8 +219,9 @@ class MakePlanTests(unittest.TestCase):
     def test_time_limits_are_those_of_the_reference_runner_by_default(self):
         plan, _, _ = self.plan()
         tests = [test for item in plan["item"] for test in item["test"]]
-        self.assertEqual({test["timeout"] for test in tests}, {"10800s"})
-        self.assertFalse(any("command_timeout" in test for test in tests))
+        self.assertEqual(plan["defaults"]["timeout"], "10800s")
+        self.assertFalse(any("timeout" in test or "command_timeout" in test for test in tests))
+        self.assertNotIn("command_timeout", plan["defaults"])
         self.assertFalse(any("-timeout" in arg for test in tests for arg in test["args"]))
 
     def test_time_limits_of_a_reference_run(self):
@@ -220,7 +230,7 @@ class MakePlanTests(unittest.TestCase):
         limits = dict(job_timeout=900, command_timeout=70, child_timeout=900, build_timeout=600)
         plan, _, _ = self.plan(**limits)
         plain, matrix = plan["item"][0]["test"][0], plan["item"][1]["test"][0]
-        self.assertEqual((plain["timeout"], matrix["timeout"]), ("900s", "900s"))
+        self.assertEqual(plan["defaults"]["timeout"], "900s")  # every test has it: it stands in the defaults
         # Only a runner that takes --timeout gets command_timeout, which the tool passes through it.
         self.assertNotIn("command_timeout", plain)
         self.assertEqual((matrix["timeout_arg"], matrix["command_timeout"]), ("--timeout", "70s"))
@@ -260,10 +270,10 @@ class MakePlanTests(unittest.TestCase):
 
     def test_profile_seed_and_source_are_recorded(self):
         plan, _, _ = self.plan(profile="nightly", seed=5)
-        self.assertEqual((plan["plan"]["profile"], plan["plan"]["seed"]), ("nightly", 5))
+        self.assertEqual((plan["plan"]["source"]["profile"], plan["plan"]["source"]["seed"]), ("nightly", 5))
         self.assertEqual(plan["plan"]["source"]["commit"], "abc")
         self.assertEqual(plan["item"][0]["title"], "plain example")
-        self.assertEqual(plan["item"][0]["test"][0]["pass"]["exit_codes"], [0])
+        self.assertEqual(plan["defaults"]["pass"]["exit_codes"], [0])
 
     def test_summary_round_trips_in_both_formats(self):
         title = '検証🔬 "quoted" \\path ' + "".join(chr(n) for n in range(32)) + "\x7f"
@@ -287,7 +297,7 @@ class MakePlanTests(unittest.TestCase):
                     if accepted:
                         self.assertEqual(result.returncode, 0, result.stderr)
                         plan = json.loads(out.read_text(encoding="utf-8"))
-                        self.assertEqual(plan["plan"]["seed"], seed)
+                        self.assertEqual(plan["plan"]["source"]["seed"], seed)
                         self.assertIn(str(seed), plan["item"][0]["test"][0]["args"])
                     else:
                         self.assertEqual(result.returncode, 2, result.stderr)
@@ -320,7 +330,7 @@ class MakePlanTests(unittest.TestCase):
     def test_workbook_headings_in_either_language_hold_the_same_plan(self):
         plan, _, _ = self.plan()
         plan = json.loads(json.dumps(plan))
-        plan["item"][1]["test"][0]["pass"]["exit_codes"] = [0, 3]  # exit codes differ: a column of `plan`
+        plan["item"][1]["test"][0]["pass"] = {"exit_codes": [0, 3]}  # one test's own: a column of `plan`
         for language in make_plan.HEADINGS:
             with self.subTest(language):
                 self.assertEqual(read_workbook(make_plan.to_xlsx(plan, language)), plan)
@@ -401,7 +411,7 @@ class MakePlanTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, f"2 examples, 5 tests -> {out}\n")
             written = out.read_bytes()
-            self.assertEqual(read_workbook(written)["plan"]["seed"], 17)
+            self.assertEqual(read_workbook(written)["plan"]["source"]["seed"], 17)
             control = dict(REGISTRY["examples"][1], summary="bell\x07")
             registry.write_text(json.dumps(dict(REGISTRY, examples=[control])), encoding="utf-8")
             result = subprocess.run(command, capture_output=True, text=True)

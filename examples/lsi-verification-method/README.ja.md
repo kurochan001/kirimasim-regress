@@ -18,13 +18,13 @@ python3 examples/lsi-verification-method/make_plan.py \
 
 ## 計画に書くもの
 
-計画の形は、[計画](../../docs/PLAN.ja.md#検証計画)のスキーマの案に従います。下の表の `plan`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `timeout`、`out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`。与えたときは `command_timeout` も）は、シート `defaults` に 1 回だけ書きます。テストによって違うフィールドは、その名前の列になります。`plan` の下のキーのうち `name` 以外は、この生成スクリプトのものです。スキーマに残すかどうかは、M1a の提案で決めます。
+計画の形は、[M1a の提案](../../docs/notes/m1a-proposal.ja.md#計画のモデル)のモデルに従い、`kirimasim-regress plan validate` がそれを読みます。下の表の `plan`、`defaults`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[defaults]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `timeout`、`out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`。与えたときは `command_timeout` も）は、既定値に 1 回だけ書きます。`[defaults]` と、ブックのシート `defaults` です。テストによって違うフィールドは各テストに残り、ブックではその名前の列になります。そのため 3 つの形は同じ計画を持ち、`plan export --json` はどれからも同じ JSON を書きます。
 
 | キー | 内容 |
 | --- | --- |
 | `plan.name` | この題材の計画の決まった名前 |
-| `plan.profile`、`plan.seed` | 計画を作ったときの `--profile` と `--seed`。プロファイルに対応するランナーのテストでは、`args` にも入る |
-| `plan.source` | 計画の元。`repository`、`commit`（Git の管理情報がなければ空）、`registry`、`registry_sha256` |
+| `plan.source` | 計画の元。`repository`、`commit`（Git の管理情報がなければ空）、`registry`、`registry_sha256` と、計画を作ったときの `profile` と `seed`。プロファイルに対応するランナーのテストでは、`args` にも入る |
+| `defaults` | すべてのテストで同じ値のフィールド |
 | `item.id`、`item.title` | 例の `id` と、登録表にあればその `summary` |
 | `test.name` | `tools/run_regression.py` のジョブの名前。例の `id` に、行列のキーごとの `-<key><value>` を続けたもの |
 | `test.script`、`test.args` | 題材のチェックアウトを基準にしたランナースクリプトのパスと、その引数 |

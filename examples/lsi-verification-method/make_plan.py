@@ -236,20 +236,39 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
             test["pass"] = {"exit_codes": [0]}
             item["test"].append(test)
         items.append(item)
+    defaults = shared_defaults(items)
     return {
         "plan": {
             "name": SETS[examples][0],
-            "profile": profile,
-            "seed": seed,
+            # How the plan was generated (docs/notes/m1a-proposal.md, "The model of a plan").
             "source": {
                 "repository": "https://github.com/kurochan001/lsi-verification-method",
                 "commit": commit,
                 "registry": "tools/regressions.json",
                 "registry_sha256": registry_sha256,
+                "profile": profile,
+                "seed": seed,
             },
         },
+        **({"defaults": defaults} if defaults else {}),
         "item": items,
     }
+
+
+# The fields that stand once in the defaults when every test gives them the same value.
+SHARED = ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "pass")
+
+
+def shared_defaults(items):
+    """Move each field that every test gives the same value into the defaults, as docs/PLAN.md says."""
+    tests = [test for item in items for test in item["test"]]
+    defaults = {}
+    for key in SHARED:
+        if tests and all(key in test and test[key] == tests[0][key] for test in tests):
+            defaults[key] = tests[0][key]
+            for test in tests:
+                del test[key]
+    return defaults
 
 
 def counts(plan):
@@ -273,11 +292,11 @@ def to_toml(plan):
         "",
         "[plan]",
         f"name = {toml_string(head['name'])}",
-        f"profile = {toml_string(head['profile'])}",
-        f"seed = {head['seed']}",
         "",
         "[plan.source]",
-    ] + [f"{k} = {toml_string(v)}" for k, v in source.items()]
+    ] + [f"{k} = {v if type(v) is int else toml_string(v)}" for k, v in source.items()]
+    if plan.get("defaults"):
+        lines += ["", "[defaults]"] + toml_fields(plan["defaults"], "")
     for item in plan["item"]:
         lines += ["", "[[item]]", f"id = {toml_string(item['id'])}"]
         if "title" in item:
@@ -289,12 +308,20 @@ def to_toml(plan):
             for key in ("name", "script"):
                 lines.append(f"  {key} = {toml_string(test[key])}")
             lines.append(f"  args = {toml_list(test['args'])}")
-            for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit"):
-                if key in test:
-                    lines.append(f"  {key} = {toml_string(test[key])}")
-            codes = ", ".join(str(c) for c in test["pass"]["exit_codes"])
-            lines.append(f"  pass.exit_codes = [{codes}]")
+            lines += toml_fields(test, "  ")
     return "\n".join(lines) + "\n"
+
+
+def toml_fields(table, indent):
+    """The shared fields of a test or of the defaults, in the order of SHARED."""
+    lines = []
+    for key in SHARED:
+        if key == "pass" and key in table:
+            codes = ", ".join(str(c) for c in table["pass"]["exit_codes"])
+            lines.append(f"{indent}pass.exit_codes = [{codes}]")
+        elif key in table:
+            lines.append(f"{indent}{key} = {toml_string(table[key])}")
+    return lines
 
 
 def exit_codes_cell(codes):
@@ -314,13 +341,13 @@ def workbook_sheets(plan, headings="en"):
     names = HEADINGS[headings]
     head, source = plan["plan"], plan["plan"]["source"]
     tests = [test for item in plan["item"] for test in item["test"]]
-    fields = {key: [t.get(key) for t in tests]
-              for key in ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit")}
-    fields["pass.exit_codes"] = [exit_codes_cell(t["pass"]["exit_codes"]) for t in tests]
-    shared = {key: values[0] for key, values in fields.items()
-              if values and values[0] is not None and len(set(values)) == 1}
-    columns = [key for key, values in fields.items()
-               if key not in shared and any(v is not None for v in values)]
+    fields = {("pass.exit_codes" if key == "pass" else key):
+              [exit_codes_cell(t[key]["exit_codes"]) if key == "pass" and key in t else t.get(key) for t in tests]
+              for key in SHARED}
+    shared = {("pass.exit_codes" if key == "pass" else key):
+              exit_codes_cell(value["exit_codes"]) if key == "pass" else value
+              for key, value in plan.get("defaults", {}).items()}
+    columns = [key for key, values in fields.items() if any(v is not None for v in values)]
     rows = [[names[key] for key in ("id", "title", "test", "script", "args")]
             + [names.get(key, key) for key in columns]]
     position = iter(range(len(tests)))
@@ -337,8 +364,7 @@ def workbook_sheets(plan, headings="en"):
     return {
         "plan": rows,
         "defaults": [pair] + [[key, value] for key, value in shared.items()],
-        "about": [pair, ["name", head["name"]], ["profile", head["profile"]],
-                  ["seed", head["seed"]]] + [["source." + key, value] for key, value in source.items()],
+        "about": [pair, ["name", head["name"]]] + [["source." + key, value] for key, value in source.items()],
     }
 
 
