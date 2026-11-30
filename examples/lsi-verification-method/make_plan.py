@@ -56,6 +56,9 @@ JOB_TIMEOUT = 10800  # The default of --job-timeout in tools/run_regression.py, 
 # The limits that tools/run_regression.py passes to a runner as its own arguments,
 # in that runner's order, when the registry entry lists the option.
 RUNNER_LIMITS = ("child-timeout", "build-timeout")
+# The runner options that this generator writes as tools/run_regression.py does. That
+# runner also passes others, such as --python, which a plan here would lack.
+OPTIONS = {"timeout", "uvm-home", *RUNNER_LIMITS}
 # The headings of the generic workbook layout in docs/PLAN.md and docs/PLAN.ja.md.
 # Both languages name the same columns. Other fields keep their key as the heading.
 HEADINGS = {
@@ -187,9 +190,17 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
               "build-timeout": build_timeout}
     for name, value in limits.items():
         check_seconds(name, value)
+    selected = select(registry, examples)
+    if not selected:
+        raise ValueError(f"the registry has no examples of the set {examples!r}")
+    for entry in selected:
+        other = sorted(set(entry["options"]) - OPTIONS)
+        if other:
+            raise ValueError(f"{entry['id']} takes " + ", ".join("--" + o for o in other)
+                             + ", which tools/run_regression.py can pass and make_plan.py does not write")
     items = []
     test_names = set()
-    for entry in select(registry, examples):
+    for entry in selected:
         item = {"id": entry["id"]}
         if entry.get("summary"):
             item["title"] = entry["summary"]

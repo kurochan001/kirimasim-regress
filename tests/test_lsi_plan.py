@@ -159,6 +159,8 @@ class MakePlanTests(unittest.TestCase):
             (dict(REGISTRY, examples=[dict(good, id="..")]), "example id"),
             (dict(REGISTRY, examples=[dict(good, summary=["not text"])]), "summary"),
             (dict(REGISTRY, examples=[dict(good, summary="\ud800")]), "utf-8"),
+            (dict(REGISTRY, examples=[dict(good, options=["timeout", "python"])]), "takes --python"),
+            (dict(REGISTRY, examples=[REGISTRY["examples"][2]]), "no examples of the set 'icarus'"),
         ]
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
