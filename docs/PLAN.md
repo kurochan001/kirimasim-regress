@@ -479,6 +479,25 @@ id = "UART-010"
 
 The example is an illustration, and its names are drafts.
 
+### Analog simulations with SPICE
+
+No adapter of this tool runs SPICE, and kirimasim does not simulate analog circuits: its README puts analog and mixed-signal simulation outside its language targets. A SPICE simulation enters a regression as a runner-script test. The script runs the simulator, compares what it measured with what it expects, and writes an exit code and a JUnit file, which the tool judges as for any runner script (see "Tests that are runner scripts").
+
+- Corners. A corner of process, temperature and supply is a test with parameters of its own (see "Parameters of a test"), which `param_arg` passes to the script.
+- Netlists and models. The netlist and the model cards that a test reads are its settings files (see "Settings files of a test"). Each attempt records their SHA-256, so that a changed model is not taken for the same test.
+- Monte Carlo. The seed of a Monte Carlo run reaches the script through `seed_arg`, as for any random test.
+- Analyses that do not end. A transient analysis that does not converge, or does not end, meets the test's `timeout`, and the tool ends it with every process it started.
+- The simulator. A SPICE simulator is found on `PATH`, like any command of a runner script. Commercial SPICE simulators are not run in this repository (principle 2); a team runs them through its own scripts or a local adapter.
+
+What the tool does not do for analog simulations:
+
+- Judge a measured value. The script compares values with their ranges or tolerances, and the tool sees its verdict. The report gives the numbers of the JUnit file's cases, not the values.
+- Coverage. The three kinds of coverage of this plan are those of digital designs.
+- Waveforms. Whether Surfer reads the output files of SPICE simulators is not confirmed, so `view` is not promised for them.
+- Mixed-signal simulation in one simulator. The corpus couples RTL and SPICE inside its runners, and the tool runs those runners like any other.
+
+The corpus has seven examples that run ngspice. `local-spice-regression` judges an RC filter, the delay of an inverter and a ring oscillator by their measured values against formulas and recorded ranges, over corners and Monte Carlo runs; the other six couple ngspice with Icarus Verilog or Verilator. `make_plan.py --examples spice` writes their plan. They are not part of the acceptance of M1.
+
 ## Coverage and random verification
 
 The tool measures no coverage and makes no stimulus: the simulator and the testbench do. The tool's part is to give each run its seed, to collect the coverage that each run wrote, to decide whether that coverage may be counted, to merge it, to compare it with the goals of the plan, and to report what is missing. The rules below follow the method documents of lsi-verification-method: [code coverage](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/code-coverage.md), [functional coverage](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/functional-coverage.md), [constrained-random verification](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/constrained-random-verification.md), [managing random search](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/random-search-management.md) and [metrics and closure](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/verification-metrics-and-closure.md).
@@ -1075,3 +1094,5 @@ The plan that `make_plan.py` wrote had no time limits: no `timeout` and no `comm
 A review of the whole plan on 2026-12-01 found points that the plan leaves open: in the rules for contributors, the plan's format, running, judging and the outputs. They are listed in "Open points for the proposals" with the proposal that decides each. Nothing of them is decided here.
 
 `make_plan.py --examples spice` writes the plan of the seven examples of the corpus that run ngspice, alone or with Icarus Verilog or Verilator. At `2a9aa2f` its 7 tests are identical to the jobs of `tools/run_regression.py --list` for the same examples, with the smoke profile and with the options of the nightly job, whose run of 2026-11-30 passed all seven.
+
+A new section, "Analog simulations with SPICE", says how a SPICE simulation runs as a runner-script test: corners as tests with parameters, netlists and models as settings files, Monte Carlo seeds through `seed_arg`, and `timeout` for an analysis that does not end. It also says what the tool does not do for analog simulations. The FAQ answers the same question.
