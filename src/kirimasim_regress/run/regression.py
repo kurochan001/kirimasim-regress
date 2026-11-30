@@ -1,0 +1,414 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Running a regression: selection, jobs, places, time limits, interrupts and outputs (M1b).
+
+docs/notes/m1b-proposal.md says what each part does. M1b runs runner-script
+tests; a test that names a build waits for the adapters of M1c and is recorded
+as error without being started.
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import platform
+import random
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import uuid
+import xml.etree.ElementTree as ET
+from collections import deque
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from kirimasim_regress import __version__
+from kirimasim_regress.plan import values as v
+from kirimasim_regress.plan.model import digest, effective, seed_list
+from kirimasim_regress.run.judge import judge
+from kirimasim_regress.run.processes import MARK, end_job, marked_pids
+
+ORDER = ("fail", "error", "timeout", "not run")
+GRACE = "10s"
+LOG_LIMIT = 2**30
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def stamp(moment):
+    return moment.isoformat(timespec="seconds").replace("+00:00", "Z") if moment else None
+
+
+def derive_seed(master, test, index):
+    """A seed of --random-seeds: the first 8 bytes of SHA-256 of "<master>:<test>:<index>", modulo 2**32."""
+    return int.from_bytes(hashlib.sha256(f"{master}:{test}:{index}".encode()).digest()[:8], "big") % 2**32
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def write_atomic(path, text):
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(text, encoding="utf-8")
+    os.replace(temporary, path)
+
+
+@dataclass
+class Run:
+    """One attempt of one test with one seed."""
+    item: str
+    test: str
+    seed: object
+    attempt: int
+    spec: dict
+    order: tuple
+    cpus: int = 1
+    wave: bool = False
+    command: list = field(default_factory=list)
+    klass: str = ""
+    reason: str = ""
+    first_error: str = ""
+    exit_code: object = None
+    start: object = None
+    end: object = None
+    directory: object = None
+    params: dict = field(default_factory=dict)
+    inputs: dict = field(default_factory=dict)
+    process: object = None
+    mark: str = ""
+    deadline: float = 0.0
+    log: object = None
+
+    @property
+    def seed_name(self):
+        return "unseeded" if self.seed is None else str(self.seed)
+
+    @property
+    def label(self):
+        return f"{self.test}/{self.seed_name}/attempt-{self.attempt}"
+
+
+@dataclass
+class Options:
+    out: object = None
+    jobs: int = 1
+    root: object = None
+    items: list = field(default_factory=list)
+    tests: list = field(default_factory=list)
+    tags: list = field(default_factory=list)
+    priority: object = None
+    random_seeds: bool = False
+    master_seed: object = None
+    wave_rerun: bool = False
+
+
+def is_selected(item, test, merged, options):
+    if options.priority is not None and not (item.get("priority") and item["priority"] <= options.priority):
+        return False
+    if not (options.items or options.tests or options.tags):
+        return True
+    return (item["id"].casefold() in {i.casefold() for i in options.items}
+            or test["name"].casefold() in {t.casefold() for t in options.tests}
+            or bool(set(merged.get("tags", [])) & set(options.tags)))
+
+
+class Regression:
+    def __init__(self, plan, settings, options, out=print):
+        self.plan, self.settings, self.options, self.say = plan, settings, options, out
+        self.model = plan.model
+        self.root = Path(options.root or plan.path.resolve().parent).resolve()
+        self.paths = settings.paths
+        self.grace = v.seconds(settings.get("run.grace", GRACE))
+        self.log_limit = settings.get("run.log_limit", LOG_LIMIT)
+        self.master = options.master_seed
+        if options.random_seeds and self.master is None:
+            self.master = random.SystemRandom().randrange(2**32)
+        self.id = uuid.uuid4().hex[:12]
+        self.records, self.unselected = [], []
+        self.interrupted = self.cleanup_failed = False
+        self.started = self.ended = None
+        self.attempts = {}
+
+    # Jobs ------------------------------------------------------------------------------------------
+
+    def runs(self):
+        """The runs of the selected tests, in the order of priority and of the plan."""
+        runs = []
+        for i, item in enumerate(self.model["item"]):
+            for j, test in enumerate(item.get("test", [])):
+                merged = effective(test, self.model["defaults"])
+                if not is_selected(item, test, merged, self.options):
+                    self.unselected.append((item["id"], test["name"]))
+                    continue
+                seeds = seed_list(test, self.model["defaults"])
+                if self.options.random_seeds and isinstance(merged.get("seeds"), int):
+                    seeds = [derive_seed(self.master, test["name"], k) for k in range(merged["seeds"])]
+                priority = item.get("priority", 10**9)
+                for seed in seeds:
+                    runs.append(self.new_run(item["id"], test["name"], seed, merged, (priority, i, j),
+                                             merged.get("cpus", 1)))
+        runs.sort(key=lambda run: run.order)
+        return runs
+
+    def new_run(self, item, test, seed, spec, order, cpus, wave=False):
+        key = (test, seed)
+        self.attempts[key] = self.attempts.get(key, 0) + 1
+        return Run(item, test, seed, self.attempts[key], spec, order, cpus, wave)
+
+    def fill(self, text, **names):
+        return v.fill(text, {**self.paths, **{k: str(x) for k, x in names.items()}})
+
+    def words(self, template, **names):
+        return [self.fill(word, **names) for word in shlex.split(template)]
+
+    def prepare(self, run):
+        """The command, the settings files and the parameters of a run; or its class if it cannot start."""
+        spec = run.spec
+        if "skip" in spec:
+            return "not run", f"skipped: {spec['skip']}"
+        if "build" in spec:
+            return "error", "no adapter: tests that name a build run from M1c"
+        for kind, path in sorted(spec.get("inputs", {}).items()):
+            source = self.root / self.fill(path)
+            if not source.is_file():
+                run.first_error = f"the settings file {kind} ({self.fill(path)}) does not exist"
+                return "error", "settings file missing"
+            run.inputs[kind] = {"path": self.fill(path), "sha256": sha256(source), "file": source}
+        run.params = dict(spec.get("params", {}))
+        run.directory = self.options.out / "runs" / run.test / run.seed_name / f"attempt-{run.attempt}"
+        script = self.root / self.fill(spec["script"])
+        if "interpreter" in spec:
+            command = self.words(spec["interpreter"]) + [str(script)]
+        elif script.suffix == ".py":
+            command = [sys.executable, str(script)]
+        else:
+            command = [str(script)]
+        command += [self.fill(arg) for arg in spec.get("args", [])]
+        if "out_arg" in spec:
+            command += [spec["out_arg"], str(run.directory / "out")]
+        if "timeout_arg" in spec and "command_timeout" in spec:
+            command += [spec["timeout_arg"], str(v.seconds(spec["command_timeout"]))]
+        if run.seed is not None and "seed_arg" in spec:
+            command += self.words(spec["seed_arg"], seed=run.seed)
+        for name, value in sorted(run.params.items()):
+            if "param_arg" in spec:
+                value = ("1" if value else "0") if isinstance(value, bool) else value
+                command += self.words(spec["param_arg"], name=name, value=value)
+        for kind, found in sorted(run.inputs.items()):
+            if kind not in spec.get("input_copy", {}) and "input_arg" in spec:
+                command += self.words(spec["input_arg"], name=kind, path=found["file"])
+        if run.wave and "wave_arg" in spec:
+            command += [self.fill(arg) for arg in spec["wave_arg"]]
+        run.command = command
+        return None
+
+    # Running ---------------------------------------------------------------------------------------
+
+    def start(self, run):
+        run.directory.mkdir(parents=True, exist_ok=False)
+        for kind, name in run.spec.get("input_copy", {}).items():
+            if kind in run.inputs:
+                shutil.copyfile(run.inputs[kind]["file"], run.directory / name)
+        env = dict(os.environ)
+        env.update({key: self.fill(value) for key, value in run.spec.get("env", {}).items()})
+        if run.spec.get("path"):
+            extra = [str((self.root / self.fill(p)).resolve()) for p in run.spec["path"]]
+            env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
+        run.mark = f"{self.id}.{run.test}.{run.seed_name}.{run.attempt}"
+        env[MARK] = run.mark
+        cwd = self.root / self.fill(run.spec["cwd"]) if "cwd" in run.spec else self.root
+        run.log = open(run.directory / "output.log", "wb")
+        run.start = now()
+        run.deadline = time.monotonic() + (v.seconds(run.spec["timeout"]) if "timeout" in run.spec else 10**9)
+        run.process = subprocess.Popen(run.command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=run.log,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+
+    def stop(self, run):
+        if not end_job(run.process, run.mark, self.grace):
+            self.cleanup_failed = True
+            run.reason = (run.reason + "; " if run.reason else "") + "cleanup error: a process of the job is left"
+
+    def finish(self, run, klass=None, reason=""):
+        run.log.close()
+        run.end = now()
+        run.exit_code = run.process.returncode
+        if klass is None:
+            if marked_pids(run.mark):
+                self.stop(run)
+            junit = run.directory / "out" / run.spec["junit"] if "junit" in run.spec else None
+            rules = run.spec.get("pass", {})
+            run.klass, run.reason, run.first_error = judge(run.exit_code, run.directory / "output.log", rules, junit,
+                                                           run.spec.get("junit_skipped") == "allow")
+        else:
+            run.klass, run.reason = klass, reason
+        self.record(run)
+
+    def record(self, run):
+        self.records.append(run)
+        row = {"item": run.item, "test": run.test, "seed": run.seed, "attempt": run.attempt,
+               "command": run.command, "class": run.klass, "reason": run.reason, "exit_code": run.exit_code,
+               "first_error": run.first_error, "start": stamp(run.start), "end": stamp(run.end),
+               "directory": str(run.directory.relative_to(self.options.out)) if run.directory else None,
+               "wave": run.wave, "params": run.params,
+               "inputs": {kind: {"path": found["path"], "sha256": found["sha256"]}
+                          for kind, found in run.inputs.items()}}
+        with open(self.options.out / "results.jsonl", "a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"schema": "kirimasim-regress.results/1", **row}, ensure_ascii=False) + "\n")
+        counts = {k: sum(1 for r in self.records if r.klass == k) for k in ("pass", "fail", "error", "timeout")}
+        elapsed = int(time.monotonic() - self.clock)
+        detail = f": {run.first_error or run.reason}" if run.klass != "pass" else ""
+        self.say(f"[{len(self.records):4}/{self.total}  pass {counts['pass']}  fail {counts['fail']}  "
+                 f"error {counts['error']}  timeout {counts['timeout']} | running {len(self.running)} | "
+                 f"{elapsed // 3600:02}:{elapsed // 60 % 60:02}:{elapsed % 60:02}] {run.klass} {run.label}{detail}")
+
+    def interrupt(self, signum, frame):
+        self.interrupted = True
+
+    def execute(self):
+        """Run the regression and write its files; return the regression's exit code."""
+        options = self.options
+        options.out.mkdir(parents=True)
+        self.started, self.clock, self.running = now(), time.monotonic(), []
+        pending = deque(self.runs())
+        self.total = len(pending)
+        self.write_regression(finished=False)
+        for run in list(pending):
+            found = self.prepare(run)
+            if found:
+                pending.remove(run)
+                run.klass, run.reason = found
+                self.record(run)
+        previous = {sig: signal.signal(sig, self.interrupt) for sig in (signal.SIGINT, signal.SIGTERM)}
+        try:
+            self.loop(pending)
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+        self.ended = now()
+        self.write_regression(finished=not self.interrupted and not self.cleanup_failed)
+        self.write_summary()
+        self.write_junit()
+        if self.interrupted:
+            return 130
+        selected = [r for r in self.records]
+        return 0 if selected and all(r.klass == "pass" for r in self.latest()) and not self.cleanup_failed else 1
+
+    def loop(self, pending):
+        free = self.options.jobs
+        while pending or self.running:
+            while pending and not self.interrupted and not self.cleanup_failed and pending[0].cpus <= free:
+                run = pending.popleft()
+                self.start(run)
+                self.running.append(run)
+                free -= run.cpus
+            for run in list(self.running):
+                ended, klass, reason = run.process.poll() is not None, None, ""
+                if not ended and time.monotonic() >= run.deadline:
+                    self.stop(run)
+                    ended, klass, reason = True, "timeout", f"time limit {run.spec['timeout']}"
+                elif not ended and (run.directory / "output.log").stat().st_size > self.log_limit:
+                    self.stop(run)
+                    ended, klass, reason = True, "error", "log limit"
+                if ended:
+                    self.running.remove(run)
+                    free += run.cpus
+                    self.finish(run, klass, reason)
+                    if self.options.wave_rerun and not run.wave and run.klass in ("fail", "error", "timeout"):
+                        again = self.new_run(run.item, run.test, run.seed, run.spec, run.order, run.cpus, wave=True)
+                        if not self.prepare(again):
+                            pending.appendleft(again)
+                            self.total += 1
+            if self.interrupted or self.cleanup_failed:
+                for run in list(self.running):
+                    self.stop(run)
+                    self.running.remove(run)
+                    self.finish(run, "not run", "interrupted" if self.interrupted else "cleanup error")
+                while pending:
+                    run = pending.popleft()
+                    run.klass, run.reason = "not run", "interrupted" if self.interrupted else "cleanup error"
+                    self.record(run)
+                return
+            time.sleep(0.05)
+
+    # Outputs ---------------------------------------------------------------------------------------
+
+    def latest(self):
+        """The runs that judge the regression: every first attempt; a diagnostic rerun never replaces it."""
+        return [r for r in self.records if not r.wave]
+
+    def write_regression(self, finished):
+        settings = {key: {"value": value, "from": source} for key, (value, source) in self.settings.values.items()}
+        record = {"schema": "kirimasim-regress.regression/1", "tool": __version__,
+                  "python": platform.python_version(), "system": f"{platform.system()} {platform.release()}",
+                  "plan": {"file": str(self.plan.path), "sha256": sha256(self.plan.path),
+                           "digest": digest(self.model)},
+                  "selection": {"items": self.options.items, "tests": self.options.tests, "tags": self.options.tags,
+                                "priority": self.options.priority, "not_selected": len(self.unselected)},
+                  "jobs": self.options.jobs, "settings": settings,
+                  "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
+                  "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
+                  "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
+        write_atomic(self.options.out / "regression.json", json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+
+    def item_verdicts(self):
+        verdicts = {}
+        for item in self.model["item"]:
+            runs = [r for r in self.latest() if r.item == item["id"]]
+            if not runs:
+                verdicts[item["id"]] = "not run"
+            else:
+                found = [k for k in ORDER if any(r.klass == k for r in runs)]
+                verdicts[item["id"]] = found[0] if found else "pass"
+        return verdicts
+
+    def write_summary(self):
+        counts = {k: sum(1 for r in self.latest() if r.klass == k) for k in ("pass",) + ORDER}
+        lines = [f"# Regression of {self.model['plan'].get('name', self.plan.path.name)}", ""]
+        if self.interrupted:
+            lines += ["The regression was interrupted; the results below are those of the runs that ended.", ""]
+        if self.unselected:
+            lines += [f"This is a partial regression: {len(self.unselected)} tests were not selected.", ""]
+        if self.cleanup_failed:
+            lines += ["A process of a job was left after its end: cleanup error.", ""]
+        lines += ["| Class | Runs |", "| --- | --- |"] + [f"| {k} | {n} |" for k, n in counts.items()]
+        lines += ["", "| Item | Verdict |", "| --- | --- |"]
+        lines += [f"| {item} | {verdict} |" for item, verdict in self.item_verdicts().items()]
+        failures = [r for r in self.records if r.klass != "pass"]
+        if failures:
+            lines += ["", "## Runs that did not pass", ""]
+            for r in failures:
+                lines.append(f"- {r.klass} {r.label} ({r.item}): {r.first_error or r.reason}")
+                if r.command:
+                    lines.append(f"  `{shlex.join(r.command)}`")
+        write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
+
+    def write_junit(self):
+        suite = ET.Element("testsuite", name=self.model["plan"].get("name", "plan"), tests=str(len(self.records)))
+        for kind, element in (("fail", "failures"), ("error", "errors"), ("not run", "skipped")):
+            suite.set(element, str(sum(1 for r in self.records if r.klass == kind)))
+        for r in self.records:
+            seconds = (r.end - r.start).total_seconds() if r.start and r.end else 0
+            case = ET.SubElement(suite, "testcase", classname=r.item, name=r.label, time=f"{seconds:.3f}")
+            element = {"fail": "failure", "timeout": "failure", "error": "error", "not run": "skipped"}.get(r.klass)
+            if element:
+                child = ET.SubElement(case, element, message=r.reason or r.klass)
+                child.text = r.first_error or None
+        ET.indent(suite)
+        write_atomic(self.options.out / "junit.xml",
+                     '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(suite, encoding="unicode") + "\n")
+
+    def list_jobs(self):
+        """The command of each selected run, for run --list; nothing is started or written."""
+        lines = []
+        self.options.out = self.options.out or Path("<out>")
+        for run in self.runs():
+            found = self.prepare(run)
+            lines.append(f"{run.label}: " + (f"{found[0]} ({found[1]})" if found else shlex.join(run.command)))
+        return lines

@@ -13,6 +13,7 @@ is an error.
 """
 
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -56,6 +57,21 @@ def personal_file(argument=None, environ=None):
     return path if path.is_file() else None
 
 
+def size(value):
+    """A size such as 1GiB, in bytes (M1b's log_limit)."""
+    found = re.fullmatch(r"([1-9][0-9]*)(KiB|MiB|GiB)", v.text(value).strip())
+    if not found:
+        raise ValueError(f"{value!r} is not a size: a whole number and KiB, MiB or GiB")
+    return int(found.group(1)) * {"KiB": 2**10, "MiB": 2**20, "GiB": 2**30}[found.group(2)]
+
+
+def name_of_variable(value):
+    value = v.text(value)
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
+        raise ValueError(f"{value!r} is not the name of an environment variable")
+    return value
+
+
 def read_file(path):
     """The settings of one file as {key: value}, with relative paths made relative to its directory."""
     try:
@@ -79,11 +95,14 @@ def read_file(path):
                     command = v.text(keys["command"])
                     settings[f"simulator.{simulator}.command"] = str(base / command) if "/" in command else command
         elif section == "run":
+            readers = {"jobs": lambda x: v.whole(x, 1), "grace": v.duration, "log_limit": size,
+                       "record_env": lambda x: [name_of_variable(n) for n in x] if isinstance(x, list) else
+                       [name_of_variable(x)]}
             for key, value in table.items():
-                if key not in ("jobs", "grace"):
+                if key not in readers:
                     fail(f"the key run.{key} is not known")
                 try:
-                    settings[f"run.{key}"] = v.whole(value, 1) if key == "jobs" else v.duration(value)
+                    settings[f"run.{key}"] = readers[key](value)
                 except ValueError as error:
                     fail(f"run.{key}: {error}")
         elif section == "plan":

@@ -38,6 +38,7 @@ TEST_FIELDS = {
     "input_arg": v.text,
     "input_copy": lambda x: v.table(x, v.text),
     "param_arg": v.text,
+    "wave_arg": v.words,
     "env": lambda x: v.table(x, v.text),
     "path": v.text_list,
     "cwd": v.text,
@@ -64,7 +65,7 @@ BUILD_ORDER = list(BUILD_FIELDS)
 ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "test"]
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
               "tags", "cpus", "skip", "known_issue", "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
-              "input_arg", "input_copy", "param_arg", "env", "path", "cwd", "interpreter"]
+              "input_arg", "input_copy", "param_arg", "wave_arg", "env", "path", "cwd", "interpreter"]
 DEFAULT_ORDER = ["first_seed"] + [key for key in TEST_ORDER if key not in ("name", "build", "script")]
 PASS_ORDER = ["exit_codes", "require", "forbid"]
 

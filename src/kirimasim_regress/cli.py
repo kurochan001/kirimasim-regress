@@ -3,9 +3,11 @@
 
 """The command kirimasim-regress.
 
-M1a gives plan validate and plan export --json (docs/notes/m1a-proposal.md).
-The other commands of "Command line" in docs/PLAN.md come with later parts of M1.
-Exit codes: 0, done; 2, the command line or the plan is invalid.
+M1a gives plan validate and plan export --json (docs/notes/m1a-proposal.md), and
+M1b gives run (docs/notes/m1b-proposal.md). The other commands of "Command line"
+in docs/PLAN.md come with later milestones. Exit codes: 0, done or every selected
+run passed; 1, a selected run did not pass; 2, the command line or the plan is
+invalid; 130, the regression was interrupted.
 """
 
 import argparse
@@ -21,6 +23,7 @@ from kirimasim_regress import config
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
+from kirimasim_regress.run.regression import Options, Regression
 
 
 def versions():
@@ -58,6 +61,19 @@ def parser():
     common(export)
     export.add_argument("--json", action="store_true", help="write JSON (the TOML copy comes with M1d)")
     export.add_argument("--out", type=Path, help="the file to write (default: standard output)")
+    run = commands.add_parser("run", help="run a plan as a regression")
+    common(run)
+    run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
+    run.add_argument("-j", "--jobs", type=int, help="the places of the job pool (default: [run] jobs, or the CPUs)")
+    run.add_argument("--item", action="append", default=[], help="select the tests of an item; may be repeated")
+    run.add_argument("--test", action="append", default=[], help="select a test; may be repeated")
+    run.add_argument("--tag", action="append", default=[], help="select the tests with a tag; may be repeated")
+    run.add_argument("--priority", type=int, help="select the items of priority 1 to N")
+    run.add_argument("--random-seeds", action="store_true", help="derive new seeds for each count of seeds")
+    run.add_argument("--master-seed", type=int, help="the master seed of --random-seeds (default: drawn)")
+    run.add_argument("--wave-rerun", action="store_true",
+                     help="rerun each failed attempt once with waveforms, as its next attempt")
+    run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     return p
 
 
@@ -126,6 +142,60 @@ def export(args):
     return 0
 
 
+def cpu_count():
+    if hasattr(os, "process_cpu_count"):
+        return os.process_cpu_count() or 1
+    if hasattr(os, "sched_getaffinity"):
+        return len(os.sched_getaffinity(0))
+    return os.cpu_count() or 1
+
+
+def run(args):
+    found = read_and_check(args)
+    if found is None:
+        return 2
+    plan, problems, settings = found
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems.errors:
+        print(f"{plan.path.name}: not run, as the plan has {plural(len(problems.errors), 'error')}", file=sys.stderr)
+        return 2
+    if args.jobs is not None:
+        if args.jobs < 1:
+            print("error: -j must be 1 or more", file=sys.stderr)
+            return 2
+        settings.apply({"run.jobs": args.jobs}, "argument")
+    jobs = settings.get("run.jobs") or cpu_count()
+    options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
+                      priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
+                      wave_rerun=args.wave_rerun)
+    regression = Regression(plan, settings, options)
+    runs = regression.runs()
+    wide = sorted({run.test for run in runs if run.cpus > jobs})
+    if wide:
+        print(f"error: {', '.join(wide)} need more places (cpus) than -j {jobs} gives", file=sys.stderr)
+        return 2
+    if not runs:
+        print("error: no test is selected", file=sys.stderr)
+        return 2
+    if args.list:
+        print("settings in effect:")
+        for line in settings.lines() or ["(none: no configuration file was found)"]:
+            print(f"  {line}")
+        print(f"jobs: {jobs}")
+        for line in Regression(plan, settings, options).list_jobs():
+            print(line)
+        return 0
+    if args.out is None:
+        print("error: run needs --out <directory>", file=sys.stderr)
+        return 2
+    if Path(args.out).exists():
+        print(f"error: {args.out} exists; a regression never writes over an earlier one", file=sys.stderr)
+        return 2
+    options.out = Path(args.out).resolve()
+    return Regression(plan, settings, options).execute()
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -134,5 +204,7 @@ def main(argv=None):
         return validate(args)
     if args.command == "plan" and args.plan_command == "export":
         return export(args)
+    if args.command == "run":
+        return run(args)
     p.print_help(sys.stderr)
     return 2

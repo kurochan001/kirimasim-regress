@@ -1,0 +1,295 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Tests of M1b: running a regression (docs/notes/m1b-proposal.md), with small runner scripts.
+
+    python3 -m unittest discover -s tests
+"""
+
+import io
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+import xml.etree.ElementTree as ET
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from kirimasim_regress import cli  # noqa: E402
+from kirimasim_regress.run.regression import derive_seed  # noqa: E402
+
+SCRIPTS = {
+    # Passes, or fails for --fail-seed unless --wave is given; writes its arguments and a JUnit file.
+    "check.py": """
+        import argparse, json, pathlib, sys
+        p = argparse.ArgumentParser()
+        p.add_argument("--out"); p.add_argument("--seed", type=int); p.add_argument("--wave", action="store_true")
+        p.add_argument("--fail-seed", type=int, default=-1); p.add_argument("--sleep", type=float, default=0)
+        a, rest = p.parse_known_args()
+        import time; time.sleep(a.sleep)
+        out = pathlib.Path(a.out); out.mkdir()
+        (out / "args.json").write_text(json.dumps(sys.argv[1:]))
+        ok = a.seed != a.fail_seed or a.wave
+        case = '<testcase name="c"/>' if ok else '<testcase name="c"><failure message="seed failed"/></testcase>'
+        (out / "junit.xml").write_text("<testsuite>" + case + "</testsuite>")
+        print("checked", a.seed)
+        sys.exit(0 if ok else 1)
+    """,
+    # Hangs; its stop handler starts a child in a new session and exits at once. The child records its
+    # PID and ignores SIGINT.
+    "stray.py": """
+        import os, signal, subprocess, sys, time, pathlib
+        if sys.argv[1] == "child":
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            pathlib.Path(sys.argv[2]).write_text(str(os.getpid()))
+            time.sleep(120)
+            sys.exit()
+        def handler(signum, frame):
+            subprocess.Popen([sys.executable, __file__, "child", sys.argv[1]], start_new_session=True)
+            os._exit(0)
+        signal.signal(signal.SIGINT, handler)
+        print("hanging", flush=True)
+        time.sleep(120)
+    """,
+    # Writes without end.
+    "chatter.py": """
+        import sys
+        while True:
+            sys.stdout.write("x" * 1000 + "\\n"); sys.stdout.flush()
+    """,
+}
+
+PLAN = """\
+[plan]
+name = "run tests"
+
+[defaults]
+timeout = "30s"
+out_arg = "--out"
+junit = "junit.xml"
+seed_arg = "--seed={seed}"
+wave_arg = ["--wave"]
+
+[[item]]
+id = "FIFO-001"
+
+  [[item.test]]
+  name = "fifo_order"
+  script = "scripts/check.py"
+  args = ["--fail-seed", "2"]
+  seeds = [1, 2]
+"""
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+class RunTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name).resolve()
+        (self.root / ".git").mkdir()
+        (self.root / "scripts").mkdir()
+        for name, text in SCRIPTS.items():
+            (self.root / "scripts" / name).write_text(textwrap.dedent(text), encoding="utf-8")
+        (self.root / "kirimasim-regress.toml").write_text('[run]\ngrace = "1s"\n', encoding="utf-8")
+        self.environment = os.environ.pop("KIRIMASIM_REGRESS_CONFIG", None)
+
+    def tearDown(self):
+        if self.environment is not None:
+            os.environ["KIRIMASIM_REGRESS_CONFIG"] = self.environment
+        self.directory.cleanup()
+
+    def plan(self, text):
+        path = self.root / "plan.toml"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def run_cli(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main([str(a) for a in args])
+        return code, out.getvalue(), err.getvalue()
+
+    def results(self, out):
+        return [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines()]
+
+    def test_the_junit_check_at_one_and_four_places(self):
+        plan = self.plan(PLAN)
+        for jobs in (1, 4):
+            with self.subTest(jobs=jobs):
+                out = self.root / f"out-{jobs}"
+                code, stdout, _ = self.run_cli("run", plan, "--out", out, "-j", jobs, "--wave-rerun")
+                self.assertEqual(code, 1, stdout)
+                cases = {case.get("name"): case for case in ET.parse(out / "junit.xml").getroot().iter("testcase")}
+                self.assertEqual(sorted(cases), ["fifo_order/1/attempt-1", "fifo_order/2/attempt-1",
+                                                 "fifo_order/2/attempt-2"])
+                self.assertEqual([len(cases[name]) for name in sorted(cases)], [0, 1, 0])
+                self.assertEqual(cases["fifo_order/2/attempt-1"][0].tag, "failure")
+                rows = {f"{r['test']}/{r['seed']}/attempt-{r['attempt']}": r for r in self.results(out)}
+                self.assertTrue(rows["fifo_order/2/attempt-2"]["wave"])
+                self.assertIn("--wave", rows["fifo_order/2/attempt-2"]["command"])
+                self.assertTrue((out / "runs/fifo_order/2/attempt-1/output.log").is_file())
+                self.assertTrue((out / "runs/fifo_order/2/attempt-2/output.log").is_file())
+                self.assertIn("| FIFO-001 | fail |", (out / "summary.md").read_text(encoding="utf-8"))
+                self.assertIn("fail fifo_order/2/attempt-1: c: seed failed", stdout)
+
+    def test_a_timeout_ends_a_stray_child_while_a_parallel_job_passes(self):
+        pids = self.root / "child.pid"
+        plan = self.plan(PLAN.replace('seeds = [1, 2]', 'seeds = [1]\n  args = ["--sleep", "3"]').replace(
+            'args = ["--fail-seed", "2"]\n', "") + f"""
+  [[item.test]]
+  name = "hang"
+  script = "scripts/stray.py"
+  args = ["{pids}"]
+  timeout = "2s"
+  junit = "none.xml"
+""")
+        out = self.root / "out"
+        code, stdout, _ = self.run_cli("run", plan, "--out", out, "-j", 2)
+        rows = {r["test"]: r for r in self.results(out)}
+        self.assertEqual((rows["hang"]["class"], rows["fifo_order"]["class"]), ("timeout", "pass"), stdout)
+        self.assertEqual(code, 1)
+        self.assertTrue(pids.exists(), "the stop handler did not start its child")
+        self.assertFalse(alive(int(pids.read_text())), "the child in a new session outlived its job")
+
+    def test_an_interrupt_and_sigterm_end_every_job_and_exit_with_130(self):
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(signal=sig.name):
+                pids = self.root / f"child-{sig.name}.pid"
+                plan = self.plan(f"""
+[plan]
+name = "interrupt"
+
+[[item]]
+id = "HANG"
+
+  [[item.test]]
+  name = "hang"
+  script = "scripts/stray.py"
+  args = ["{pids}"]
+  timeout = "60s"
+
+  [[item.test]]
+  name = "later"
+  script = "scripts/stray.py"
+  args = ["{pids}.later"]
+  timeout = "60s"
+""")
+                out = self.root / f"out-{sig.name}"
+                env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+                tool = subprocess.Popen([sys.executable, "-m", "kirimasim_regress", "run", str(plan), "--out",
+                                         str(out), "-j", "1"], env=env, cwd=self.root, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, text=True)
+                for _ in range(100):
+                    if (out / "runs/hang/unseeded/attempt-1/output.log").exists():
+                        break
+                    time.sleep(0.05)
+                time.sleep(0.5)
+                tool.send_signal(sig)
+                stdout, stderr = tool.communicate(timeout=30)
+                self.assertEqual(tool.returncode, 130, stdout + stderr)
+                record = json.loads((out / "regression.json").read_text(encoding="utf-8"))
+                self.assertTrue(record["interrupted"])
+                self.assertEqual({r["test"]: (r["class"], r["reason"]) for r in self.results(out)},
+                                 {"hang": ("not run", "interrupted"), "later": ("not run", "interrupted")})
+                self.assertTrue(pids.exists(), "the stop handler did not start its child")
+                self.assertFalse(alive(int(pids.read_text())), "the child outlived the interrupt")
+
+    def test_settings_files_and_parameters_reach_the_test(self):
+        (self.root / "regs").mkdir()
+        (self.root / "regs/mode3.hex").write_text("00 01\n", encoding="utf-8")
+        plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = [1]") + """
+  params = { MODE = 3 }
+  inputs = { REGFILE = "regs/mode3.hex" }
+
+  [[item.test]]
+  name = "copied"
+  script = "scripts/check.py"
+  inputs = { REGFILE = "regs/mode3.hex" }
+  input_copy = { REGFILE = "setting.hex" }
+
+  [[item.test]]
+  name = "missing"
+  script = "scripts/check.py"
+  inputs = { REGFILE = "regs/none.hex" }
+""")
+        plan.write_text(plan.read_text(encoding="utf-8").replace(
+            'seed_arg = "--seed={seed}"', 'seed_arg = "--seed={seed}"\nparam_arg = "+{name}={value}"\n'
+            'input_arg = "+{name}={path}"'), encoding="utf-8")
+        out = self.root / "out"
+        self.run_cli("run", plan, "--out", out, "-j", 2)
+        rows = {r["test"]: r for r in self.results(out)}
+        expected = __import__("hashlib").sha256(b"00 01\n").hexdigest()
+        self.assertIn("+MODE=3", rows["fifo_order"]["command"])
+        self.assertIn(f"+REGFILE={self.root / 'regs/mode3.hex'}", rows["fifo_order"]["command"])
+        self.assertEqual(rows["fifo_order"]["params"], {"MODE": 3})
+        self.assertEqual(rows["fifo_order"]["inputs"], {"REGFILE": {"path": "regs/mode3.hex", "sha256": expected}})
+        self.assertFalse(any(arg.startswith("+REGFILE") for arg in rows["copied"]["command"]))
+        self.assertEqual((out / "runs/copied/unseeded/attempt-1/setting.hex").read_text(encoding="utf-8"), "00 01\n")
+        self.assertEqual((rows["missing"]["class"], rows["missing"]["reason"], rows["missing"]["command"]),
+                         ("error", "settings file missing", []))
+
+    def test_a_log_without_end_reaches_the_limit(self):
+        (self.root / "kirimasim-regress.toml").write_text('[run]\ngrace = "1s"\nlog_limit = "64KiB"\n',
+                                                          encoding="utf-8")
+        plan = self.plan('[plan]\nname = "log"\n\n[[item]]\nid = "LOG"\n\n  [[item.test]]\n  name = "chatter"\n'
+                         '  script = "scripts/chatter.py"\n  timeout = "30s"\n')
+        out = self.root / "out"
+        code, _, _ = self.run_cli("run", plan, "--out", out)
+        self.assertEqual(code, 1)
+        self.assertEqual([(r["class"], r["reason"]) for r in self.results(out)], [("error", "log limit")])
+
+    def test_errors_before_any_job_starts(self):
+        plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = [1]\n  cpus = 4"))
+        code, _, err = self.run_cli("run", plan, "--out", self.root / "out", "-j", 2)
+        self.assertEqual(code, 2)
+        self.assertIn("fifo_order need more places (cpus) than -j 2 gives", err)
+        self.assertFalse((self.root / "out").exists())
+        built = self.plan('[plan]\nname = "b"\n\n[[build]]\nname = "tb"\nsimulator = "kirimasim"\n\n[[item]]\n'
+                          'id = "B"\n\n  [[item.test]]\n  name = "built"\n  build = "tb"\n  timeout = "5s"\n')
+        code, _, _ = self.run_cli("run", built, "--out", self.root / "out-b")
+        self.assertEqual(code, 1)
+        self.assertEqual([(r["class"], r["reason"].split(":")[0]) for r in self.results(self.root / "out-b")],
+                         [("error", "no adapter")])
+        code, _, err = self.run_cli("run", plan, "--out", self.root / "out-b", "-j", 4)
+        self.assertEqual(code, 2)
+        self.assertIn("never writes over an earlier one", err)
+
+    def test_one_and_several_places_give_the_same_classes(self):
+        plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = 4"))
+        classes = []
+        for jobs in (1, 3):
+            out = self.root / f"out-{jobs}"
+            self.run_cli("run", plan, "--out", out, "-j", jobs)
+            classes.append(sorted((r["seed"], r["class"]) for r in self.results(out)))
+        self.assertEqual(classes[0], classes[1])
+        self.assertEqual(classes[0], [(1, "pass"), (2, "fail"), (3, "pass"), (4, "pass")])
+
+    def test_list_and_random_seeds(self):
+        plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = 2"))
+        code, out, _ = self.run_cli("run", plan, "--list", "--random-seeds", "--master-seed", 5)
+        self.assertEqual(code, 0)
+        self.assertIn("grace = '1s'", out)
+        seeds = [derive_seed(5, "fifo_order", k) for k in range(2)]
+        self.assertEqual(seeds, [derive_seed(5, "fifo_order", k) for k in range(2)])
+        for seed in seeds:
+            self.assertIn(f"fifo_order/{seed}/attempt-1:", out)
+            self.assertIn(f"--seed={seed}", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
