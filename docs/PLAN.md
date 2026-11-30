@@ -417,10 +417,10 @@ The steps that end a job, in order:
 - A run passes when its exit code is one of the plan's, every `require` pattern is found, no `forbid` pattern is found and, for a runner script, its JUnit file passes. Patterns are regular expressions of Python's `re`, searched in each line of the run's log, so `^` is the start of a line. The log is standard output and standard error together, unless the rule names one of them.
 - A note on UVM. The summary that UVM prints at the end has the lines `UVM_ERROR :    0` and `UVM_FATAL :    0`, so a pattern of only `UVM_FATAL` fails every UVM test. The patterns of the example, `^UVM_ERROR(?! :)` and `^UVM_FATAL(?! :)`, find the messages and leave the summary out. This was checked in the source of the UVM library (`uvm_report_server.svh` writes the counts as `%s :%5d`, and a message as the severity, a space, and the file or `@`).
 - The adapter targets the latest main of kirimasim. It requests `--result=<file>` and uses the `kirimasim.result/1` record and the process outcome to apply the table below. The result file and `--fail-on-error` were verified at `5e41c1d1`, the latest main on 2026-11-29. If a requested result file is missing or unreadable, classify the run as error, preserving any timeout or interruption already recorded by the scheduler. [kirimasim CLI specification](https://github.com/kurochan001/kirimasim/blob/5e41c1d1/docs/spec/CLI.md)
-- A kirimasim without P10 M1 is not supported. That includes the 0.3.0 release (`f0abaff`, 2026-11-27), which has neither `--result` nor `--fail-on-error`, and the `6b45c57` of the reference CI run (see "Acceptance corpus"). Before starting any job, the tool checks that the kirimasim it found has these options; if not, it records the tests that use it as errors without starting them. The version number cannot tell them apart, as `5e41c1d1` still has the project version 0.3.0. M1c decides how the tool checks.
+- A kirimasim without P10 M1 is not supported. That includes the 0.3.0 release (`f0abaff`, 2026-11-27), which has neither `--result` nor `--fail-on-error`, and the `6b45c57` of the reference CI run (see "Acceptance corpus"). Before starting any job, the tool checks that the kirimasim it found has these options; if not, it records the tests that use it as errors without starting them. The version number cannot tell them apart, as `5e41c1d1` still has the project version 0.3.0. M1c checks with a probe: `kirimasim --fail-on-error --result=<file> parse <empty module>` exits with 0 and writes the file only with P10 M1 ([M1c proposal](notes/m1c-proposal.md)).
 - The first failure message, with its simulation time and source position when the simulator gives them, goes into the report. For a run that fails on a forbidden pattern, it is the first line that matches one.
 - The same seed giving different results in two regressions is reported separately, as it points to a bug in the design, the testbench or the simulator. This holds only between runs with the same plan, the same fingerprint of the design, the same simulator version and the same content of the settings files; without them, the same number is not the same stimulus. A rerun with waveforms that does not fail as the first run did is reported in the same way.
-- Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
+- Known failures. A test that names a `known_issue` and fails is reported as a known failure, with the issue, and is counted apart from new failures. From M1c, `known_error` names the first error of the known failure: a fail whose first error does not match it, or a run of another class, is a new failure. It is never counted as a pass. When such a test passes, the report says that the known issue no longer shows, so that the entry is taken out of the plan.
 
 The figure shows how a run is classified and how an item takes its verdict from its runs.
 
@@ -437,7 +437,7 @@ For each verification item, read the conditions from top to bottom. Individual r
 
 ![FIFO-001 with three selected seeds. Seeds 1 and 3 pass, seed 2 times out, so the item is reported as a timeout.](images/seed-verdict.svg)
 
-The classes of the kirimasim adapter. The names of stages and of kinds of the first error are those of the result file. The table is a draft, and M1 fixes it.
+The classes of the kirimasim adapter. The names of stages and of kinds of the first error are those of the result file. M1c fixed it, with the refinements of the M1c proposal: an elaboration that ends at a limit is fail with the reason "limit", and the first error comes from the result file. The Icarus Verilog adapter fails a run on a line that starts with `ERROR:` or `FATAL:`, as `$error` leaves the exit code of `vvp` 0.
 
 | kirimasim exit code (CLI.md, section 5) | Class | Notes |
 | --- | --- | --- |
@@ -649,7 +649,7 @@ CI receives one exit code for the whole regression. The [kirimasim adapter table
 | `2` | The command line or plan is invalid. |
 | `130` | The regression was interrupted. This takes precedence over a cleanup error. |
 
-The M1 draft returns 1 for known failures alone, with an option to allow them.
+Known failures alone, and skipped tests, give 1 unless `run --allow-known` or `run --allow-skipped` is given (M1c).
 
 ## Report
 
@@ -687,7 +687,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `plan export <plan> --xlsx <file>` | Writes a workbook in the generic layout from a TOML, JSON or CSV plan | M1 |
 | `plan check <workbook> <toml>` | Fails when the TOML is not what the workbook gives now | M1 |
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
-| `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed` | M1 |
+| `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed`, `--wave-rerun`, `--allow-known`, `--allow-skipped`, `--list` | M1 |
 | `run --list` | Prints the settings in effect and the jobs with their commands, and runs nothing | M1 |
 | `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory>` | Writes the reports again from the results | M2 |
@@ -708,7 +708,7 @@ M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the fo
 
 M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a regression runs and what it writes, and decides the four open points of M1b. On 2026-12-01 the maintainer approved every recommendation of it, and M1b was implemented the same day: `run` runs runner-script tests, and a test that names a build waits for M1c.
 
-M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the adapters of kirimasim and Icarus Verilog and how their runs are judged, and decides the six open points of M1c. On 2026-12-01 the maintainer approved every recommendation of it.
+M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the adapters of kirimasim and Icarus Verilog and how their runs are judged, and decides the six open points of M1c. On 2026-12-01 the maintainer approved every recommendation of it, and M1c was implemented the same day: tests with a build run on Icarus Verilog and kirimasim, and builds run as jobs before their tests.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -1143,3 +1143,5 @@ M1b was implemented on 2026-12-01. "A job is ended with every process it started
 On 2026-12-01 M1c was proposed in `docs/notes/m1c-proposal.md`: the adapters of Icarus Verilog and kirimasim with their commands, builds as jobs before their tests, the Icarus adapter's rule on `ERROR:` and `FATAL:` lines, the refined classes of kirimasim with a probe for P10 M1, and the six open points of M1c, with `known_error`, `run --allow-known` and `run --allow-skipped`. It rests on runs of Icarus Verilog `ca6b8d376` and of kirimasim `4f29ce63` on small modules.
 
 On 2026-12-01 the maintainer approved every recommendation of the M1c proposal. The six M1c points of "Open points for the proposals" record their decisions.
+
+M1c was implemented on 2026-12-01. "Judging", "Regression exit codes" and "Command line" now give what the M1c proposal fixed. `tools/check_simulators.py` ran small designs on Icarus Verilog `ca6b8d376` and on kirimasim `4f29ce63`, a local build of a commit of main: `$finish` passed on both; `$fatal`, `$error` and an undeclared identifier failed on both, with the reasons and first errors of the two tables. Not confirmed: kirimasim at the newest main, `6703a5b0`, and the 0.3.0 release, neither of which was run.
