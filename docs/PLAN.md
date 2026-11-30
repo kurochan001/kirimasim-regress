@@ -692,6 +692,8 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 
 The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
 
+M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md).
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1101,3 +1103,5 @@ A review of the whole plan on 2026-12-01 found points that the plan leaves open:
 A new section, "Analog simulations with SPICE", says how a SPICE simulation runs as a runner-script test: corners as tests with parameters, netlists and models as settings files, Monte Carlo seeds through `seed_arg`, and `timeout` for an analysis that does not end. It also says what the tool does not do for analog simulations. The FAQ answers the same question.
 
 On 2026-12-01 the maintainer approved proposing, for a later milestone, measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance. "Analog simulations with SPICE", the approvals and the FAQ say so.
+
+On 2026-12-01 M0 was proposed in `docs/notes/m0-proposal.md`: the licence in each file, the package with its command, the checks before a push and in CI, and the full text of `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`, each with a recommended choice.
