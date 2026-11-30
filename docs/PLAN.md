@@ -692,7 +692,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 
 The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
 
-M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md).
+M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -851,7 +851,7 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 
 The review of 2026-12-01 found these points that the plan leaves open. Each is decided in the proposal named, by the maintainer.
 
-- M0. The rules for contributors say which sources may be read. Surfer is under the EUPL-1.2, a copyleft licence. Whether the WCP client of `view` may be written from Surfer's source, or only from its documents, is decided there.
+- M0. The rules for contributors say which sources may be read. Surfer is under the EUPL-1.2, a copyleft licence. Whether the WCP client of `view` may be written from Surfer's source, or only from its documents, is decided there. Decided on 2026-12-01: code under the EUPL is not read, and the client is written from Surfer's documentation and its behaviour.
 - M1a. A Seeds cell of `17` is a count. A list of one seed has no form in a cell or in CSV, and `plan export --xlsx` must write one that reads back (M1d).
 - M1a. `.` and `..` fit the characters allowed in a test's name. Two names that differ only in case share one directory on the default file system of macOS.
 - M1a. A seed written twice in a list would share the directory of the first.
@@ -986,12 +986,12 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 
 1. This plan.
 2. On 2026-11-29 the maintainer approved the Apache License 2.0 with LLVM Exceptions (`Apache-2.0 WITH LLVM-exception`) for this repository. [Licence text](../LICENSE)
-3. The rules for contributors and AI assistants (M0).
+3. The rules for contributors and AI assistants (M0). On 2026-12-01 the maintainer approved the texts of `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md` in the [M0 proposal](notes/m0-proposal.md), with issues only from outside and code under the EUPL not read.
 4. Each new dependency:
    - On 2026-11-29 the maintainer approved openpyxl and made it a dependency that the tool needs from the start: Excel plans are read from M1a, and M2 writes Excel reports. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
-   - The lint tool of CI (M0), a dependency of development only.
+   - On 2026-12-01 the maintainer approved ruff 0.17.6 as the lint tool of CI, a dependency of development only, and setuptools 84.2.1 as the build backend, a dependency of building only, both as the M0 proposal reviewed them. The same approval set openpyxl to `>=3.1.5,<3.2`.
    - On 2026-11-30 the maintainer approved Surfer, as recommended with kirimasim's P13, as a program that `view` starts or connects to. It is not a Python dependency, and the tool runs without it. Its licence is the EUPL-1.2. The version reviewed was 0.6.0, released on 2026-02-12; the proposal of `view` records the version it is written against.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
 5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them.
@@ -1105,3 +1105,5 @@ A new section, "Analog simulations with SPICE", says how a SPICE simulation runs
 On 2026-12-01 the maintainer approved proposing, for a later milestone, measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance. "Analog simulations with SPICE", the approvals and the FAQ say so.
 
 On 2026-12-01 M0 was proposed in `docs/notes/m0-proposal.md`: the licence in each file, the package with its command, the checks before a push and in CI, and the full text of `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`, each with a recommended choice.
+
+On 2026-12-01 the maintainer approved every recommendation of the M0 proposal. The approvals of the rules, of the lint tool and the build backend, and the decision on code under the EUPL are recorded.

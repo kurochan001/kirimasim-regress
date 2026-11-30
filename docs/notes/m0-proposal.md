@@ -2,7 +2,7 @@
 
 [日本語](m0-proposal.ja.md) · [Design plan](../PLAN.md#milestones) · [Approvals this plan needs](../PLAN.md#approvals-this-plan-needs)
 
-The English text is the original. Proposed on 2026-12-01. Nothing in this note is in the repository yet: M0 adds it after the maintainer's approval, one purpose per commit.
+The English text is the original. Proposed on 2026-12-01. On 2026-12-01 the maintainer approved every recommendation of this note, the items of "Approvals this proposal needs" among them. M0 adds what it describes, one purpose per commit.
 
 ## Purpose
 
