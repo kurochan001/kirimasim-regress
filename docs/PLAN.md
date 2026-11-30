@@ -342,7 +342,7 @@ Many verification repositories already have one runner script per test, which bu
 - Waveforms. `wave_arg` gives the arguments that a diagnostic rerun adds, such as `--wave` (M1b). A test without it is rerun unchanged.
 - What the tool sees. For a runner script the tool sees one exit code and one JUnit file, not each simulation inside the script. Seeds, first errors and coverage inside the script stay the script's own; the report gives the numbers of the JUnit file's cases.
 
-Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1 decides whether the tool uses that repository's commands as they are, or the kirimasim adapter writes its own.
+Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1e uses that repository's commands as they are, written by `tools/kirimasim_shims.py` ([M1e proposal](notes/m1e-proposal.md)).
 
 #### Job and command time limits
 
@@ -712,7 +712,7 @@ M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the ad
 
 M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it, and M1d was implemented the same day.
 
-M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1 is accepted on the corpus and runs kirimasim through the corpus's own commands. On 2026-12-01 the maintainer approved every recommendation of it.
+M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1 is accepted on the corpus and runs kirimasim through the corpus's own commands. On 2026-12-01 the maintainer approved every recommendation of it, and its runs were made the same day ([record](notes/m1e-acceptance.md)): with Icarus Verilog and with kirimasim at `4f29ce63`, every job had the verdict of the reference, at `-j 1` and at `-j 8`, from the JSON plan and from the workbook. Whether M1 is accepted is the maintainer's decision.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -1155,3 +1155,5 @@ On 2026-12-01 M1d was proposed in `docs/notes/m1d-proposal.md`, and the maintain
 M1d was implemented on 2026-12-01. "Keeping an Excel plan under version control" names the commands as fixed, and "Risks and open questions" records that a stale copy at run time stays a warning. The example of the dump in the M1d proposal now has the quoting that `plan dump` prints. With the corpus's workbook, workbook, copy, workbook and copy again gave the same bytes.
 
 On 2026-12-01 M1e was proposed in `docs/notes/m1e-proposal.md`, and the maintainer approved every recommendation of it: the runs with Icarus Verilog against `tools/run_regression.py` and with kirimasim against the corpus's run at the same commit, kirimasim through the corpus's own commands as they are (which decides the question left to M1 in "Tests that are runner scripts"), the comparison at `4f29ce63`, and kirimasim's suites and the UVM check left for later.
+
+The acceptance runs of M1e were made on 2026-12-01 on macOS, with the corpus at `2a9aa2f`, Icarus Verilog `ca6b8d376` and kirimasim `4f29ce63`, and are recorded in `docs/notes/m1e-acceptance.md`. With Icarus Verilog the 166 verdicts equal those of `tools/run_regression.py` on the same machine, at `-j 1` and `-j 8` and from the workbook; with kirimasim they equal those of the corpus's run 46333723447 at the same commit, at `-j 1` and `-j 8`, with `local-cordic` the one failure and kirimasim's verifier error as its first error. No process was left. Not confirmed: the newest main of kirimasim, and Linux.
