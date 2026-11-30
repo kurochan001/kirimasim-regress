@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="490" viewBox="0 0 800 490">
+  <title id="title">The life of a test, from writing to sign-off</title>
+  <desc id="desc">An example of operation in six steps. 1: the author writes the plan row and the testbench on a branch and tries the test with run --test. 2: the test is judged ready when it passes with every seed and fails on a fault planted on purpose. 3: a reviewer reads the merge request with the diff of the TOML copy and approves it, and the merge into main puts the test into the regression. Then, every night until the freeze, 4: a GitLab pipeline schedule starts the whole plan at 01:00 with new seeds; the morning report is report.xlsx and summary.md in the shared folder and the JUnit view in GitLab; when there are failures, 5: people reproduce each one, find its cause, and fix it or record it as a known issue. Fixes and failed seeds go into the plan for the next night. 6: at the freeze date, the plan runs on the frozen commit and people sign off on the report. After the freeze the plan stays and runs again for each change, such as an ECO. The tool runs the tests and reports; people approve and sign off.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .code { font: 13px ui-monospace, Menlo, Consolas, monospace; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .frame { fill: none; stroke: #84aabc; stroke-width: 1.4; stroke-dasharray: 5 4; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="489" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">The life of a test, from writing to sign-off</text>
+
+  <rect x="20" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="84" class="step">1 · Write the test</text>
+  <text x="36" y="108" class="small">A plan row and testbench</text>
+  <text x="36" y="130" class="small">on a branch; run --test</text>
+  <rect x="282" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="298" y="84" class="step">2 · Judge it ready</text>
+  <text x="298" y="108" class="small">Passes with every seed,</text>
+  <text x="298" y="130" class="small">fails on a planted fault</text>
+  <rect x="544" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="560" y="84" class="step">3 · Review and approve</text>
+  <text x="560" y="108" class="small">Merge request: TOML diff</text>
+  <text x="560" y="130" class="small">Approved, merged to main</text>
+  <path d="M256 100h19" class="arrow"/>
+  <path d="M518 100h19" class="arrow"/>
+
+  <rect x="10" y="168" width="780" height="186" rx="10" class="frame"/>
+  <text x="24" y="190" class="small">Every night until the freeze</text>
+  <path d="M662 146v51" class="arrow"/>
+  <rect x="544" y="204" width="236" height="92" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="560" y="234" class="step">4 · Nightly regression</text>
+  <text x="560" y="258" class="small">GitLab schedule, 01:00</text>
+  <text x="560" y="280" class="code">run --random-seeds</text>
+  <rect x="282" y="204" width="236" height="92" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="298" y="234" class="step">Morning report</text>
+  <text x="298" y="258" class="code">report.xlsx · summary.md</text>
+  <text x="298" y="280" class="small">JUnit view in GitLab</text>
+  <rect x="20" y="204" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="234" class="step">5 · Triage</text>
+  <text x="36" y="258" class="small">Each failure: reproduce,</text>
+  <text x="36" y="280" class="small">fix it or mark it known</text>
+  <path d="M544 250h-19" class="arrow"/>
+  <path d="M282 250h-19" class="arrow"/>
+  <path d="M138 296v26h524v-19" class="arrow"/>
+  <text x="400" y="342" class="tiny" text-anchor="middle">Fixes and failed seeds go into the plan for the next night</text>
+
+  <path d="M662 354v23" class="arrow"/>
+  <text x="674" y="370" class="tiny">at the freeze date</text>
+  <rect x="544" y="384" width="236" height="92" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="560" y="414" class="step">6 · Freeze and sign-off</text>
+  <text x="560" y="438" class="small">Run on the frozen commit</text>
+  <text x="560" y="460" class="small">People sign off</text>
+  <rect x="282" y="384" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="298" y="414" class="step">After the freeze</text>
+  <text x="298" y="438" class="small">The plan stays</text>
+  <text x="298" y="460" class="small">Runs again for each ECO</text>
+  <path d="M544 430h-19" class="arrow"/>
+  <text x="24" y="420" class="tiny">The tool runs the tests and reports.</text>
+  <text x="24" y="442" class="tiny">People approve and sign off.</text>
+</svg>

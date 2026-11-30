@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="532" viewBox="0 0 800 532">
+  <title id="title">夜間の回帰の失敗 1 件、報告から修正まで</title>
+  <desc id="desc">1 件の失敗のトリアージ。1：報告書を読む。M4 が前の夜と比べて見分ける新しい失敗から読み、M6 からは症状ごとにまとまる。2：同じコマンドとシードで、波形付きで失敗を再現し、M6 からは view で開く。3：項目の担当者か、その日の当番が原因を突き止める。原因は 4 種類のどれか。設計なら設計者へ、テストベンチなら直す、環境なら設定を直す、シミュレータならその開発元へ。4：すぐ直せる失敗は、レビューを経て修正をマージし、失敗したシードを計画に足す（M4 が書く）。まだ直せない失敗は、既知の問題の列に書く。別に数え、合格には数えない。5：次の夜に確かめる。直したテストはそのシードで合格し、出なくなった既知の問題は報告され、その記載を外す。再実行が失敗を置き換えることはなく、最初の失敗は結果に残る。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="531" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">夜間の回帰の失敗 1 件、報告から修正まで</text>
+
+  <rect x="20" y="54" width="236" height="92" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="84" class="step">1 · 報告書を読む</text>
+  <text x="36" y="108" class="small">新しい失敗から（M4）</text>
+  <text x="36" y="130" class="small">症状ごとにまとまる（M6）</text>
+  <rect x="282" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="298" y="84" class="step">2 · 再現する</text>
+  <text x="298" y="108" class="small">同じコマンドとシード</text>
+  <text x="298" y="130" class="small">波形と view（M6）</text>
+  <rect x="544" y="54" width="236" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="560" y="84" class="step">3 · 原因を突き止める</text>
+  <text x="560" y="108" class="small">項目の担当者か、</text>
+  <text x="560" y="130" class="small">その日の当番</text>
+  <path d="M256 100h19" class="arrow"/>
+  <path d="M518 100h19" class="arrow"/>
+
+  <path d="M662 146v20M106 166h588" class="line"/>
+  <path d="M106 166v13" class="arrow"/>
+  <path d="M302 166v13" class="arrow"/>
+  <path d="M498 166v13" class="arrow"/>
+  <path d="M694 166v13" class="arrow"/>
+  <rect x="18" y="186" width="176" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="32" y="216" class="step">設計</text>
+  <text x="32" y="242" class="small">設計者へ</text>
+  <rect x="214" y="186" width="176" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="228" y="216" class="step">テストベンチ</text>
+  <text x="228" y="242" class="small">テストベンチを直す</text>
+  <rect x="410" y="186" width="176" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="424" y="216" class="step">環境</text>
+  <text x="424" y="242" class="small">設定を直す</text>
+  <rect x="606" y="186" width="176" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="620" y="216" class="step">シミュレータ</text>
+  <text x="620" y="242" class="small">その開発元へ</text>
+
+  <path d="M106 262v20M302 262v20M498 262v20M694 262v20M106 282h588" class="line"/>
+  <path d="M205 282v15" class="arrow"/>
+  <path d="M595 282v15" class="arrow"/>
+  <rect x="20" y="304" width="370" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="334" class="step">4 · すぐ直せる</text>
+  <text x="36" y="358" class="small">レビューを経て修正をマージする</text>
+  <text x="36" y="380" class="small">失敗したシードを計画に足す（M4）</text>
+  <rect x="410" y="304" width="370" height="92" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="426" y="334" class="step">4 · まだ直せない</text>
+  <text x="426" y="358" class="small">既知の問題の列に課題を書く</text>
+  <text x="426" y="380" class="small">別に数え、合格には数えない</text>
+
+  <path d="M205 396v17" class="arrow"/>
+  <path d="M595 396v17" class="arrow"/>
+  <rect x="20" y="420" width="760" height="72" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="36" y="450" class="step">5 · 次の夜に確かめる</text>
+  <text x="36" y="474" class="small">直したテストはそのシードで合格する。出なくなった既知の問題は報告され、その記載を外す。</text>
+  <text x="20" y="518" class="tiny">再実行が失敗を置き換えることはない。最初の失敗は結果に残る。</text>
+</svg>

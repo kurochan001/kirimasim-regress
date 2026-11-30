@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[Why regression testing is needed](#why-regression-testing-is-needed) · [What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[Why regression testing is needed](#why-regression-testing-is-needed) · [What it will do](#what-it-will-do) · [How a team will use it](#how-a-team-will-use-it) · [An example of operation](#an-example-of-operation) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression will work](#how-a-regression-will-work) · [Requirements](#requirements) · [Roadmap](#roadmap) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Runner: proposed](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#generate-an-example-plan)
@@ -39,6 +39,49 @@ It does not change any simulator, and it does not measure coverage, make stimulu
 ![A loop of six steps: edit the plan, export and commit, CI checks and runs, results, share and review, act, and back to editing.](docs/images/team-workflow.svg)
 
 The figure follows one change through the tool. A person edits the plan and commits the workbook with its TOML copy. CI checks that the two agree, runs the regression and keeps the results. The report goes to the folder that the team shares, and people decide what to do about each failure. The tool does not hide a failure: a seed that failed stays failed until its cause is fixed, and a passing rerun does not replace it. [Keeping an Excel plan under version control](docs/PLAN.md#keeping-an-excel-plan-under-version-control) · [Report](docs/PLAN.md#report)
+
+## An example of operation
+
+This is a proposal of how a team can run its verification with the tool, from a new test to sign-off. The tool itself is at the proposal stage, and the times and numbers below are an example. A step that needs a later milestone names it; until then, people do that step by hand, for example by comparing two summaries.
+
+![Six steps. Write the test on a branch, judge it ready, review and approve it, and merge it into main. Every night until the freeze, a GitLab schedule runs the plan with new seeds, the morning report follows, and people triage each failure; fixes and failed seeds go into the plan for the next night. At the freeze date, the plan runs on the frozen commit and people sign off. After the freeze, the plan stays and runs again for each ECO.](docs/images/operation-lifecycle.svg)
+
+1. Write the test. On a branch, the author adds the item and its test to the plan and writes the testbench. `run plan.xlsx --test fifo_wrap --out try-1` runs that test alone, with all its seeds. One person edits the workbook at a time, as git cannot merge two workbooks.
+2. Judge it ready. A test is ready when it passes with every seed on the current design, and when its `require` patterns show that it checked something, such as the number of compared transactions. It must also fail on a design with a fault planted on purpose; many of the corpus's runners plant such faults with `--demo-bug`. From M3, the coverage goals of its item are reached too, or the gap is written in the Notes column.
+3. Review and approve. The author opens a merge request. A reviewer reads the diff of the TOML copy and of the testbench, and approves it. The merge into main puts the test into the regression, and the approval stays in the record of the merge request.
+4. Run every night. CI runs the short tests on each commit, and the whole plan every night from a pipeline schedule of GitLab (see the commands below). In the morning the report is in the shared folder (M2), and GitLab shows the JUnit results.
+5. Triage each failure the next morning, as the second figure shows.
+6. Continue until the freeze. At the date that the team set, for example the RTL freeze, the plan runs on the frozen commit. Sign-off needs every item to pass, every required coverage goal to be met with its exclusions approved (M3), and every known failure to be fixed or accepted with its reason. The tool gives the evidence, and people sign off. After the freeze the plan stays, and the regression runs again for each change, such as an ECO.
+
+What CI runs, with the draft names of the commands:
+
+```sh
+kirimasim-regress run plan.xlsx --tag smoke --out smoke-<commit>         # on each commit
+kirimasim-regress run plan.xlsx --random-seeds --out nightly-2027-01-15  # at 01:00 every night
+```
+
+The nightly run gives new seeds to the tests that have a count of seeds, and keeps the lists of fixed seeds as they are. Items of priority 1 run first, so that their results are ready first. When the run no longer fits into the night, raise `-j`, or move it to a cluster with Slurm (M5).
+
+![The triage of one failure. Read the report, reproduce the failure with the same command and seed, and find its cause: the design, the testbench, the environment or the simulator. A failure fixed now has its fix merged after review and its failed seed added to the plan. A failure not fixed yet is named in the Known issue column and counted apart. The next night confirms. A rerun never replaces a failure.](docs/images/operation-triage.svg)
+
+- Read. `summary.md` and the report list the failures by item. From M4 they show first the tests that newly fail, apart from those that failed the night before and from known failures. From M6, failures with the same signature come in one group.
+- Reproduce. Each failure has the command that runs it again with the same seed. A rerun with waveforms (M1) and `view`, which opens the waveform at the first error in Surfer (M6), show what happened.
+- Find the cause. The owner of the item, or the person on duty that day, decides which of four it is: the design, the testbench, the environment (a missing tool, a full disk, or a time limit too close to the test's time), or the simulator.
+- Act. A fix goes through a merge request like any other change. The failed seed joins the plan as a fixed seed, so that it runs every night (`seeds.toml`, M4). A failure that cannot be fixed now gets its issue in the Known issue column: it is then counted apart from new failures, and never as a pass. A fault of the simulator goes to its developers; the failure of `local-cordic` on kirimasim is such a case (kirimasim issue 144).
+- Confirm. The next night shows whether the fix works. When a test with a known issue passes, the report says so, and the entry is removed.
+
+A rerun never replaces a failure: the first failure stays in the results, and a failing test is not taken out of the plan. A test that cannot run is switched off only with a reason in the Skip column, which a review accepts.
+
+An example of twelve weeks:
+
+| Weeks | The team | The regression |
+| --- | --- | --- |
+| 1–4 | Writes the tests of each block, and approves each test when it is ready | Smoke tests on each commit. Nightly from the first approved test |
+| 5–9 | Writes the tests of the remaining items, and triages each morning | Nightly with new seeds. Failed seeds join the plan as fixed seeds |
+| 10 | Freezes the RTL. After this, only fixes are merged | Nightly continues |
+| 11–12 | Closes the last failures and coverage gaps, and reviews the known failures | Sign-off run on the frozen commit |
+
+[Seeds](docs/PLAN.md#seeds) · [Judging](docs/PLAN.md#judging) · [Random verification](docs/PLAN.md#random-verification) · [Report](docs/PLAN.md#report) · [Triage](docs/PLAN.md#triage)
 
 ## Generate an example plan
 
