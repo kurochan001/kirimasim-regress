@@ -249,7 +249,7 @@ The design plan gives the acceptance criteria for each milestone. openpyxl is re
 | --- | --- |
 | `docs/PLAN.md` | The design plan: inputs, running, judging, coverage, outputs, milestones and the approvals it needs |
 | `docs/GLOSSARY.md`, `docs/FAQ.md` | Terms and frequent questions |
-| `docs/notes/` | Proposals, one for each decision: M0, M1a, M1b, local GitLab CI and the M5 workload manager |
+| `docs/notes/` | Proposals, one for each decision: M0, M1a, M1b, M1c, local GitLab CI and the M5 workload manager |
 | `docs/images/` | The diagrams of the documents, in English and Japanese |
 | `examples/lsi-verification-method/` | The generator of the acceptance plan, and its guide |
 | `tests/` | Unit tests of the command, the generator and the checks |

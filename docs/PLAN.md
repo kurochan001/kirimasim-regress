@@ -708,6 +708,8 @@ M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the fo
 
 M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a regression runs and what it writes, and decides the four open points of M1b. On 2026-12-01 the maintainer approved every recommendation of it, and M1b was implemented the same day: `run` runs runner-script tests, and a test that names a build waits for M1c.
 
+M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the adapters of kirimasim and Icarus Verilog and how their runs are judged, and decides the six open points of M1c.
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1137,3 +1139,5 @@ On 2026-12-01 M1b was proposed in `docs/notes/m1b-proposal.md`: runner-script te
 On 2026-12-01 the maintainer approved every recommendation of the M1b proposal. The four M1b points of "Open points for the proposals" record their decisions.
 
 M1b was implemented on 2026-12-01. "A job is ended with every process it started" now says how, and "Tests that are runner scripts", "Outputs of a regression", "Settings of an environment" and "Command line" give the forms that the M1b proposal fixed. On macOS 27.2.1 the tests of M1b passed, and with the corpus at `2a9aa2f` and the pinned Icarus Verilog (`ca6b8d376`), `run -j 8` passed all 166 configurations, as `tools/run_regression.py` did on the same machine, job by job. This is not the acceptance of M1e, which also compares timeouts and kirimasim. Not confirmed: Linux, until CI runs after a push.
+
+On 2026-12-01 M1c was proposed in `docs/notes/m1c-proposal.md`: the adapters of Icarus Verilog and kirimasim with their commands, builds as jobs before their tests, the Icarus adapter's rule on `ERROR:` and `FATAL:` lines, the refined classes of kirimasim with a probe for P10 M1, and the six open points of M1c, with `known_error`, `run --allow-known` and `run --allow-skipped`. It rests on runs of Icarus Verilog `ca6b8d376` and of kirimasim `4f29ce63` on small modules.

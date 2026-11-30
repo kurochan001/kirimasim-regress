@@ -708,6 +708,8 @@ M1a は、[M1a の提案](notes/m1a-proposal.ja.md)で提案しています。�
 
 M1b は、[M1b の提案](notes/m1b-proposal.ja.md)で提案しています。回帰をどう実行し何を書くかを決め、M1b の 4 つの未決の点を決めます。2026-12-01 に、保守者は、その推奨をすべて承認し、同じ日に M1b を実装しました。`run` はランナースクリプトのテストを実行し、ビルドを指定するテストは M1c を待ちます。
 
+M1c は、[M1c の提案](notes/m1c-proposal.ja.md)で提案しています。kirimasim と Icarus Verilog のアダプターとその実行の判定を決め、M1c の 6 つの未決の点を決めます。
+
 M1 は 5 段階、M3 は 3 段階に分けます。各段階で作るものと、それを受け入れるための確認を同じ行に示します。[受入用の題材](#受入用の題材)
 
 ![M0 から M6 までのマイルストーンの順序と、それぞれが待つもの。M1 は kirimasim の P10 M1、M3b は kirimasim の P5.5 と P10 M2b、M3c は Verilator、M5 は Slurm、M6 は kirimasim の P9 と P11。](images/milestones.ja.svg)
@@ -1137,3 +1139,5 @@ M0 の提案は、規則 E4、E7、E9、F を ruff の既定の規則と呼ん�
 2026-12-01 に、保守者は M1b の提案の推奨をすべて承認しました。「提案で決めること」の M1b の 4 つの点に、その決定を記録しました。
 
 2026-12-01 に M1b を実装しました。「ジョブは、起動したすべてのプロセスとともに終了させる」がそのやり方を示し、「ランナースクリプトのテスト」「回帰の出力」「環境ごとの設定」「コマンドライン」が、M1b の提案で決めた形を示すようにしました。macOS 27.2.1 で M1b のテストが通り、`2a9aa2f` の題材と固定版の Icarus Verilog（`ca6b8d376`）で、`run -j 8` は 166 の構成すべてに合格し、同じマシンでの `tools/run_regression.py` とジョブごとに一致しました。これは M1e の受入ではありません。M1e は、タイムアウトと kirimasim も照合します。未確認のこと：Linux。push の後の CI で確かめます。
+
+2026-12-01 に、`docs/notes/m1c-proposal.md` で M1c を提案しました。Icarus Verilog と kirimasim のアダプターとそのコマンド、テストより先のジョブとしてのビルド、`ERROR:` と `FATAL:` の行についての Icarus のアダプターの規則、P10 M1 の確認付きの細かくした kirimasim の分類、`known_error`、`run --allow-known`、`run --allow-skipped` を含む M1c の 6 つの未決の点です。小さなモジュールでの、Icarus Verilog `ca6b8d376` と kirimasim `4f29ce63` の実行に基づきます。
