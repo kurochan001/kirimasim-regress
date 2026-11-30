@@ -174,16 +174,23 @@ def normalize(model):
     """The plan in its normalized form: keys in a fixed order, text in NFC with LF line breaks."""
     model = normal_text(model)
 
+    def tables(fields):
+        # The keys of a table have no order of their own: a workbook gives them by column, TOML as written.
+        for key in ("params", "inputs", "env", "input_copy", "source"):
+            if isinstance(fields.get(key), dict):
+                fields[key] = dict(sorted(fields[key].items()))
+        return fields
+
     def test_form(test):
-        test = dict(test)
+        test = tables(dict(test))
         if "pass" in test:
             test["pass"] = ordered(test["pass"], L.PASS_ORDER)
         return ordered(test, L.TEST_ORDER)
 
-    defaults = dict(model["defaults"])
+    defaults = tables(dict(model["defaults"]))
     if "pass" in defaults:
         defaults["pass"] = ordered(defaults["pass"], L.PASS_ORDER)
-    out = {"schema": SCHEMA, "plan": ordered(model["plan"], L.PLAN_ORDER)}
+    out = {"schema": SCHEMA, "plan": ordered(tables(dict(model["plan"])), L.PLAN_ORDER)}
     if defaults:
         out["defaults"] = ordered(defaults, L.DEFAULT_ORDER)
     if model["build"]:

@@ -20,6 +20,7 @@ from pathlib import Path
 
 from kirimasim_regress import __version__
 from kirimasim_regress import config
+from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
@@ -57,10 +58,19 @@ def parser():
     common(validate)
     validate.add_argument("--settings", action="store_true",
                           help="also print the settings in effect, each with the place it came from")
-    export = plan_commands.add_parser("export", help="write the plan as JSON")
+    export = plan_commands.add_parser("export", help="write the TOML copy of a workbook, or the plan as JSON or a workbook")
     common(export)
-    export.add_argument("--json", action="store_true", help="write JSON (the TOML copy comes with M1d)")
-    export.add_argument("--out", type=Path, help="the file to write (default: standard output)")
+    export.add_argument("--json", action="store_true", help="write the plan as JSON")
+    export.add_argument("--xlsx", type=Path, help="write the plan as a workbook in the generic layout to this file")
+    export.add_argument("--headings", choices=("en", "ja"), default="en", help="the headings of --xlsx")
+    export.add_argument("--out", type=Path,
+                        help="the file to write (default: for JSON, standard output; for the TOML copy, beside the "
+                             "workbook)")
+    check = plan_commands.add_parser("check", help="fail when the TOML copy is not what the workbook gives now")
+    common(check)
+    check.add_argument("copy", type=Path, nargs="?", help="the TOML copy (default: beside the workbook)")
+    dump = plan_commands.add_parser("dump", help="print the plan as text, for git's text conversion")
+    common(dump)
     run = commands.add_parser("run", help="run a plan as a regression")
     common(run)
     run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
@@ -118,10 +128,51 @@ def validate(args):
     return 2 if problems.errors else 0
 
 
+def read_only(args):
+    """The plan and its problems, without the checks that need a configuration (M1d's commands)."""
+    problems = Problems()
+    plan = read_plan(args.plan, problems, args.map, args.encoding)
+    if not problems.errors or plan.model["item"]:
+        check_model(plan, problems, None, None)
+    if problems.errors:
+        for problem in problems.errors:
+            print(problem, file=sys.stderr)
+        print(f"{plan.path.name}: the plan has {plural(len(problems.errors), 'error')}", file=sys.stderr)
+        return None
+    return plan
+
+
+def write_atomic(path, text):
+    path = Path(path)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.resolve().parent, delete=False,
+                                     prefix=f".{path.name}.", suffix=".tmp") as handle:
+        handle.write(text)
+    os.replace(handle.name, path)
+
+
 def export(args):
-    if not args.json:
-        print("error: plan export writes JSON with --json; the TOML copy comes with M1d", file=sys.stderr)
+    if args.json and args.xlsx:
+        print("error: give --json or --xlsx, not both", file=sys.stderr)
         return 2
+    if not args.json:
+        plan = read_only(args)
+        if plan is None:
+            return 2
+        if args.xlsx:
+            try:
+                temporary = Path(args.xlsx).with_name(f".{Path(args.xlsx).name}.tmp.xlsx")
+                copies.to_xlsx(plan.model, temporary, args.headings)
+            except ValueError as error:
+                print(f"error: {error}; nothing was written", file=sys.stderr)
+                return 2
+            os.replace(temporary, args.xlsx)
+            return 0
+        if plan.path.suffix.lower() != ".xlsx":
+            print("error: the TOML copy is written from a workbook; for another form give --json or --xlsx",
+                  file=sys.stderr)
+            return 2
+        write_atomic(args.out or plan.path.with_suffix(".toml"), copies.to_toml(plan.model, plan.path.name))
+        return 0
     found = read_and_check(args)
     if found is None:
         return 2
@@ -144,6 +195,29 @@ def export(args):
     return 0
 
 
+def check_copy(args):
+    plan = read_only(args)
+    if plan is None:
+        return 2
+    copy = Path(args.copy) if args.copy else plan.path.with_suffix(".toml")
+    if not copy.is_file():
+        print(f"{copy}: missing; run plan export {plan.path.name}")
+        return 1
+    if copy.read_text(encoding="utf-8") != copies.to_toml(plan.model, plan.path.name):
+        print(f"{copy}: stale: it is not what {plan.path.name} gives now; run plan export {plan.path.name}")
+        return 1
+    print(f"{copy}: up to date")
+    return 0
+
+
+def dump_plan(args):
+    plan = read_only(args)
+    if plan is None:
+        return 2
+    sys.stdout.write(copies.dump(plan.model))
+    return 0
+
+
 def cpu_count():
     if hasattr(os, "process_cpu_count"):
         return os.process_cpu_count() or 1
@@ -162,6 +236,11 @@ def run(args):
     if problems.errors:
         print(f"{plan.path.name}: not run, as the plan has {plural(len(problems.errors), 'error')}", file=sys.stderr)
         return 2
+    copy = plan.path.with_suffix(".toml")
+    if plan.path.suffix.lower() == ".xlsx" and copy.is_file() and \
+            copy.read_text(encoding="utf-8") != copies.to_toml(plan.model, plan.path.name):
+        print(f"warning: {copy.name} is stale: it is not what {plan.path.name} gives now; see plan check",
+              file=sys.stderr)
     if args.jobs is not None:
         if args.jobs < 1:
             print("error: -j must be 1 or more", file=sys.stderr)
@@ -206,6 +285,10 @@ def main(argv=None):
         return validate(args)
     if args.command == "plan" and args.plan_command == "export":
         return export(args)
+    if args.command == "plan" and args.plan_command == "check":
+        return check_copy(args)
+    if args.command == "plan" and args.plan_command == "dump":
+        return dump_plan(args)
     if args.command == "run":
         return run(args)
     p.print_help(sys.stderr)

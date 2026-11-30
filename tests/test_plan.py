@@ -445,7 +445,8 @@ class CommandTests(unittest.TestCase):
                 self.assertTrue(out.endswith("plan.toml: 2 items, 3 tests, 6 runs; 0 errors, 1 warning\n"), out)
                 code, _, err = self.run_cli("plan", "export", plan)
                 self.assertEqual((code, err.strip()),
-                                 (2, "error: plan export writes JSON with --json; the TOML copy comes with M1d"))
+                                 (2, "error: the TOML copy is written from a workbook; for another form give "
+                                     "--json or --xlsx"))
                 code, _, _ = self.run_cli("plan", "export", plan, "--json", "--out", root / "plan.json")
                 self.assertEqual(code, 0)
                 self.assertEqual((root / "plan.json").read_text(encoding="utf-8"),
