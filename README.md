@@ -11,7 +11,7 @@
 
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
-As of 2026-12-01, you can generate an example plan and inspect the exact tests it contains, and the package installs the command `kirimasim-regress`, which checks a plan in any of its forms (`plan validate`) and writes it as JSON (`plan export --json`). The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+As of 2026-12-01, you can generate an example plan and inspect the exact tests it contains, and the package installs the command `kirimasim-regress`, which checks a plan in any of its forms (`plan validate`), writes it as JSON (`plan export --json`), and runs its runner-script tests as a regression (`run`). The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
 
 ## Why regression testing is needed
 
@@ -233,7 +233,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | Milestone | Planned scope |
 | --- | --- |
 | M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. Implemented on 2026-12-01; the first run of CI on GitHub and the maintainer's approval of M0 as done are to come. [M0 proposal](docs/notes/m0-proposal.md) |
-| M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner. M1a, reading and checking plans, was implemented on 2026-12-01. [M1a proposal](docs/notes/m1a-proposal.md) |
+| M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner. M1a, reading and checking plans, and M1b, running runner-script tests, were implemented on 2026-12-01. [M1a proposal](docs/notes/m1a-proposal.md) · [M1b proposal](docs/notes/m1b-proposal.md) |
 | L1 and L2 | Local GitLab CI is approved to start after M1e. L1 repeats the GitHub checks on Linux and macOS runners. L2 keeps JUnit results and artifacts from the acceptance regression locally. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports from a verification workbook or a team's template |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |

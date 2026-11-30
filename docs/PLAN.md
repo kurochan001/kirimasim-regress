@@ -339,6 +339,7 @@ Many verification repositories already have one runner script per test, which bu
 - The output directory. The tool creates a directory for each attempt and writes its log there. It passes the path of a new `out` subdirectory through `out_arg`. The runner creates `out` itself. This also works on a rerun with runners that reject an existing directory.
 - The environment. `env` sets variables and `path` puts directories at the front of `PATH`, for one test or in the plan's defaults. Nothing else of the environment is changed.
 - JUnit. `junit` names the file, relative to the output directory. The test passes only when the file is there, holds at least one test case, and reports no failure and no error. A skipped case fails the test unless the test sets `junit_skipped = "allow"`. A file that is missing or cannot be read gives the class error.
+- Waveforms. `wave_arg` gives the arguments that a diagnostic rerun adds, such as `--wave` (M1b). A test without it is rerun unchanged.
 - What the tool sees. For a runner script the tool sees one exit code and one JUnit file, not each simulation inside the script. Seeds, first errors and coverage inside the script stay the script's own; the report gives the numbers of the JUnit file's cases.
 
 Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1 decides whether the tool uses that repository's commands as they are, or the kirimasim adapter writes its own.
@@ -373,7 +374,7 @@ Settings come from three places, by what they are.
 - The settings that a run used, each with the place it came from, are written to `regression.json`, and `run --list` prints them. Nothing is a hidden default (principle 5), and a run can be repeated (principle 4).
 - What a machine needs before a simulator runs, such as `module load` or a licence variable, is prepared in the shell that starts the tool, and the jobs inherit it. The tool starts no shell. Of its own, the tool reads at most one environment variable, which names the configuration file for CI. Secrets do not go in a committed file.
 - A path that differs between machines, such as where the UVM library is, has a name in the configuration file. The plan refers to it by that name in braces, as in `{uvm_home}`, in a build's files and options, in a test's arguments, and in `env` and `path`. A name that the configuration does not define is an error before any job starts. Such a path is recorded as the configuration file writes it.
-- M1a fixed the files: `kirimasim-regress.toml` of the project, found from the plan's directory up to the top of its git work tree; the personal file that `KIRIMASIM_REGRESS_CONFIG` names, or else `~/.config/kirimasim-regress/config.toml`; and `--config`, which replaces the personal file. A relative path in a file is relative to that file. The keys of M1b come with M1b, and those of a backend with M5.
+- M1a fixed the files: `kirimasim-regress.toml` of the project, found from the plan's directory up to the top of its git work tree; the personal file that `KIRIMASIM_REGRESS_CONFIG` names, or else `~/.config/kirimasim-regress/config.toml`; and `--config`, which replaces the personal file. A relative path in a file is relative to that file. M1b added `[run] log_limit` and `[run] record_env`; the keys of a backend come with M5.
 
 ```toml
 # kirimasim-regress.toml, committed with the project
@@ -631,6 +632,7 @@ As a tree, with the milestone that adds a part where it is not M1:
 
 For the M1b JUnit check, let `fifo_order/1/attempt-1` pass, `fifo_order/2/attempt-1` fail and its diagnostic rerun `fifo_order/2/attempt-2` pass. At both `-j 1` and `-j N`, the saved XML must contain all three names with those outcomes. At L2, run the same check in a GitLab job and confirm that GitLab displays the three cases and the original failure.
 
+- M1b fixed the schemas `kirimasim-regress.regression/1` and `kirimasim-regress.results/1`; the log of an attempt is `output.log` in its directory, standard output and standard error together.
 - Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
 - A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.
 - The digest of the plan's content is the one in the header of the TOML copy, so a report can be traced to the copy that was reviewed in git.
@@ -687,7 +689,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
 | `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed` | M1 |
 | `run --list` | Prints the settings in effect and the jobs with their commands, and runs nothing | M1 |
-| An option of `run`, named in the M1b proposal | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
+| `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory>` | Writes the reports again from the results | M2 |
 | `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
@@ -704,7 +706,7 @@ M0 is proposed, with its choices and the full text of the rules, in [the M0 prop
 
 M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a. On 2026-12-01 the maintainer approved every recommendation of it, and M1a was implemented the same day: `plan validate` and `plan export --json` read every form of a plan and the configuration files. Its tests with workbooks saved by Excel wait for workbooks from the maintainer.
 
-M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a regression runs and what it writes, and decides the four open points of M1b. On 2026-12-01 the maintainer approved every recommendation of it.
+M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a regression runs and what it writes, and decides the four open points of M1b. On 2026-12-01 the maintainer approved every recommendation of it, and M1b was implemented the same day: `run` runs runner-script tests, and a test that names a build waits for M1c.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -950,7 +952,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 
 ### A job is ended with every process it started
 
-- A runner can start a child in another session and exit before the next scan of the process table. Even repeated scans can miss that child. M1b must show on Linux and macOS how the backend retains ownership through that transition. On Linux a dedicated subreaper per job can adopt orphaned descendants and reap children until none remain. On macOS the backend must likewise account for a new session after the parent exits. The mechanism on macOS is not confirmed. If cleanup cannot be verified, stop scheduling, record a cleanup error and mark the regression incomplete. [Linux subreaper](https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html)
+- A runner can start a child in another session and exit before the next scan of the process table. Even repeated scans can miss that child. M1b must show on Linux and macOS how the backend retains ownership through that transition. On Linux a dedicated subreaper per job can adopt orphaned descendants and reap children until none remain. On macOS the backend must likewise account for a new session after the parent exits. M1b does it on both systems with a mark in the environment of each job, `KIRIMASIM_REGRESS_JOB`, which every descendant inherits: it finds the marked processes in `/proc` on Linux and with `ps -x -E -ww` on macOS, and kills them until none is left ([M1b proposal](notes/m1b-proposal.md)). Its tests passed on macOS 27.2.1; Linux is checked by CI. If cleanup cannot be verified, stop scheduling, record a cleanup error and mark the regression incomplete. [Linux subreaper](https://man7.org/linux/man-pages/man2/PR_SET_CHILD_SUBREAPER.2const.html)
 
 ### Coverage only from runs that passed, and each kind by itself
 
@@ -1133,3 +1135,5 @@ M1a was implemented on 2026-12-01. "Seeds", "Settings files of a test", "Paramet
 On 2026-12-01 M1b was proposed in `docs/notes/m1b-proposal.md`: runner-script tests from start to end, with tests that name a build recorded as error until M1c; a mark in the environment of each job, found in `/proc` and with `ps`, to end every process the job started, which a test on macOS 27.2.1 confirmed for a child in a new session that outlived its parent; SIGINT with 10 seconds of grace; `log_limit`, SIGTERM as an interrupt, `wave_arg` and `record_env`; the options of `run`; and the files of a regression.
 
 On 2026-12-01 the maintainer approved every recommendation of the M1b proposal. The four M1b points of "Open points for the proposals" record their decisions.
+
+M1b was implemented on 2026-12-01. "A job is ended with every process it started" now says how, and "Tests that are runner scripts", "Outputs of a regression", "Settings of an environment" and "Command line" give the forms that the M1b proposal fixed. On macOS 27.2.1 the tests of M1b passed, and with the corpus at `2a9aa2f` and the pinned Icarus Verilog (`ca6b8d376`), `run -j 8` passed all 166 configurations, as `tools/run_regression.py` did on the same machine, job by job. This is not the acceptance of M1e, which also compares timeouts and kirimasim. Not confirmed: Linux, until CI runs after a push.
