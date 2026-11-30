@@ -320,11 +320,26 @@ def workbook_sheets(plan, headings="en"):
     }
 
 
+# What a workbook gives back as it was written: the characters of XML 1.0 without the
+# carriage return, which XML turns into a line feed, and at most the 32,767 characters
+# that Excel allows in a cell.
+WORKBOOK_TEXT = re.compile("[^\t\n\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+CELL_LIMIT = 32767
+
+
+def check_workbook_text(value):
+    character = WORKBOOK_TEXT.search(value)
+    if character:
+        kind = "control character" if character.group() < " " else "character"
+        raise ValueError(f"a workbook cannot hold this {kind}: {character.group()!r} in {value[:80]!r}")
+    if len(value) > CELL_LIMIT:
+        raise ValueError(f"a workbook cell holds at most {CELL_LIMIT} characters: {value[:80]!r}...")
+
+
 def to_xlsx(plan, headings="en"):
     """The plan as the bytes of a workbook."""
     try:
         from openpyxl import Workbook
-        from openpyxl.utils.exceptions import IllegalCharacterError
     except ImportError:
         raise ValueError("writing .xlsx needs openpyxl; install it, or write .json or .toml") from None
     book = Workbook()
@@ -336,11 +351,10 @@ def to_xlsx(plan, headings="en"):
             for c, value in enumerate(row, 1):
                 if value is None or value == "":
                     continue
+                if isinstance(value, str):
+                    check_workbook_text(value)
                 cell = sheet.cell(r, c)
-                try:
-                    cell.value = value
-                except IllegalCharacterError:
-                    raise ValueError(f"a workbook cannot hold this control character: {value!r}") from None
+                cell.value = value
                 if isinstance(value, str):
                     cell.data_type = "s"  # text, also when it starts with "="
         for letter, width in zip("ABCDE", (30, 34, 44, 44, 64) if title == "plan" else (28, 72)):

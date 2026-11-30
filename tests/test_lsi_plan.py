@@ -385,6 +385,32 @@ class MakePlanTests(unittest.TestCase):
             self.assertNotIn("Traceback", result.stderr)
             self.assertEqual(out.read_bytes(), written)
 
+    @needs_openpyxl
+    def test_cli_rejects_text_that_a_workbook_would_not_give_back(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            registry, out = root / "tools/regressions.json", root / "plan.xlsx"
+            out.write_bytes(b"previous")
+            for summary, message in (("x\ufffe", "cannot hold this character"),
+                                     ("\uffff", "cannot hold this character"),
+                                     ("\ud800", "cannot hold this character"),
+                                     ("a\rb", "cannot hold this control character"),
+                                     ("x" * 32768, "at most 32767 characters")):
+                with self.subTest(summary=summary[:8]):
+                    entry = dict(REGISTRY["examples"][1], summary=summary)
+                    registry.write_text(json.dumps(dict(REGISTRY, examples=[entry])), encoding="utf-8")
+                    result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root, "--out", out],
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(message, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                    self.assertEqual(out.read_bytes(), b"previous")
+            longest = dict(REGISTRY["examples"][1], summary="検" * 32767)
+            plan = make_plan.make_plan(dict(REGISTRY, examples=[longest]), profile="smoke", seed=17,
+                                       registry_sha256="0" * 64, commit="abc")
+            self.assertEqual(read_workbook(make_plan.to_xlsx(plan)), plan)
+
     def test_workbook_needs_openpyxl(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
