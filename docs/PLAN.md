@@ -710,6 +710,8 @@ M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a 
 
 M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the adapters of kirimasim and Icarus Verilog and how their runs are judged, and decides the six open points of M1c. On 2026-12-01 the maintainer approved every recommendation of it, and M1c was implemented the same day: tests with a build run on Icarus Verilog and kirimasim, and builds run as jobs before their tests.
 
+M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it.
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1145,3 +1147,5 @@ On 2026-12-01 M1c was proposed in `docs/notes/m1c-proposal.md`: the adapters of 
 On 2026-12-01 the maintainer approved every recommendation of the M1c proposal. The six M1c points of "Open points for the proposals" record their decisions.
 
 M1c was implemented on 2026-12-01. "Judging", "Regression exit codes" and "Command line" now give what the M1c proposal fixed. `tools/check_simulators.py` ran small designs on Icarus Verilog `ca6b8d376` and on kirimasim `4f29ce63`, a local build of a commit of main: `$finish` passed on both; `$fatal`, `$error` and an undeclared identifier failed on both, with the reasons and first errors of the two tables. Not confirmed: kirimasim at the newest main, `6703a5b0`, and the 0.3.0 release, neither of which was run.
+
+On 2026-12-01 M1d was proposed in `docs/notes/m1d-proposal.md`, and the maintainer approved every recommendation of it: the commands `plan export`, `plan check` (exit codes 0, 1 and 2) and `plan dump`, `plan export --xlsx`, the form of the TOML copy and of the dump, and a warning, not an error, for a stale copy at run time, which decides the open question "Two files for one plan".
