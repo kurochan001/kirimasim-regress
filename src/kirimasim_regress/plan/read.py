@@ -380,7 +380,7 @@ def read_rows(plan, sheets, problems, mapping):
     for sheet in list(mapping["sheets"].values()) + [mapping["sheet"]]:
         if sheet not in sheets:
             problems.error(Place(plan.path.name), f"the mapping names the sheet {sheet!r}, which is not there"
-                           if mapping["columns"] or mapping["sheets"] else f"the workbook has no sheet {sheet!r}")
+                           if mapping.get("given") else f"the workbook has no sheet {sheet!r}")
     read_about(plan, read_pairs(plan, sheets.get(names["about"], []), names["about"], problems, "about"), problems)
     read_defaults(plan, read_pairs(plan, sheets.get(names["defaults"], []), names["defaults"], problems, "defaults"),
                   problems)
@@ -458,10 +458,12 @@ def read_plan(path, problems, mapping_path=None, encoding=None):
     try:
         if mapping_path is not None:
             mapping = L.read_mapping(tomllib.loads(Path(mapping_path).read_text(encoding="utf-8")))
+            mapping["given"] = True
         elif "mapping" in sheets:
             rows = [(cells[0].value, cells[1].value) for cells in sheets["mapping"][1:]
                     if len(cells) > 1 and cells[0].value not in (None, "")]
             mapping = L.read_mapping(L.mapping_from_rows(rows))
+            mapping["given"] = True
     except (ValueError, OSError, tomllib.TOMLDecodeError) as error:
         problems.error(Place(Path(mapping_path).name if mapping_path else f"{path.name}:mapping"),
                        f"the mapping cannot be read: {error}")
