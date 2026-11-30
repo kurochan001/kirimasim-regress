@@ -704,6 +704,8 @@ M0 is proposed, with its choices and the full text of the rules, in [the M0 prop
 
 M1a is proposed in [the M1a proposal](notes/m1a-proposal.md), which fixes the forms of a plan and decides the six open points of M1a. On 2026-12-01 the maintainer approved every recommendation of it, and M1a was implemented the same day: `plan validate` and `plan export --json` read every form of a plan and the configuration files. Its tests with workbooks saved by Excel wait for workbooks from the maintainer.
 
+M1b is proposed in [the M1b proposal](notes/m1b-proposal.md), which fixes how a regression runs and what it writes, and decides the four open points of M1b.
+
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
 ![The milestones from M0 to M6 in order, with what each waits for: kirimasim P10 M1 for M1, kirimasim P5.5 and P10 M2b for M3b, Verilator for M3c, Slurm for M5, and kirimasim P9 and P11 for M6.](images/milestones.svg)
@@ -1127,3 +1129,5 @@ On 2026-12-01 M1a was proposed in `docs/notes/m1a-proposal.md`: the model of a p
 On 2026-12-01 the maintainer approved every recommendation of the M1a proposal. The six M1a points of "Open points for the proposals" record their decisions.
 
 M1a was implemented on 2026-12-01. "Seeds", "Settings files of a test", "Parameters of a test", "Excel layout", "Checking a plan" and "Settings of an environment" now give the forms that the M1a proposal fixed. Not confirmed: the tests with workbooks saved by Excel, which need workbooks from the maintainer, and Python 3.15, which this machine does not have.
+
+On 2026-12-01 M1b was proposed in `docs/notes/m1b-proposal.md`: runner-script tests from start to end, with tests that name a build recorded as error until M1c; a mark in the environment of each job, found in `/proc` and with `ps`, to end every process the job started, which a test on macOS 27.2.1 confirmed for a child in a new session that outlived its parent; SIGINT with 10 seconds of grace; `log_limit`, SIGTERM as an interrupt, `wave_arg` and `record_env`; the options of `run`; and the files of a regression.
