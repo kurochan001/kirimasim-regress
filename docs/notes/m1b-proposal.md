@@ -2,7 +2,7 @@
 
 [日本語](m1b-proposal.ja.md) · [Design plan](../PLAN.md#milestones) · [Running](../PLAN.md#running) · [Outputs of a regression](../PLAN.md#outputs-of-a-regression) · [Open points for the proposals](../PLAN.md#open-points-for-the-proposals)
 
-The English text is the original. Proposed on 2026-12-01. It fixes how a regression runs and what it writes, and decides the four open points of M1b.
+The English text is the original. Proposed on 2026-12-01. On 2026-12-01 the maintainer approved every recommendation of this note, the items of "Approvals this proposal needs" among them. It fixes how a regression runs and what it writes, and decides the four open points of M1b.
 
 ## Purpose
 
