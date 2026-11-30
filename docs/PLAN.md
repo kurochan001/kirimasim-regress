@@ -496,6 +496,8 @@ What the tool does not do for analog simulations:
 - Waveforms. Whether Surfer reads the output files of SPICE simulators is not confirmed, so `view` is not promised for them.
 - Mixed-signal simulation in one simulator. The corpus couples RTL and SPICE inside its runners, and the tool runs those runners like any other.
 
+Measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance, are candidates for a later milestone. On 2026-12-01 the maintainer approved proposing them. The milestone, and the forms of the values and of the rules, are decided in that proposal.
+
 The corpus has seven examples that run ngspice. `local-spice-regression` judges an RC filter, the delay of an inverter and a ring oscillator by their measured values against formulas and recorded ranges, over corners and Monte Carlo runs; the other six couple ngspice with Icarus Verilog or Verilator. `make_plan.py --examples spice` writes their plan. They are not part of the acceptance of M1.
 
 ## Coverage and random verification
@@ -994,6 +996,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1). On 2026-11-29, the maintainer chose that the tool uses the latest main of kirimasim.
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
 8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery. On 2026-11-30 the maintainer also approved the division of work between GitLab and the cluster scheduler: one CI job starts one regression, and the tool's local pool or its M5 backend places the tests.
+9. On 2026-12-01 the maintainer approved proposing, for a later milestone, measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance (see "Analog simulations with SPICE"). The milestone and the forms are decided in that proposal.
 
 ## Review record
 
@@ -1096,3 +1099,5 @@ A review of the whole plan on 2026-12-01 found points that the plan leaves open:
 `make_plan.py --examples spice` writes the plan of the seven examples of the corpus that run ngspice, alone or with Icarus Verilog or Verilator. At `2a9aa2f` its 7 tests are identical to the jobs of `tools/run_regression.py --list` for the same examples, with the smoke profile and with the options of the nightly job, whose run of 2026-11-30 passed all seven.
 
 A new section, "Analog simulations with SPICE", says how a SPICE simulation runs as a runner-script test: corners as tests with parameters, netlists and models as settings files, Monte Carlo seeds through `seed_arg`, and `timeout` for an analysis that does not end. It also says what the tool does not do for analog simulations. The FAQ answers the same question.
+
+On 2026-12-01 the maintainer approved proposing, for a later milestone, measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance. "Analog simulations with SPICE", the approvals and the FAQ say so.
