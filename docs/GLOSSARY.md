@@ -50,6 +50,8 @@ The example generator already writes verification plans. The terms for reading a
 | Not run / incomplete | Not run is a verdict with a reason: not selected, skipped, blocked by a failed build, or cut off by an interrupt. An interrupted regression starts no new job, writes the results so far and is marked incomplete. |
 | First error | The first failure message of a run, with its simulation time and source position when the simulator gives them. The report shows it for each failing run, and kirimasim's result file holds it as data (`first_error`). |
 | Diagnostic rerun | A rerun of a failed attempt with waveforms, as the next attempt in the same regression. It has its own log, output and result row. The first failure stays, even when the rerun passes. |
+| Surfer | An open-source waveform viewer (EUPL-1.2) that reads VCD, FST and GHW and runs on Linux, macOS and Windows. M6 opens a failure's waveform in it with `view`. |
+| WCP | The Waveform Control Protocol, through which another tool tells a waveform viewer what to show: load a file, add signals, move the cursor, add markers. The viewer is the host. |
 | Regression exit code | The one code that CI receives for a whole regression. 0: every selected test and applicable required goal passed. 1: a selected test did not pass, or cleanup failed; in the M1 draft also when only known failures fail. 2: the command line or the plan is invalid. 130: interrupted. |
 | Result file (`kirimasim.result/1`) | The JSON file that kirimasim writes for a run given `--result=<file>` (P10 M1). The adapter reads from it the stage where the run ended, the reason and the first error. Readers ignore fields they do not know. |
 | Fixed seeds / exploring seeds | Fixed seeds are a list: those of the short regression and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`) and are derived from the master seed. The plan and the report keep the two apart. |
@@ -91,13 +93,14 @@ The example generator already writes verification plans. The terms for reading a
 
 | Term | Meaning in kirimasim-regress |
 | --- | --- |
-| Phase / milestone | kirimasim divides its work into phases P0 to P11, and a phase into milestones such as P10 M1. This tool's own milestones are M0 to M6, with L1 and L2. |
+| Phase / milestone | kirimasim divides its work into phases P0 to P13, and a phase into milestones such as P10 M1. This tool's own milestones are M0 to M6, with L1 and L2. |
 | P5 / P5.5 | kirimasim's planned testbench phase: constrained randomization, concurrent assertions and coverage. P5.5 is its coverage milestone. M3b reads functional coverage from it and from P10 M2. |
 | P8 | Design introspection, proposed: the design hierarchy and a saved design database. Its milestone P8 M1b gives the design fingerprint. Until then the tool uses the SHA-256 of the input files. |
 | P9 | Control of a simulation from Python, proposed. M6 uses it to open a failing run for interactive debugging. |
 | P10 | Stable outputs for regression tools. M1, the result file of `--result=<file>` and `--fail-on-error`, is on kirimasim's main. M2, the coverage JSON and its merge rule, and M3, the fingerprint in the result file, are proposed. |
 | P11 | Checkpoints, snapshots and a per-slot state digest, proposed. M6 uses them to rerun around a failure and to find where two runs first differ. |
 | P12 | A phase this project proposes to kirimasim for code coverage of the design. kirimasim has no plan for it yet. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) |
+| P13 | Working with the Surfer waveform viewer, proposed. `view` needs none of it; with P9, its M3 and M4 let Surfer follow a paused run or show it live. [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md) |
 | Tier 1 / tier 2 | kirimasim's execution tiers. Tier 1 runs the design on its VM. Tier 2 runs C++ generated for eligible RTL, with `--tier=native`. The plan expects the same result file from both and asks the same of coverage counts. |
 | Latest main | The newest commit on kirimasim's main branch. The tool targets it, because the 0.3.0 release has no P10 M1. The project version of main is still 0.3.0, so record the commit that `kirimasim --version` prints. |
 

@@ -196,7 +196,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
 | M4 | Compare regressions and rerun failed tests. For randomized tests, replay recorded seeds or explore new ones for unmet goals. |
 | M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
-| M6 | Investigate failures with waveforms, checkpoints and comparisons between runs |
+| M6 | Investigate failures with waveforms, opened in the Surfer viewer at the failure, and with checkpoints and comparisons between runs |
 
 The design plan gives the acceptance criteria for each milestone. openpyxl is required from M1a to read Excel plans, and M2 also uses it for Excel reports. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
 

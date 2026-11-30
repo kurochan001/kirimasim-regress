@@ -664,6 +664,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
 | `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
+| `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
 
 ## Milestones
 
@@ -691,7 +692,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Keep each failed seed in the original regression, including when a diagnostic rerun passes. If the same test and seed fail in a later regression, report the failure separately from the earlier pass. |
 | M4 · Exploring seeds | Run seeds in rounds until goals are met or the budget is spent. List failed seeds and rank runs by the coverage they add. | With the same master seed, fixed round or seed budget and repeatable outcomes, compare `-j 1` and `-j N` without a binding time limit. The full seed lists and stopping round agree. With a binding wall-clock budget, compare seeds for the rounds both completed. For the fixed-budget example, check the stopping round, ranking and smallest set against a hand calculation. |
 | M5 | Slurm for cluster regressions on Linux. [Selection and proposed tests](notes/m5-workload-manager-proposal.md) | Define the backend and its acceptance criteria after M4. |
-| M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P9 or P11 wait for them, the others can come after M4 |
+| M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, opening a failure in the Surfer waveform viewer, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P9 or P11 wait for them, the others can come after M4 |
 
 ## Triage
 
@@ -699,6 +700,9 @@ Triage turns a list of failures into a short list of causes. Each feature below 
 
 - Failure signatures. The first error of each failing run is normalized (numbers, times, paths and instance indices replaced by placeholders, by rules the plan can extend) and runs with the same signature are grouped. The report lists the signatures with their counts, first seen, and one run to look at.
 - Reruns with waveforms. A failing run is rerun with waveforms on. With kirimasim, the rerun restores a checkpoint taken shortly before the failure (kirimasim P11) and dumps only that window; with other simulators, the whole test is rerun.
+- Opening a failure in a waveform viewer. `view <directory> <test>/<seed>[/attempt-<n>]` (a draft name) opens the waveform of an attempt in the Surfer viewer through its control protocol, WCP. It loads the file, adds the signals of the failing scope, or those that the plan names for the test (the key is named in the proposal), and puts the cursor and a marker at the time of the first error, with the view around it. For kirimasim, the file, the time and the scope come from the result file (`files.waveforms`, `first_error.time` and `first_error.scope`; P10 M1). For other simulators, they come from the attempt's output files and, where the adapter can read it from the log, the time of the first error; without a time, the view starts at the beginning. The Waveform column of the report gives this command.
+
+  As it opens the waveforms of every simulator, the tool writes its own small WCP client with Python's standard library; kirimasim's [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md) uses the same protocol. `view` needs nothing of kirimasim beyond P10 M1. Surfer is optional: without it, `view` says so, and the rest of the tool is unchanged. For a regression run on another machine, Surfer's server mode lets a local Surfer read the file without copying it; whether `view` starts that is decided in the proposal.
 - Branch experiments. From one checkpoint, run variants that differ in a forced or deposited value, a plusarg, or the seed of later randomization, in parallel through the job pool, each in its own directory, and report which variants still fail. Variants are written in the plan file, for example:
 
   ```toml
@@ -711,9 +715,9 @@ Triage turns a list of failures into a short list of causes. Each feature below 
   reseed = 12345
   ```
 
-- The first difference between two runs. For two kirimasim runs (a passing and a failing seed, two RTL versions, or tier 1 and tier 2), compare kirimasim's per-slot state digests (kirimasim P11 M4) to find the first time slot that differs, then rerun both with waveforms around it. For other simulators, compare their waveform files.
+- The first difference between two runs. For two kirimasim runs (a passing and a failing seed, two RTL versions, or tier 1 and tier 2), compare kirimasim's per-slot state digests (kirimasim P11 M4) to find the first time slot that differs, then rerun both with waveforms around it. For other simulators, compare their waveform files. `view` then opens the waveforms of both runs with a marker at that time.
 - Bisecting RTL commits. For a test that passes at one commit and fails at a later one, build and run it at commits between them, halving the range each time, and report the first failing commit. The repository and build commands come from the plan; the tool only checks commits out in a separate working tree. A commit that cannot be built is skipped and named in the report, as `git bisect skip` does.
-- Interactive debugging. Open a failing run, or a checkpoint just before the failure, for interactive debugging through kirimasim P9's Python library.
+- Interactive debugging. Open a failing run, or a checkpoint just before the failure, for interactive debugging through kirimasim P9's Python library. With kirimasim P13 (M3 and M4), Surfer follows the paused run or shows it live.
 
 ## Acceptance corpus
 
@@ -753,6 +757,7 @@ On 2026-11-30 the eight tests were run by hand in the form of that plan, on macO
 | The seed, `--seed=<n>` | CLI.md 2.2 | Exists | M1 | |
 | An end on SIGINT with code 130, so that a run that the tool ends still closes its files; and `--max-wall-time`, with which kirimasim ends a run at the plan's limit by itself and names the reason. That limit does not count compiling, so the tool's own limit stays | CLI.md 5 and 2.7 | Exists | M1 | |
 | Waveform output, `--wave=<file>` | CLI.md 2.2 | Exists | M1, for reruns with waveforms | |
+| The waveform files of a run, and the time and scope of its first error | P10 M1 (`files.waveforms`, `first_error.time`, `first_error.scope`; CLI.md 2.8) | Exists | M6, opening a failure in a viewer | |
 | A result file for each run | P10 M1 (`--result=<file>`, CLI.md 2.8) | Verified on the latest main, `5e41c1d1` | M1 | Not needed: the adapter supports only a kirimasim with P10 M1 |
 | The option that makes `$error` fail a run | `--fail-on-error`, off by default (CLI.md 2.2; P10 M1) | Verified on the latest main, `5e41c1d1` | M1 | Not needed, as above |
 | A compiled model that many runs reuse, `build` and `run <model>` | CLI.md 1; the reference manual lists them as planned, not as present commands | Planned | Shorter regressions; nothing waits for it | Each run starts from the sources. With tier 2, parallel runs share the cache of generated modules safely (CODEGEN_SPEC: a finished module is published atomically), and the adapter starts one run of a build before the others, so that the same module is not compiled N times at once |
@@ -762,6 +767,7 @@ On 2026-11-30 the eight tests were run by hand in the form of that plan, on macO
 | Constrained randomization and the random state of objects | RANDOMIZE_SPEC (headings only so far), P5 | Planned | Random tests with classes on kirimasim | `$urandom` and the like, whose seeding SYSTEM_TASKS 13 already fixes |
 | Design fingerprint | P8 M1b; in the result file, P10 M3 | Proposed | Any milestone | The SHA-256 of the input files (principle 4) |
 | Interactive debugging of a failure | P9 | Proposed | M6 | That feature waits |
+| Waveform files checked with the reader that Surfer uses; a viewer that follows a paused run, and a live view | P13 M1; P13 M3 and M4, with P9 | Proposed ([P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md), at `66d788e6`) | M6 | VCD and FST as kirimasim writes them, whose interoperability with viewers kirimasim lists as not confirmed; interactive debugging without a viewer that follows it |
 | Checkpoints, snapshots and branches; per-slot state digests | P11 | Proposed | M6 | Reruns of the whole test, and comparing waveform files |
 
 kirimasim's [review of the way forward from P4](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p4-onward-review-2026-11-29.md) (2026-11-29) asks this plan to confirm that P10 M1 comes first among kirimasim's milestones outside its main line. It does. P10 M1 is the only one of those milestones that M1 uses. M1a and M1b do not need it, and the kirimasim adapter of M1c requires it (see "Judging"). It gives what the exit code alone cannot: the stage of an exit code 2 (the build or the run, an unsupported construct or an error of the design) and the first error as data. P10 M2 is used from M3b, the fingerprint of P8 M1b has a substitute in every milestone, and P9 and P11 are used only by M6. M3a and M3c do not wait for kirimasim at all. kirimasim approved that order, and P10 M1 itself, on 2026-11-29. Its proposal for P10 M1 read this plan at `a35ecac`; the review of this plan since then asks nothing more of the result file.
@@ -787,6 +793,7 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 - Adapters for commercial simulators in this repository at first, and any output of commercial simulators.
 - Changing any simulator.
 - A requirements management system, and a web server or dashboard. A static HTML report without a server is a candidate for a later proposal (see "Report").
+- A waveform viewer of its own. A failure's waveform opens in Surfer (see "Triage").
 - Windows, at first (see "Where it runs").
 - Running a failed test again until it passes.
 - Sign-off. The report shows the results; people approve them.
@@ -807,6 +814,7 @@ It comes after functional coverage (P5.5) and P10 M2, whose file it shares, and 
 - The cost of coverage. Collecting coverage slows runs down and the files can be large. M3 measures the time and the size on the corpus before the defaults for keeping coverage files are set.
 - Third-party sources in the acceptance corpus retain their own licences. For example, the SoCLib sources under LGPL-2.1-only stay in lsi-verification-method. The project licence matches the `LICENSE` files of kirimasim at `8310cb83` and lsi-verification-method at `2a9aa2f`. [Project licence](../LICENSE)
 - A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). How a user names one, and how far the adapter interface is stable before M3, is decided in M1.
+- WCP is young. Its command names, framing and default port are not confirmed for this plan, and the protocol may change. The proposal of `view` records the Surfer version it was written against, and a test runs the client against a small WCP server written in the test, so that CI needs no Surfer.
 
 ### Local GitLab CI
 
@@ -901,6 +909,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 - A web server would need authentication, a host, care that design information does not leak, and upkeep.
 - The outputs are files with numbered schemas, so a GUI can be added later without changing the tool.
 - What was missing is the state of a running regression, which matters most for a long one. The terminal shows it from M1b.
+- Waveforms are shown by an existing open-source viewer, Surfer, which `view` opens at the failure through its control protocol (WCP). The tool draws nothing itself, and needs Surfer for nothing else.
 
 ### A shared report, written by the tool
 
@@ -936,6 +945,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
    - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
    - The lint tool of CI (M0), a dependency of development only.
+   - Surfer, a program that `view` starts or connects to, and not a Python dependency: the tool runs without it. Its licence is the EUPL-1.2; the version is recorded in the proposal of `view`.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
 5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them.
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1). On 2026-11-29, the maintainer chose that the tool uses the latest main of kirimasim.
@@ -1019,3 +1029,5 @@ On 2026-11-30 the maintainer chose how the values in a workbook reach a test. A 
 On 2026-11-30 the maintainer chose what UVM tests need. A new section, "UVM tests", gives the pass rules (forbid the error messages, require `--- UVM Report Summary ---`), checked against uvm-core at `78c0654`, where `die` ends a simulation with `$finish`. A parameter in `defaults` applies to every test. The configuration file names a path that differs between machines, and a plan writes it as `{uvm_home}`. The first error of a run that fails on a pattern is the first line that matches one. At corpus revision `2a9aa2f`, 15 entries take the place of the UVM library as `--uvm-home`, and all of them use Verilator.
 
 On 2026-11-30 the maintainer chose to run the corpus's UVM examples as an additional check after M1e. "An additional check with UVM" names the eight examples, what the check needs and when it is met. `make_plan.py --examples uvm` writes their plan, and its eight tests are identical to the jobs of `run_regression.py --list` for the same examples. The section records a run of the eight by hand: six passed, and two failed on covergroup bins with a Verilator newer than the corpus pins.
+
+On 2026-11-30 the maintainer asked for a plan of working with the Surfer waveform viewer, here and in kirimasim, where it is proposed as P13 ([plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md), at `66d788e6`). "Triage" now opens a failure in Surfer through WCP, with the command `view` in M6, and the comparison of two runs opens both waveforms. The table of what this tool needs from kirimasim gains two rows, and "No GUI of its own", "Out of scope", "Risks and open questions" and the approvals say how Surfer is used. `view` needs nothing of kirimasim beyond P10 M1. Not confirmed: WCP's command names and Surfer's current version.
