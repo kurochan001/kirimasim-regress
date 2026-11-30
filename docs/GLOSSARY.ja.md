@@ -100,7 +100,7 @@
 | P10 | 回帰ツールのための安定した出力。M1（`--result=<file>` の結果ファイルと `--fail-on-error`）は kirimasim の main にある。M2（カバレッジの JSON とそのまとめ方の規則）と M3（結果ファイルの中の指紋）は提案中。 |
 | P11 | チェックポイント、スナップショット、スロットごとの状態のダイジェストのフェーズで、提案中。M6 は、失敗の周辺の再実行と、2 つの実行が最初に食い違う所を見つけるのに使う。 |
 | P12 | デザインのコードカバレッジのために、このプロジェクトが kirimasim に提案するフェーズ。kirimasim には、まだその計画がない。[このツールが求めるもの](PLAN.ja.md#このツールが-kirimasim-のコードカバレッジに求めるもの) |
-| P13 | 波形ビューア Surfer との連携で、提案中。`view` はそのどれも必要としない。P9 と一緒に、その M3 と M4 で、Surfer が一時停止した実行に追従するか、ライブで表示する。[P13 計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.ja.md) |
+| P13 | 波形ビューア Surfer との連携で、2026-11-30 に承認、未着手。`view` はそのどれも必要としない。P9 と一緒に、その M3 と M4 で、Surfer が一時停止した実行に追従するか、ライブで表示する。[P13 計画](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.ja.md) |
 | 第 1 層・第 2 層（tier） | kirimasim の実行の層。第 1 層は VM でデザインを実行する。第 2 層は、対象の RTL から生成した C++ を `--tier=native` で実行する。計画は、両方から同じ結果ファイルを期待し、カバレッジのカウントにも同じことを求める。 |
 | 最新の main | kirimasim の main ブランチの最新のコミット。0.3.0 のリリースには P10 M1 がないので、ツールはこれを対象にする。main のプロジェクトの版は 0.3.0 のままなので、`kirimasim --version` が出すコミットを記録する。 |
 

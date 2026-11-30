@@ -100,7 +100,7 @@ The example generator already writes verification plans. The terms for reading a
 | P10 | Stable outputs for regression tools. M1, the result file of `--result=<file>` and `--fail-on-error`, is on kirimasim's main. M2, the coverage JSON and its merge rule, and M3, the fingerprint in the result file, are proposed. |
 | P11 | Checkpoints, snapshots and a per-slot state digest, proposed. M6 uses them to rerun around a failure and to find where two runs first differ. |
 | P12 | A phase this project proposes to kirimasim for code coverage of the design. kirimasim has no plan for it yet. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) |
-| P13 | Working with the Surfer waveform viewer, proposed. `view` needs none of it; with P9, its M3 and M4 let Surfer follow a paused run or show it live. [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md) |
+| P13 | Working with the Surfer waveform viewer, approved on 2026-11-30 and not started. `view` needs none of it; with P9, its M3 and M4 let Surfer follow a paused run or show it live. [P13 plan](https://github.com/kurochan001/kirimasim/blob/main/docs/notes/p13-waveform-viewer-plan.md) |
 | Tier 1 / tier 2 | kirimasim's execution tiers. Tier 1 runs the design on its VM. Tier 2 runs C++ generated for eligible RTL, with `--tier=native`. The plan expects the same result file from both and asks the same of coverage counts. |
 | Latest main | The newest commit on kirimasim's main branch. The tool targets it, because the 0.3.0 release has no P10 M1. The project version of main is still 0.3.0, so record the commit that `kirimasim --version` prints. |
 
