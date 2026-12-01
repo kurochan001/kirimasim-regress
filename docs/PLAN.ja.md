@@ -712,7 +712,7 @@ M1c は、[M1c の提案](notes/m1c-proposal.ja.md)で提案しています。ki
 
 M1d は、[M1d の提案](notes/m1d-proposal.ja.md)で提案しています。TOML の写しとダンプの形と、ブックとその写しをそろえておくコマンドを決めます。2026-12-01 に、保守者は、その推奨をすべて承認し、同じ日に M1d を実装しました。
 
-M1e は、[M1e の提案](notes/m1e-proposal.ja.md)で提案しています。題材で M1 をどう受け入れるかを決め、kirimasim を題材自身のコマンドで実行します。2026-12-01 に、保守者は、その推奨をすべて承認し、同じ日にその実行を行いました（[記録](notes/m1e-acceptance.ja.md)）。Icarus Verilog と `4f29ce63` の kirimasim で、`-j 1` と `-j 8`、JSON の計画とブックのどれでも、すべてのジョブが比較元と同じ判定でした。2026-12-01 に、保守者は M1 を受け入れました。最初の本当の利用者としての kirimasim 自身のスイートと UVM での確認は、M1e の提案のとおり、この後に行います。
+M1e は、[M1e の提案](notes/m1e-proposal.ja.md)で提案しています。題材で M1 をどう受け入れるかを決め、kirimasim を題材自身のコマンドで実行します。2026-12-01 に、保守者は、その推奨をすべて承認し、同じ日にその実行を行いました（[記録](notes/m1e-acceptance.ja.md)）。Icarus Verilog と `4f29ce63` の kirimasim で、`-j 1` と `-j 8`、JSON の計画とブックのどれでも、すべてのジョブが比較元と同じ判定でした。2026-12-01 に、保守者は M1 を受け入れました。最初の本当の利用者としての kirimasim 自身のスイートと UVM での確認は、M1e の提案のとおり、この後に行います。そのスイートは、[M1e のスイートの提案](notes/m1e-suites-proposal.ja.md)で提案しています。
 
 M1 は 5 段階、M3 は 3 段階に分けます。各段階で作るものと、それを受け入れるための確認を同じ行に示します。[受入用の題材](#受入用の題材)
 
@@ -1159,3 +1159,5 @@ M0 の提案は、規則 E4、E7、E9、F を ruff の既定の規則と呼ん�
 2026-12-01 に、macOS で、題材の `2a9aa2f`、Icarus Verilog `ca6b8d376`、kirimasim `4f29ce63` で M1e の受入の実行を行い、`docs/notes/m1e-acceptance.md` に記録しました。Icarus Verilog では、166 の判定が、同じマシンでの `tools/run_regression.py` と、`-j 1` と `-j 8`、ブックからのどれでも同じです。kirimasim では、同じコミットでの題材の実行 46333723447 と、`-j 1` と `-j 8` で同じで、`local-cordic` だけが不合格で、その最初のエラーは kirimasim の検証器のエラーです。プロセスは残りませんでした。未確認のこと：いちばん新しい main の kirimasim と Linux。
 
 2026-12-01 に、保守者は、受入の実行の記録で M1 を受け入れました。承認済みの提案のとおり、ローカル GitLab CI の段階 L に着手できます。最初の本当の利用者としての kirimasim 自身のスイートは、どのスイートかの提案を待ちます。
+
+2026-12-01 に、`docs/notes/m1e-suites-proposal.md` で、ツールが最初の本当の利用者として kirimasim のどのスイートを実行するかを提案しました。kirimasim-tests を、その 22,773 のテストごとに 1 つのジョブで、同じコミットでの夜間の実行の結果と照合します。kirimasim-uvm-tests は、kirimasim の比較元を公開したときにします。保守者の承認を待っています。
