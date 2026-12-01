@@ -267,6 +267,7 @@ The design plan gives the acceptance criteria for each milestone. openpyxl is re
 | `docs/notes/` | Proposals, one for each decision: M0, M1a to M1e, local GitLab CI and the M5 workload manager |
 | `docs/images/` | The diagrams of the documents, in English and Japanese |
 | `examples/lsi-verification-method/` | The generator of the acceptance plan, and its guide |
+| `examples/kirimasim-tests/` | The generator of the plan of kirimasim-tests, one job for each test, and its guide |
 | `tests/` | Unit tests of the command, the generator and the checks |
 | `src/kirimasim_regress/` | The package and its command `kirimasim-regress` (M0) |
 | `tools/` | `check_docs.py`, the checks of the documents, and `local_ci.py`, every check before a push |

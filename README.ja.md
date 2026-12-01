@@ -267,6 +267,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | `docs/notes/` | 決定ごとの提案。M0、M1a から M1e、ローカル GitLab CI、M5 のワークロードマネージャー |
 | `docs/images/` | 文書で使う図。英語版と日本語版がある |
 | `examples/lsi-verification-method/` | 受入用の計画の生成スクリプトとその説明 |
+| `examples/kirimasim-tests/` | テストごとに 1 つのジョブを持つ kirimasim-tests の計画の生成スクリプトとその説明 |
 | `tests/` | コマンド、生成スクリプト、検査の単体テスト |
 | `src/kirimasim_regress/` | パッケージと、そのコマンド `kirimasim-regress`（M0） |
 | `tools/` | 文書の検査 `check_docs.py` と、push の前のすべての検査 `local_ci.py` |
