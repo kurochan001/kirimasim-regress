@@ -712,7 +712,7 @@ M1c is proposed in [the M1c proposal](notes/m1c-proposal.md), which fixes the ad
 
 M1d is proposed in [the M1d proposal](notes/m1d-proposal.md), which fixes the forms of the TOML copy and of the dump, and the commands that keep a workbook and its copy in step. On 2026-12-01 the maintainer approved every recommendation of it, and M1d was implemented the same day.
 
-M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1 is accepted on the corpus and runs kirimasim through the corpus's own commands. On 2026-12-01 the maintainer approved every recommendation of it, and its runs were made the same day ([record](notes/m1e-acceptance.md)): with Icarus Verilog and with kirimasim at `4f29ce63`, every job had the verdict of the reference, at `-j 1` and at `-j 8`, from the JSON plan and from the workbook. On 2026-12-01 the maintainer accepted M1. kirimasim's own suites as the first real user, and the check with UVM, follow as the M1e proposal says; the suite is proposed in [the M1e suites proposal](notes/m1e-suites-proposal.md).
+M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1 is accepted on the corpus and runs kirimasim through the corpus's own commands. On 2026-12-01 the maintainer approved every recommendation of it, and its runs were made the same day ([record](notes/m1e-acceptance.md)): with Icarus Verilog and with kirimasim at `4f29ce63`, every job had the verdict of the reference, at `-j 1` and at `-j 8`, from the JSON plan and from the workbook. On 2026-12-01 the maintainer accepted M1. kirimasim's own suites as the first real user, and the check with UVM, follow as the M1e proposal says; the suite is proposed in [the M1e suites proposal](notes/m1e-suites-proposal.md), which the maintainer approved on 2026-12-01.
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
@@ -1161,3 +1161,5 @@ The acceptance runs of M1e were made on 2026-12-01 on macOS, with the corpus at 
 On 2026-12-01 the maintainer accepted M1 on the record of its acceptance runs. Stage L, local GitLab CI, may start, as its approved proposal says. kirimasim's own suites as the first real user wait for a proposal of which suites.
 
 On 2026-12-01 `docs/notes/m1e-suites-proposal.md` proposed which of kirimasim's suites the tool runs as its first real user: kirimasim-tests, one job for each of its 22,773 tests, against its nightly results at the same commits; kirimasim-uvm-tests when it publishes a reference for kirimasim. It awaits the maintainer's approval.
+
+On 2026-12-01 the maintainer approved the M1e suites proposal: kirimasim-tests first, one job for each test from a plan that `examples/kirimasim-tests/make_plan.py` writes, with the `forbid` pattern for `KNOWN`, compared with its nightly at the same commits on this machine.

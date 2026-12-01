@@ -2,7 +2,7 @@
 
 [日本語](m1e-suites-proposal.ja.md) · [M1e proposal](m1e-proposal.md) · [Design plan](../PLAN.md#milestones)
 
-The English text is the original. Proposed on 2026-12-01. The M1e proposal left for later which of kirimasim's suites the tool runs as its first real user. This note proposes the suite, the form of its plan, its reference and its record.
+The English text is the original. Proposed on 2026-12-01. On 2026-12-01 the maintainer approved it, with the items of "Approvals this proposal needs". The M1e proposal left for later which of kirimasim's suites the tool runs as its first real user. This note proposes the suite, the form of its plan, its reference and its record.
 
 ## The suites
 
