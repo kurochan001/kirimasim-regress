@@ -44,14 +44,14 @@ The figure follows one change through the tool. A person edits the plan and comm
 
 This is a proposal of how a team can run its verification with the tool, from a new test to sign-off. The tool itself is at the proposal stage, and the times and numbers below are an example. A step that needs a later milestone names it; until then, people do that step by hand, for example by comparing two summaries.
 
-![Six steps. Write the test on a branch, judge it ready, review and approve it, and merge it into main. Every night until the freeze, a GitLab schedule runs the plan with new seeds, the morning report follows, and people triage each failure; fixes and failed seeds go into the plan for the next night. At the freeze date, the plan runs on the frozen commit and people sign off. After the freeze, the plan stays and runs again for each ECO.](docs/images/operation-lifecycle.svg)
+![Six steps. Write the test on a branch, judge it ready, review and approve it, and merge it into main. Every night until the freeze, a GitLab schedule runs the plan with new seeds, the morning report follows, and people triage each failure; fixes and failed seeds go into the plan for the next night. At the freeze date, the plan runs on the frozen commit and people sign off. After the freeze, the plan stays: random and jitter tests run every night with new seeds until a date that the team set, and the whole plan runs again for each ECO.](docs/images/operation-lifecycle.svg)
 
 1. Write the test. On a branch, the author adds the item and its test to the plan and writes the testbench. `run plan.xlsx --test fifo_wrap --out try-1` runs that test alone, with all its seeds. One person edits the workbook at a time, as git cannot merge two workbooks.
 2. Judge it ready. A test is ready when it passes with every seed on the current design, and when its `require` patterns show that it checked something, such as the number of compared transactions. It must also fail on a design with a fault planted on purpose; many of the corpus's runners plant such faults with `--demo-bug`. From M3, the coverage goals of its item are reached too, or the gap is written in the Notes column.
 3. Review and approve. The author opens a merge request. A reviewer reads the diff of the TOML copy and of the testbench, and approves it. The merge into main puts the test into the regression, and the approval stays in the record of the merge request.
 4. Run every night. CI runs the short tests on each commit, and the whole plan every night from a pipeline schedule of GitLab (see the commands below). In the morning the report is in the shared folder (M2), and GitLab shows the JUnit results.
 5. Triage each failure the next morning, as the second figure shows.
-6. Continue until the freeze. At the date that the team set, for example the RTL freeze, the plan runs on the frozen commit. Sign-off needs every item to pass, every required coverage goal to be met with its exclusions approved (M3), and every known failure to be fixed or accepted with its reason. The tool gives the evidence, and people sign off. After the freeze the plan stays, and the regression runs again for each change, such as an ECO.
+6. Continue until the freeze. At the date that the team set, for example the RTL freeze, the plan runs on the frozen commit. Sign-off needs every item to pass, every required coverage goal to be met with its exclusions approved (M3), and every known failure to be fixed or accepted with its reason. The tool gives the evidence, and people sign off. After the freeze the plan stays, and the regression runs again for each change, such as an ECO. Random tests, and tests that add random jitter, may still run every night with new seeds until a later date that the team sets (see the part on random verification after the freeze, below).
 
 What CI runs, with the draft names of the commands:
 
@@ -72,14 +72,29 @@ The nightly run gives new seeds to the tests that have a count of seeds, and kee
 
 A rerun never replaces a failure: the first failure stays in the results, and a failing test is not taken out of the plan. A test that cannot run is switched off only with a reason in the Skip column, which a review accepts.
 
-An example of twelve weeks:
+Random verification after the freeze. A freeze stops the changes to the design, not the search for faults. Until a later date that the team sets, for example the hand-off of the netlist or the tape-out, the team may keep running its random tests every night with new seeds. The passes on the freeze date show that the seeds tried so far found no fault; a new seed can still find one. While the RTL does not change, a test with fixed inputs gives the same result every night, so the nightly run can be limited to the random tests:
+
+```sh
+kirimasim-regress run plan.xlsx --tag random --random-seeds --out after-freeze-2027-03-20  # every night until the date the team set
+```
+
+- What continues. Constrained-random tests, and tests that add random jitter, for example to the half periods of the clocks or to the waits of a handshake. The testbench or its runner script makes the jitter from the seed; the tool passes the seed and the arguments and records them, as for any random test. In the corpus, the runners of `local-async-fifo` and `local-cdc-handshake` make, from `--seed`, a random part in which each half period of the clocks varies by −1, 0 or +1 tick.
+- Selecting. The tests that continue carry a tag in the plan, such as `random`. The tests that are not selected stay in the results as not run, with the reason "not selected", and the report says at its top that the run was partial, so that it is not mistaken for the sign-off run.
+- What it runs on. The frozen commit, with the fixes merged after the freeze.
+- When a run fails. Triage is as before the freeze, and the failed seed joins the plan as a fixed seed. For a fault of the design, the team decides whether and how to fix it, for example by a fix of the RTL or by an ECO. After a change to the design, the whole plan runs again, and sign-off is confirmed again on that version.
+- Stopping. At the date that the team set, the schedule is stopped. The numbers of nights, seeds and hours show how much was explored; they are not criteria of completion.
+
+Jitter added in an RTL simulation does not replace the structural analysis of clock domain crossings, or timing analysis.
+
+An example of twelve weeks, and after:
 
 | Weeks | The team | The regression |
 | --- | --- | --- |
 | 1–4 | Writes the tests of each block, and approves each test when it is ready | Smoke tests on each commit. Nightly from the first approved test |
 | 5–9 | Writes the tests of the remaining items, and triages each morning | Nightly with new seeds. Failed seeds join the plan as fixed seeds |
 | 10 | Freezes the RTL. After this, only fixes are merged | Nightly continues |
-| 11–12 | Closes the last failures and coverage gaps, and reviews the known failures | Sign-off run on the frozen commit |
+| 11–12 | Closes the last failures and coverage gaps, and reviews the known failures | Sign-off run on the frozen commit. Random and jitter tests continue nightly with new seeds |
+| 13 to the date set | Triages each morning, and decides how to fix a fault of the design | Random and jitter tests nightly with new seeds. After a change to the design, the whole plan runs again |
 
 [Seeds](docs/PLAN.md#seeds) · [Judging](docs/PLAN.md#judging) · [Random verification](docs/PLAN.md#random-verification) · [Report](docs/PLAN.md#report) · [Triage](docs/PLAN.md#triage)
 
