@@ -2,7 +2,7 @@
 
 [日本語](m1e-acceptance.ja.md) · [M1e proposal](m1e-proposal.md) · [Acceptance corpus](../PLAN.md#acceptance-corpus)
 
-The English text is the original. The runs were made on 2026-12-01 by the AI assistant, while the maintainer was away, as the approved M1e proposal says. Whether M1 is accepted is the maintainer's decision.
+The English text is the original. The runs were made on 2026-12-01 by the AI assistant, while the maintainer was away, as the approved M1e proposal says. On 2026-12-01 the maintainer accepted M1 on this record.
 
 ## Machine and versions
 
