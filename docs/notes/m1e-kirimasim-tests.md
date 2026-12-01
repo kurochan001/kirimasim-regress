@@ -1,0 +1,47 @@
+# M1e: kirimasim-tests run by the tool
+
+[日本語](m1e-kirimasim-tests.ja.md) · [M1e suites proposal](m1e-suites-proposal.md) · [M1e acceptance runs](m1e-acceptance.md)
+
+The English text is the original. The run was made on 2026-12-01 by the AI assistant, as the approved M1e suites proposal says: kirimasim's own suite, kirimasim-tests, one job for each test, compared test by test with the suite's nightly results at the same commits.
+
+## Machine and versions
+
+| What | Version |
+| --- | --- |
+| Machine | macOS 27.2.1 (Darwin 27.2.0), arm64, 18 CPUs |
+| Python | 3.14.7, for the tool and for the suite's runner |
+| kirimasim-regress | 0.1.0.dev0, at the commit that adds this note |
+| kirimasim-tests | `974102c`, the suite commit of the nightly below |
+| kirimasim | 0.3.0 at `5ae30099`, the kirimasim commit of the nightly below, built on this machine with its `release` preset and AppleClang 21.0.0 (122 s) |
+| The reference | The nightly run 46612025542 of kirimasim-tests, `latest/kirimasim.json` of its `results` branch (2026-12-01 11:57 UTC): kirimasim `5ae30099` built with GNU 13.3.0 on GitHub's Linux runner, suite `974102c` |
+
+## Plan and commands
+
+- The plan: `python3 examples/kirimasim-tests/make_plan.py --suite <kirimasim-tests> --out plan.json`: 79 directories, 22,773 tests, the same set of tests as the nightly. `plan validate` gave no error and no warning.
+- Each job: `python3 tools/run_kirimasim.py --kirimasim {kirimasim} tests/<dir>/<test>.sv` in the root of the suite, with 300 s for the job; the runner's own limit for a test is 120 s. Pass: exit code 0, with the line `^KNOWN ` forbidden.
+- The configuration gives `kirimasim` under `[paths]`, the binary built above.
+- The runs: `kirimasim-regress run plan.json --config <config> --root <kirimasim-tests> --out <directory> -j 16`, and `--item ch21 -j 1` for one chapter.
+
+## Results
+
+| Run | `-j` | Time | Pass | Fail (unsupported) | Fail (fail) | Error | Timeout | Tests whose result differs from the nightly |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| All 22,773 tests | 16 | 966 s | 17,151 | 5,425 | 197 | 0 | 0 | None |
+| Chapter 21, 269 tests | 1 | 58 s | 214 | 46 | 9 | 0 | 0 | None |
+| The nightly | | | 17,151 | 5,425 | 197 | | | |
+
+- Each test was compared with the nightly by its status, not only by pass or fail: a failure of the tool is "unsupported" or "fail" by the runner's line in the output of the job. All 22,773 statuses equal those of the nightly, although the nightly ran on Linux with GNU 13.3 and this run on macOS with AppleClang.
+- Chapter 21 at `-j 1` gave the same class for each of its 269 tests as the run at `-j 16`.
+- No test reported a known difference (`KNOWN`), on either side.
+- After both runs, no process that carried the mark of one of their jobs was left.
+
+## What this run showed of the tool
+
+- Size. For 22,773 jobs the output directory took 119 MB: `results.jsonl` 23.5 MB, `summary.md` 3.8 MB, `junit.xml` 3.5 MB. A report of M2 for a plan of this size needs to summarize, not to list every failure in one page.
+- The first error. The runner prints its `FAIL` or `UNSUPPORTED` line with the reason, and then a summary line. For a failure by the exit code alone, the report's first error is that last line ("0/1 tests match", or "0/1 tests match; 1 use what kirimasim does not support yet"), which tells unsupported from fail, but not the reason. The reason is in the output of the job. When the exit code fails, the tool takes the last line that is not empty (`src/kirimasim_regress/run/judge.py`), and a plan has no way to name another line. How a plan could do so is left to a later proposal.
+- Many short jobs. 22,773 jobs, each a Python process and a kirimasim process, ran at 16 at a time with no error of the tool.
+
+## Not confirmed
+
+- The time on Linux, and the time of the nightly on GitHub's runner, which was not read.
+- kirimasim-uvm-tests, which waits until it publishes a reference for kirimasim.
