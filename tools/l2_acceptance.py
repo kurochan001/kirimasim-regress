@@ -7,6 +7,8 @@ import argparse
 import hashlib
 import json
 import os
+import select
+import signal
 import subprocess
 import sys
 import tempfile
@@ -66,6 +68,33 @@ def compare(output, expected, reference):
     return not differences
 
 
+def run_regression(command, environment):
+    if environment.get("GITLAB_CI") != "true":
+        return subprocess.run(command, env=environment).returncode
+
+    # A shell runner can lose its group leader before its descendants exit.
+    # Let the regression handle SIGTERM so it also ends jobs in other sessions.
+    try:
+        runner = os.pidfd_open(os.getpgrp())
+    except ProcessLookupError:
+        return 130
+    try:
+        supervisor = select.poll()
+        supervisor.register(runner, select.POLLIN)
+        with subprocess.Popen(command, env=environment) as process:
+            previous = signal.signal(signal.SIGTERM, lambda signum, _: process.send_signal(signum))
+            try:
+                while process.poll() is None:
+                    if supervisor.poll(250):
+                        process.terminate()
+                        break
+                return process.wait()
+            finally:
+                signal.signal(signal.SIGTERM, previous)
+    finally:
+        os.close(runner)
+
+
 def run(args):
     inputs = args.inputs.resolve()
     corpus = inputs / "corpus"
@@ -108,15 +137,15 @@ def run(args):
         print(version, flush=True)
         if SIMULATOR_COMMITS[args.simulator] not in version:
             raise ValueError(f"incorrect simulator revision in {version!r}")
-        result = subprocess.run(
+        status = run_regression(
             [sys.executable, "-m", "kirimasim_regress", "run", plan, "--root", corpus,
              "--config", config, "--out", output / "regression", "-j", str(args.jobs)],
-            env=environment,
+            environment,
         )
     matched = compare(output, expected, reference) if (output / "regression/results.jsonl").is_file() else False
-    if result.returncode < 0:
-        return 128 - result.returncode
-    return result.returncode or int(not matched)
+    if status < 0:
+        return 128 - status
+    return status or int(not matched)
 
 
 def main():
