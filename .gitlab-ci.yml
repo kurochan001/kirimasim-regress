@@ -1,0 +1,24 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
+
+check:
+  timeout: 20 minutes
+  parallel:
+    matrix:
+      - RUNNER_OS: [linux, macos]
+        PYTHON_VERSION: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+  tags:
+    - $RUNNER_OS
+  script:
+    - printf '%s\n' "GitLab $CI_SERVER_VERSION" "GitLab Runner $CI_RUNNER_VERSION"
+    - uname -sr
+    - git rev-parse HEAD
+    # Each shell runner provides these Python versions on its PATH.
+    - '"python${PYTHON_VERSION}" -m venv .venv'
+    - .venv/bin/python -m pip install . -r requirements-dev.txt
+    - .venv/bin/kirimasim-regress --version
+    - .venv/bin/python tools/local_ci.py
