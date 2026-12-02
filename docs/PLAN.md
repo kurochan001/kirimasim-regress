@@ -1177,3 +1177,5 @@ GitLab pipeline 5 displayed the three M1b attempts with the original failure and
 The first forced cancellation left the regression running after the shell runner's group leader exited. At `2ae6769` the L2 supervisor sends SIGTERM to the regression if that leader exits. A controlled test on Linux checked the signal. After forced cancellation in pipeline 12, six consecutive checks found no process of the job. Pipeline 13 passed all 166 Icarus Verilog cases at `-j 4` with the same commit.
 
 The first weekly backup was exported outside the VM, and both the application and configuration archives were readable. Restore is not confirmed. Check it in a separate VM with the same GitLab version and edition.
+
+On 2026-12-03 the maintainer approved the M2 recommendations for the plan snapshot, the workbook writer and report mapping, the report command, and CI publication. [M2 proposal](notes/m2-proposal.md)
