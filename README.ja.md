@@ -273,6 +273,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | `tools/` | 文書の検査 `check_docs.py` と、push の前のすべての検査 `local_ci.py` |
 | `.github/workflows/` | Linux と macOS で `tools/local_ci.py` を実行する CI |
 | `CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md` | 貢献者と AI アシスタントのための規則 |
+| `HANDOFF.md` | 作業がどこまで進んだかと次にすることの、作業を引き継ぐ AI アシスタントへの説明 |
 
 どの文書も英語で書き、日本語版（`X.ja.md`）を横に置きます。食い違ったときは英語版に従います。貢献者向けの規則は [CONTRIBUTING.md](CONTRIBUTING.ja.md) にあります。
 

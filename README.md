@@ -273,6 +273,7 @@ The design plan gives the acceptance criteria for each milestone. openpyxl is re
 | `tools/` | `check_docs.py`, the checks of the documents, and `local_ci.py`, every check before a push |
 | `.github/workflows/` | CI, which runs `tools/local_ci.py` on Linux and macOS |
 | `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md` | The rules for contributors and AI assistants |
+| `HANDOFF.md` | Where the work stands and what comes next, for an AI assistant that takes it over |
 
 Every document is written in English, with a Japanese version beside it (`X.ja.md`); where they differ, the English one applies. The rules for contributors are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
