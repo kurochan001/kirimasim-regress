@@ -4,11 +4,17 @@
 """Tests of M1b: running a regression (docs/notes/m1b-proposal.md), with small runner scripts.
 
     python3 -m unittest discover -s tests
+
+Save the two regression directories under a fresh path for the L2 JUnit check:
+
+    KIRIMASIM_REGRESS_JUNIT_ARTIFACTS=l2-junit python3 -m unittest discover \
+        -s tests -p test_run.py -k test_the_junit_check_at_one_and_four_places
 """
 
 import io
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -129,10 +135,13 @@ class RunTests(unittest.TestCase):
 
     def test_the_junit_check_at_one_and_four_places(self):
         plan = self.plan(PLAN)
+        artifacts = os.environ.get("KIRIMASIM_REGRESS_JUNIT_ARTIFACTS")
         for jobs in (1, 4):
             with self.subTest(jobs=jobs):
                 out = self.root / f"out-{jobs}"
                 code, stdout, _ = self.run_cli("run", plan, "--out", out, "-j", jobs, "--wave-rerun")
+                if artifacts and out.is_dir():
+                    shutil.copytree(out, Path(artifacts) / out.name)
                 self.assertEqual(code, 1, stdout)
                 cases = {case.get("name"): case for case in ET.parse(out / "junit.xml").getroot().iter("testcase")}
                 self.assertEqual(sorted(cases), ["fifo_order/1/attempt-1", "fifo_order/2/attempt-1",

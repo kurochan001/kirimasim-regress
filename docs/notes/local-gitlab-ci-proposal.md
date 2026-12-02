@@ -92,8 +92,14 @@ The maintainer approved the following four requests on 2026-11-29. [Approval rec
 - Conflicting CI results. Use GitHub as the public merge or release check and GitLab as evidence for local acceptance. If the same SHA disagrees, compare OS, tools, seeds and limits and rerun. Leave L2 acceptance open until the difference is explained. The maintainer decides this policy.
 - Offline Runner. A pending or interrupted job provides no pass evidence. Record the missed SHA and rerun it on the matching OS when the worker returns. Keep the interrupted attempt identifiable.
 - Version drift. Record server, Runner and simulator versions with acceptance evidence. Decide who applies patches and how often the team repeats the smoke run and restore drill.
-- History and capacity. Measure disk growth and choose an artifact lifetime, archive quota and backup schedule before L2. Identify each retained run by commit and pipeline ID. Copy runs needed for M4 into backed-up local storage before CI artifacts expire. Keep `report.xlsx` once M2 produces it. [Artifact retention][art]
+- History and capacity. On 2026-12-02 the maintainer approved 30 days for CI artifacts, 10 GiB for the acceptance archive and a weekly backup outside the VM. Measure disk growth during L2. Identify each retained run by commit and pipeline ID. Copy runs needed for M4 into backed-up local storage before CI artifacts expire. Keep `report.xlsx` once M2 produces it. [Artifact retention][art]
 - Local measurements. Host capacity, safe N, timeouts, restore duration, the opt-in pull mirror and the end-to-end JUnit view on the intended installation are not confirmed. L1 and L2 provide the measurements for the chosen setup.
+
+## Running L2
+
+- The protected project variable `KIRIMASIM_REGRESS_L2_INPUTS` names a directory on the Linux Runner. It holds `corpus/` at `2a9aa2f`, `icarus/bin/` from `ca6b8d376`, the `kirimasim` binary from `4f29ce63`, and `icarus-reference.json` and `kirimasim-reference.json`. The first JSON file is the summary of the reference runner on the same Linux machine. The second is the campaign summary of run 46333723447. [M1e acceptance record](m1e-acceptance.md)
+- Run a pipeline on the default branch with `L2_SIMULATOR` set to `icarus` or `kirimasim` and `L2_JOBS` set to the CPU budget. Use `1` and the chosen parallel budget in separate pipelines. Each publishes its JUnit file and the full result directory, including `comparison.json`. The job keeps the regression's exit status. A mismatch makes an otherwise passing job fail.
+- In a regular pipeline on the default branch, start `l2-junit` to check the three M1b attempts and timeout cleanup. The JUnit report uses the parallel run. The downloadable archive holds the serial and parallel results.
 
 ## Sources checked
 

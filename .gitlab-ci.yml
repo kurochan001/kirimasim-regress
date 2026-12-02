@@ -4,9 +4,14 @@
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "api" && $L2_SIMULATOR =~ /^(icarus|kirimasim)$/ && $L2_JOBS =~ /^[1-9][0-9]*$/'
 
 check:
   timeout: 20 minutes
+  rules:
+    - if: &l2_corpus '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && ($CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api") && $L2_SIMULATOR =~ /^(icarus|kirimasim)$/ && $L2_JOBS =~ /^[1-9][0-9]*$/'
+      when: never
+    - when: on_success
   parallel:
     matrix:
       - RUNNER_OS: [linux, macos]
@@ -22,3 +27,46 @@ check:
     - .venv/bin/python -m pip install . -r requirements-dev.txt
     - .venv/bin/kirimasim-regress --version
     - .venv/bin/python tools/local_ci.py
+
+l2-junit:
+  timeout: 20 minutes
+  tags: [linux]
+  rules:
+    - if: *l2_corpus
+      when: never
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+  variables:
+    KIRIMASIM_REGRESS_JUNIT_ARTIFACTS: l2-junit
+  script:
+    - python3.14 -m venv .venv
+    - .venv/bin/python -m pip install .
+    - .venv/bin/python -m unittest discover -s tests -p test_run.py -k test_the_junit_check_at_one_and_four_places
+    - .venv/bin/python -m unittest discover -s tests -p test_run.py -k test_a_timeout_ends_a_stray_child
+  artifacts:
+    when: always
+    expire_in: 30 days
+    reports:
+      junit: l2-junit/out-4/junit.xml
+    paths:
+      - l2-junit/
+
+l2-corpus:
+  timeout: 2 hours
+  tags: [linux]
+  rules:
+    - if: *l2_corpus
+  script:
+    - python3.14 -m venv .venv
+    - .venv/bin/python -m pip install .
+    - >-
+      .venv/bin/python tools/l2_acceptance.py --inputs "$KIRIMASIM_REGRESS_L2_INPUTS"
+      --simulator "$L2_SIMULATOR" --jobs "$L2_JOBS" --out l2-corpus
+  artifacts:
+    when: always
+    expire_in: 30 days
+    reports:
+      junit: l2-corpus/regression/junit.xml
+    paths:
+      - l2-corpus/

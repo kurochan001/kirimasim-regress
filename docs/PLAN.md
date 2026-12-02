@@ -865,7 +865,7 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 - Conflicting CI results. GitHub supplies the public merge and release checks. GitLab supplies local acceptance evidence. If they disagree on a SHA, match the OS, tools, seeds and limits and rerun. Keep L2 acceptance open until the difference is explained.
 - Offline Runner. Record the SHA and attempt of a pending or interrupted job. Rerun the same SHA on the matching OS when the worker returns and keep the interrupted attempt identifiable.
 - Versions and capacity. Record the server, Runner and simulator versions with acceptance evidence. Safe parallelism, timeouts, disk usage, restore duration and the JUnit view on the intended machines are not confirmed. Measure these in L1 and L2. Assign patch ownership and set the frequency of smoke runs and restore drills.
-- History. Choose the artifact lifetime, archive capacity and backup schedule before L2. Archive the runs needed for M4 in backed-up storage before CI artifacts expire. Retrieve them by commit SHA and pipeline ID. Include `report.xlsx` from M2.
+- History. Keep CI artifacts for 30 days and up to 10 GiB of acceptance records. Back up GitLab outside the VM each week. Archive the runs needed for M4 in backed-up storage before CI artifacts expire. Retrieve them by commit SHA and pipeline ID. Include `report.xlsx` from M2.
 
 ### Open points for the proposals
 
@@ -1165,3 +1165,5 @@ On 2026-12-01 `docs/notes/m1e-suites-proposal.md` proposed which of kirimasim's 
 On 2026-12-01 the maintainer approved the M1e suites proposal: kirimasim-tests first, one job for each test from a plan that `examples/kirimasim-tests/make_plan.py` writes, with the `forbid` pattern for `KNOWN`, compared with its nightly at the same commits on this machine.
 
 On 2026-12-01 the tool ran kirimasim-tests at `974102c` on kirimasim `5ae30099`, built on macOS, from the plan of `examples/kirimasim-tests/make_plan.py`, and `docs/notes/m1e-kirimasim-tests.md` records it. All 22,773 tests at `-j 16` (966 s), and chapter 21 at `-j 1`, gave the status of the suite's nightly run 46612025542 on Linux: 17,151 pass, 5,425 unsupported, 197 fail. The run also showed that the report of M2 has to summarize a plan of this size, and that the first error of a failure by exit code is the runner's last line. Not confirmed: the time on Linux.
+
+On 2026-12-02 the maintainer approved 30 days for L2 CI artifacts, 10 GiB for the acceptance archive and a weekly GitLab backup outside the VM. [Local CI proposal](notes/local-gitlab-ci-proposal.md)
