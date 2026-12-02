@@ -354,7 +354,7 @@ In this example, second 60 is when shutdown starts. The scheduler can reuse the 
 
 ### Report template and mapping
 
-A report is the user's own `.xlsx` template plus a mapping file that says where each result goes: a sheet and starting cell for each table (items, tests, failures, coverage), the column of each field, and single cells for summary values. The tool fills a copy of the template and never changes the template itself.
+A team can fill a copy of its own `.xlsx` template with a TOML map of schema `kirimasim-regress.report-map/1`. Each table names the sheet, first data cell, maximum row count and absolute column letters. The supported tables are `items`, `tests`, `failures` and `references`. The `summary` entries name individual cells. The writer checks the whole reserved range and reports occupied cells, merged cells, overlapping targets and insufficient space. The sample map lists fields and addresses to adapt. [Example template](../examples/report-template/README.md) · [M2 proposal](notes/m2-proposal.md#template-mapping)
 
 ### Settings of an environment
 
@@ -601,11 +601,12 @@ One regression writes one directory, named by `--out`. The directory must not ex
 
 | File | Content |
 | --- | --- |
-| `regression.json` | What was run: the tool's version, the plan's file with its SHA-256 and the digest of the plan's content, how the tests were selected, `-j`, the settings in effect with the place each came from, the master seed when seeds were derived from one, the versions of the simulators and of Python, the system, the start and end times, and whether the regression finished or was interrupted |
+| `plan.json` | From M2, a snapshot with the same bytes as `plan export --json` |
+| `regression.json` | The original plan file's SHA-256 and its content digest, the optional external input map's SHA-256, test selection, jobs, settings, seed, versions, times and completion. Optional `provenance` fields record the original Git `commit` and `ci_run`. |
 | `results.jsonl` | One line for each attempt and each build, schema `kirimasim-regress.results/1`. An attempt records the item, test, seed, `attempt` number, command line, class and reason, exit code, first error, start and end times, attempt directory, output files, design fingerprint, parameters, and settings files with their SHA-256 |
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
-| `report.xlsx` | The Excel report, from M2 |
+| `report.xlsx` | The Excel report produced by `report`. The GitLab L2 corpus job keeps it with the completed regression. |
 | `coverage/` | From M3: for each build, the merged coverage and `coverage.json` (schema `kirimasim-regress.coverage/1`) with every goal and point, its state, and the runs that were counted and not counted |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
@@ -614,6 +615,7 @@ As a tree, with the milestone that adds a part where it is not M1:
 
 ```text
 <out>/
+├── plan.json                M2
 ├── regression.json
 ├── results.jsonl
 ├── summary.md
@@ -655,21 +657,21 @@ Known failures alone, and skipped tests, give 1 unless `run --allow-known` or `r
 
 - The default report is a copy of the plan's own workbook with result columns added to the right of each test's row (result, passed seeds, failed seeds, first error, rerun command, waveform), and a summary sheet, so that each plan item and its results are read on the same row. The original workbook is never changed. A plan written as CSV, TOML or JSON gets the same report built from the generic layout.
 - A company's own report format is filled from its template and a mapping file (see "Report template and mapping").
-- The summary sheet gives the numbers of runs, tests and items in each class, in total and for each priority; the known failures and the skipped tests with their reasons, apart from the passes; whether the run was partial or interrupted; and the plan's digest, the versions and the times of `regression.json`.
+- `Regression summary` gives run, test and item counts by class and priority, the selection and interruption status, the times and versions, and original provenance. The initial attempts determine the totals. `Regression failures` preserves nonpassing attempts, diagnostic reruns and failed builds, with their error text, reasons, commands and log paths. Known failures and skips have their own counts. Tests outside the selection are marked `not selected`.
 - When the plan has Refs, a sheet lists each reference with its items and their results, and the items that have no reference.
 - From M3, coverage has sheets of its own, one for each kind and never one total: the goals of each item with what was needed and what was reached; and code coverage for each build, scope and metric, with the numbers of points reached, not reached, excluded and not measured, before and after the exclusions, and the list of the points not reached. Each sheet names the simulator and its version, and the runs that were not counted.
 - From M4, a sheet of seeds: the master seed, the fixed and the exploring seeds of each test, and the failed seeds with their commands.
-- M2 uses openpyxl to write Excel reports.
-- What openpyxl keeps when it reads a workbook and writes it again decides how good a filled copy is. Checked with openpyxl 3.1.5: merged cells, comments, data validation, conditional formatting, links, frozen panes, filters, hidden rows, column widths and a chart came through. A picture came through only with Pillow installed; without it, the picture was dropped with no warning. A text box that was put into the test workbook was lost, also with no warning: openpyxl reads charts and pictures from a sheet's drawing and nothing else. A company's template with a logo or a drawn approval box is therefore at risk, and so is a plan workbook that holds one. M2 measures this and decides (see "Risks and open questions").
-- Text that comes from a log, a plan or a file's name is written as text. openpyxl stores a string that starts with `=` as a formula (checked with 3.1.5), so the tool sets the cell's type to text for every such value.
-- `kirimasim-regress report <directory>` writes the reports again from `results.jsonl` without running anything, for example with another template.
+- Openpyxl writes the generic report and the appended sheets. The copy writer uses `zipfile` and `xml.dom.minidom` to fill worksheet cells and update the internal sheet directory. It preserves the bytes of the other parts, including drawings.
+- For a plan workbook, `--plan` supplies the original file. The report checks its SHA-256, the canonical plan digest and the external input map's SHA-256 when recorded. `--generic` can instead build a new workbook from the verified saved plan. A run without a snapshot needs a matching plan.
+- The writer stores evidence as text, including values beginning with `=`. It marks truncated text with `[truncated]` at Excel's limit. The original evidence retains the full text.
+- `kirimasim-regress report <directory>` regenerates a workbook from `regression.json`, `results.jsonl` and the verified plan without running simulations. It writes `report.xlsx` in that directory by default. Give a new path with `--out` to regenerate again. The command returns 0 when the report is written, 2 for invalid input or a destination conflict, and 1 for an I/O error.
 - A Markdown summary from the standard library, for CI logs and pull requests.
-- A static HTML report, one file that needs no server, is a candidate for the proposal of M2 or M4: the verdict of each item, links to the logs, filters, and the trends across regressions. It would be kept as a CI artifact and opened in a browser.
-- Sharing the report (M2). CI places the report of each regression in a folder that the team shares, as a file for each regression and as the latest one. Each report names its commit, the CI run that made it, the plan's digest and its start time, so that it can be traced to its results. How CI reaches the folder, a file share or SharePoint for example, is set by each team. The plan's own workbook is never written to, and only the tool's rules fill the verdict columns.
+- A static HTML report remains a candidate for M4.
+- The GitLab L2 corpus job keeps `report.xlsx` as an artifact even when tests fail. Set the protected variable `KIRIMASIM_REGRESS_REPORT_SHARE` to a writable directory mounted on the Linux Runner to publish `<commit>-<ci-run>.xlsx` and `latest.xlsx`. The directory must support file locks, hard links and atomic replacement. The writer reuses the published file if its SHA-256 matches on retry. The original start time and CI run ID decide which report becomes latest. An unsuccessful regression retains its exit status.
 - Updating chosen columns of a shared status workbook in place, a workbook apart from the plan, needs credentials and a new link to the service that holds it (Microsoft Graph for SharePoint, for example). It is proposed only if the shared report files are not enough.
 - Differences from the previous regression: tests that newly fail, tests that were fixed, and coverage that moved.
 
-For the FIFO example of "Excel layout", the rows of the default report read like this. The result columns stand to the right of the plan's own columns, which are shortened here. The values are an illustration; M2 fixes the form of each column.
+For the FIFO example of the Excel layout, the result columns stand to the right of the plan columns. The table uses illustrative values.
 
 | ID | Test | … | Result | Passed seeds | Failed seeds | First error | Rerun command | Waveform |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -690,7 +692,8 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed`, `--wave-rerun`, `--allow-known`, `--allow-skipped`, `--list` | M1 |
 | `run --list` | Prints the settings in effect and the jobs with their commands, and runs nothing | M1 |
 | `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
-| `report <directory>` | Writes the reports again from the results | M2 |
+| `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |
+| `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
 | `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
@@ -728,7 +731,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M1e · Acceptance | Compare the corpus results with its reference runner. Run the corpus from a workbook as well, which `make_plan.py` writes in the generic layout. Run kirimasim's own suites as the first real user. After acceptance, run the additional check with the corpus's UVM examples. | Meet the job-by-job and cleanup criteria in [Acceptance corpus](#acceptance-corpus). Compare each job with the reference runner at matching revisions and limits, and record the versions, the machine's system, the limits and the commands in a note. |
 | L1 · Local CI | Install GitLab EE Free on Linux. Register project runners for Linux and macOS. Run M0's `unittest` and lint using the same commands and supported Python versions as GitHub CI. | For one published commit, the SHA and the M0 check results match on GitHub and GitLab for each OS. On GitLab, a controlled failing check makes the job fail, and the corrected commit passes. Record tool versions. |
 | L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. Run the M1b JUnit check in a GitLab job as well. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For the M1b JUnit check, it displays the three attempts and keeps the original failure beside the passing rerun. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
-| M2 | Excel reports: the plan's workbook with result columns, and reports from a template and a mapping file; a generic example template; the summary and reference sheets; `report` from an earlier regression's results; CI places each report in a shared folder | Both reports are correct for a plan with passing, failing, timed-out, not-run, skipped and known-failure tests, and the plan's original workbook is unchanged; what a filled copy keeps and loses is measured on a template with a picture, a shape and a chart, and the way of writing is decided from it; a log line that starts with `=` arrives in the report as text; a report placed in the shared folder names its commit, CI run and plan digest |
+| M2 | Excel reports from the plan workbook, the generic layout or a mapped template. Saved plan snapshot and `report` regeneration. CI publishes completed reports. | Verify the classifications and preserved primary attempts, package parts, Excel opening, literal text and template validation. Check a 22,773-test report and publication from passing and failing regressions, including retries and out-of-order completion. [M2 proposal](notes/m2-proposal.md#exit-criteria) |
 | M3a · Log goals | Count log hits against each item's named goals. In the corpus's `requirements.json` files a goal is a name with no count: it is met when a passing run reaches it once. The logs supply all the coverage data for this step. | For the 135 Icarus Verilog examples that have a `requirements.json`, the goals reached from the saved logs match the runner's `coverage.json`. The corpus's runners write the `COVER` lines to the logs of their cases under `out/`, not to their standard output, and credit them only from passing functional cases; the M3a proposal says how the tool reads those logs. |
 | M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5.5 and P10 M2b) and the Verilator adapter. | Coverage merged across seeds matches kirimasim's documented merge rule. The Verilator adapter reads the coverage files of 5.052 and of 5.054, whose forms differ, as the same bins. |
 | M3c · Code coverage | Read measured code coverage by design scope and apply the exclusions sheet. | For `local-code-coverage`, the merged counters equal the sums of the included runs' counters. |
@@ -847,7 +850,7 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 ## Risks and open questions
 
 - Excel's own behavior. The rules for reading cells rest on what Excel does: it turns `1-3` into a date, stores the values of formulas, writes two kinds of CSV and makes lock files. None of this is confirmed with Excel itself. As plans are read from workbooks from M1a, these are checked with workbooks saved by Excel before M1a's tests rely on them.
-- What a filled workbook loses. openpyxl does not keep shapes and text boxes, and keeps pictures only with Pillow (see "Report"). M2 measures this on the generic template and on a template with a picture, a shape and a chart, and chooses between three ways: to require Pillow and state what is still lost; to change only the cells inside a copy of the file, with `zipfile` and `xml.etree` of the standard library, so that everything else stays byte for byte; or to write the results to a sheet or a workbook of their own. Until then, "a copy of the plan's own workbook" and "a copy of the template" hold only for workbooks without such content.
+- M2 edits only the necessary workbook package parts. The standard writer supports unsigned `.xlsx` workbooks. The team's workbook and chosen shared mount need to be checked in their own environment.
 - Two files for one plan. `plan check` in CI stops a stale TOML copy from being merged, but a machine without CI can still run a workbook whose copy is stale. `run` warns there (see "Keeping an Excel plan under version control"); M1d decided that it stays a warning, as CI's `plan check` is the gate.
 - What a runner script hides. The tool judges such a test by one exit code and one JUnit file. A runner that reports success wrongly is not found by this tool; the corpus's own runner makes further checks that this tool does not repeat (see "Acceptance corpus").
 - Time limits and load. Time limits are limits of wall-clock time, so the M1 criterion that `-j 1` and `-j N` agree holds only with limits well above the measured times. The acceptance runs set them so, and say what they set.
@@ -1010,7 +1013,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
 4. Each new dependency:
    - On 2026-11-29 the maintainer approved openpyxl and made it a dependency that the tool needs from the start: Excel plans are read from M1a, and M2 writes Excel reports. It requires et_xmlfile. The versions reviewed were openpyxl 3.1.5 and et_xmlfile 2.0.0, both under the MIT licence.
    - On 2026-11-29 the maintainer approved GitLab EE Free and GitLab Runner as development dependencies for stage L. The versions reviewed were 19.6.2 and 19.6.1 respectively. Check supported patches at installation and record the versions used.
-   - Pillow, only if M2 decides that pictures in workbooks are kept through openpyxl.
+   - M2 uses the standard library to preserve the existing drawing parts of copied workbooks.
    - On 2026-12-01 the maintainer approved ruff 0.17.6 as the lint tool of CI, with the rules E4, E7, E9 and F, a dependency of development only, and setuptools 84.2.1 as the build backend, a dependency of building only, both as the M0 proposal reviewed them. The same approval set openpyxl to `>=3.1.5,<3.2`.
    - On 2026-11-30 the maintainer approved Surfer, as recommended with kirimasim's P13, as a program that `view` starts or connects to. It is not a Python dependency, and the tool runs without it. Its licence is the EUPL-1.2. The version reviewed was 0.6.0, released on 2026-02-12; the proposal of `view` records the version it is written against.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.

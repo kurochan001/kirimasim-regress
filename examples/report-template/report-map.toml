@@ -1,0 +1,12 @@
+schema = "kirimasim-regress.report-map/1"
+
+[tables.tests]
+sheet = "Test results"
+start = "B4"
+max_rows = 25000
+columns = { item = "B", test = "C", result = "D", first_error = "E" }
+
+[summary]
+plan_digest = { sheet = "Overview", cell = "B2" }
+commit = { sheet = "Overview", cell = "B3" }
+ci_run = { sheet = "Overview", cell = "B4" }

@@ -63,6 +63,8 @@ l2-corpus:
     - >-
       .venv/bin/python tools/l2_acceptance.py --inputs "$KIRIMASIM_REGRESS_L2_INPUTS"
       --simulator "$L2_SIMULATOR" --jobs "$L2_JOBS" --out l2-corpus
+      --ci-commit "$CI_COMMIT_SHA" --ci-run "gitlab-${CI_PIPELINE_ID}-${CI_JOB_ID}"
+      ${KIRIMASIM_REGRESS_REPORT_SHARE:+--report-share "$KIRIMASIM_REGRESS_REPORT_SHARE"}
   artifacts:
     when: always
     expire_in: 30 days

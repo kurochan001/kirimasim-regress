@@ -15,6 +15,8 @@ import tempfile
 from pathlib import Path
 
 import kirimasim_shims
+from kirimasim_regress.report import create_report, provenance
+from kirimasim_regress.report_publish import publish_report
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +98,9 @@ def run_regression(command, environment):
 
 
 def run(args):
+    source = provenance(args.ci_commit, args.ci_run)
+    if args.report_share and source is None:
+        raise ValueError("--report-share requires --ci-commit and --ci-run")
     inputs = args.inputs.resolve()
     corpus = inputs / "corpus"
     revision = subprocess.check_output(["git", "-C", corpus, "rev-parse", "HEAD"], text=True).strip()
@@ -137,15 +142,34 @@ def run(args):
         print(version, flush=True)
         if SIMULATOR_COMMITS[args.simulator] not in version:
             raise ValueError(f"incorrect simulator revision in {version!r}")
-        status = run_regression(
-            [sys.executable, "-m", "kirimasim_regress", "run", plan, "--root", corpus,
-             "--config", config, "--out", output / "regression", "-j", str(args.jobs)],
-            environment,
-        )
-    matched = compare(output, expected, reference) if (output / "regression/results.jsonl").is_file() else False
+        regression = output / "regression"
+        run_command = [sys.executable, "-m", "kirimasim_regress", "run", plan, "--root", corpus,
+                       "--config", config, "--out", regression, "-j", str(args.jobs)]
+        if source:
+            run_command += ["--ci-commit", source["commit"], "--ci-run", source["ci_run"]]
+        status = run_regression(run_command, environment)
+    if status in (0, 1):
+        status = report_regression(regression, status, args.report_share)
+    matched = compare(output, expected, reference) if (regression / "results.jsonl").is_file() else False
     if status < 0:
         return 128 - status
     return status or int(not matched)
+
+
+def report_regression(directory, status, share):
+    try:
+        metadata = json.loads((directory / "regression.json").read_text(encoding="utf-8"))
+        if metadata["finished"] is not True:
+            return status or 1
+        report = create_report(directory)
+        print(f"{report}: report written", flush=True)
+        if share:
+            published = publish_report(report, directory, share)
+            print(f"{published}: report published", flush=True)
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        print(f"L2 report: {error}", file=sys.stderr, flush=True)
+        return status or 1
+    return status
 
 
 def main():
@@ -154,6 +178,9 @@ def main():
     parser.add_argument("--simulator", choices=("icarus", "kirimasim"), required=True)
     parser.add_argument("--jobs", type=int, required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--ci-commit")
+    parser.add_argument("--ci-run")
+    parser.add_argument("--report-share", type=Path)
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")

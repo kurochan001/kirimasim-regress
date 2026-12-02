@@ -11,7 +11,7 @@
 
 kirimasim-regress is a proposed tool for rerunning a SystemVerilog verification plan after a design or testbench change. It will report which requirements still pass and link each failure to its log and the command that reproduces it. A plan can include directed tests with fixed inputs, tests that reproduce past bugs, and randomized tests where varying the stimulus is useful.
 
-As of 2026-12-01, you can generate an example plan and inspect the exact tests it contains, and the package installs the command `kirimasim-regress`, which checks a plan in any of its forms (`plan validate`), writes it as JSON (`plan export --json`), and runs it as a regression (`run`), with runner scripts, Icarus Verilog and kirimasim. The runner, simulator adapters and report generation are at the proposal stage. The first planned adapters will drive the latest main of kirimasim and Icarus Verilog as external commands. Teams will keep their verification plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
+The `kirimasim-regress` command checks a verification plan (`plan validate`), writes it as JSON (`plan export --json`), and runs it with runner scripts, Icarus Verilog and kirimasim (`run`). It generates Excel reports from saved regression results (`report`). Teams keep their plans and report templates in their own workspaces. [kirimasim simulator](https://github.com/kurochan001/kirimasim) · [Design plan](docs/PLAN.md)
 
 ## Why regression testing is needed
 
@@ -223,11 +223,14 @@ For example, a directed FIFO test writes A and then B, reads twice, and checks t
 
 | Planned output | What it answers | Milestone |
 | --- | --- | --- |
+| `plan.json` | What verification plan was executed? | M2 |
 | `results.jsonl` | Which test ran, what command was used, how did it end, and where is its log? | M1 |
 | `summary.md` | Which items need attention, and was the regression partial or interrupted? | M1 |
 | `junit.xml` | Which runs should the CI system show as failed? | M1 |
 | Progress in the terminal | How far has the regression got, and what has failed so far? | M1 |
 | `report.xlsx` | How did each verification item fare? Results appear beside the plan rows or in a copy of the team's template. | M2 |
+
+Run `kirimasim-regress report out/nightly` to create a workbook from a saved run. Text plans use the generic layout. For a copy of the plan workbook, give the original with `--plan`. Use `--generic` if the original workbook is unavailable. [Reporting](docs/PLAN.md#report) · [Example template](examples/report-template/README.md)
 
 ## Requirements
 
@@ -250,7 +253,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M0 | Package layout, contributor rules and CI on Linux and macOS. The project license is in place. Implemented on 2026-12-01; the first run of CI on GitHub and the maintainer's approval of M0 as done are to come. [M0 proposal](docs/notes/m0-proposal.md) |
 | M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner. M1a, reading and checking plans, M1b, running runner-script tests, M1c, judging and the adapters of Icarus Verilog and kirimasim, and M1d, the TOML copy of a workbook, were implemented on 2026-12-01, and the acceptance runs of M1e agree job by job with the corpus's reference runner ([record](docs/notes/m1e-acceptance.md)); the maintainer accepted M1 on 2026-12-01. The tool also runs kirimasim's own suite, kirimasim-tests, one job for each of its 22,773 tests, with the result of its nightly for each ([record](docs/notes/m1e-kirimasim-tests.md)). [M1a](docs/notes/m1a-proposal.md) · [M1b](docs/notes/m1b-proposal.md) · [M1c](docs/notes/m1c-proposal.md) · [M1d](docs/notes/m1d-proposal.md) |
 | L1 and L2 | The local GitLab checks matched GitHub on Linux and macOS. The Linux acceptance regressions matched their references and kept the JUnit results and full artifacts. [Local GitLab CI plan](docs/PLAN.md#milestones) |
-| M2 | Excel reports from a verification workbook or a team's template |
+| M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
 | M3 | Named goals from logs, functional coverage and RTL code coverage |
 | M4 | Compare regressions and rerun failed tests. For randomized tests, replay recorded seeds or explore new ones for unmet goals. |
 | M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |

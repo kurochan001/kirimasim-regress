@@ -3,11 +3,7 @@
 
 """The command kirimasim-regress.
 
-M1a gives plan validate and plan export --json (docs/notes/m1a-proposal.md), and
-M1b gives run (docs/notes/m1b-proposal.md). The other commands of "Command line"
-in docs/PLAN.md come with later milestones. Exit codes: 0, done or every selected
-run passed; 1, a selected run did not pass; 2, the command line or the plan is
-invalid; 130, the regression was interrupted.
+See "Command line" in docs/PLAN.md for command-specific exit codes.
 """
 
 import argparse
@@ -24,6 +20,7 @@ from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
+from kirimasim_regress.report import create_report, provenance
 from kirimasim_regress.run.regression import Options, Regression
 
 
@@ -39,8 +36,7 @@ def versions():
 def parser():
     p = argparse.ArgumentParser(
         prog="kirimasim-regress",
-        description="Run a SystemVerilog verification plan as a regression. "
-                    "M1a reads and checks plans; running comes with M1b. See docs/PLAN.md.")
+        description="Check a SystemVerilog verification plan, run it, and report its results.")
     p.add_argument("--version", action="version", version=versions(),
                    help="print the versions of the tool, Python and openpyxl, and exit")
     commands = p.add_subparsers(dest="command", metavar="command")
@@ -86,6 +82,16 @@ def parser():
     run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
     run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
+    run.add_argument("--ci-commit", help="the original CI Git commit SHA; requires --ci-run")
+    run.add_argument("--ci-run", help="the original CI run identifier; requires --ci-commit")
+    report = commands.add_parser("report", help="write an Excel report from saved regression results")
+    report.add_argument("directory", type=Path)
+    report.add_argument("--out", type=Path, help="a new .xlsx file (default: report.xlsx in the run directory)")
+    report.add_argument("--plan", type=Path, help="the matching original plan")
+    report.add_argument("--map", type=Path, help="the input plan's external mapping")
+    report.add_argument("--generic", action="store_true", help="write a new workbook from the verified plan")
+    report.add_argument("--template", type=Path, help="an .xlsx report template; requires --report-map")
+    report.add_argument("--report-map", type=Path, help="the report template's cell mapping")
     return p
 
 
@@ -227,6 +233,11 @@ def cpu_count():
 
 
 def run(args):
+    try:
+        source = provenance(args.ci_commit, args.ci_run)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     found = read_and_check(args)
     if found is None:
         return 2
@@ -249,7 +260,8 @@ def run(args):
     jobs = settings.get("run.jobs") or cpu_count()
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
-                      wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped)
+                      wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
+                      provenance=source)
     regression = Regression(plan, settings, options)
     runs = regression.runs()
     wide = sorted({run.test for run in runs if run.cpus > jobs})
@@ -277,6 +289,20 @@ def run(args):
     return Regression(plan, settings, options).execute()
 
 
+def report(args):
+    try:
+        out = create_report(args.directory, args.out, args.plan, args.map, args.generic,
+                            args.template, args.report_map)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    print(f"{out}: report written")
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -291,5 +317,7 @@ def main(argv=None):
         return dump_plan(args)
     if args.command == "run":
         return run(args)
+    if args.command == "report":
+        return report(args)
     p.print_help(sys.stderr)
     return 2

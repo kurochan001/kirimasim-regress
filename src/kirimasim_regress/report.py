@@ -1,0 +1,361 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Read saved regression evidence and generate an Excel report."""
+
+from collections import Counter, defaultdict
+from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
+import json
+import os
+import re
+import shlex
+import tomllib
+
+from kirimasim_regress.plan.check import Problems
+from kirimasim_regress.plan.model import check_model, digest, effective, seed_list, tests
+from kirimasim_regress.plan.read import read_plan
+from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMARY, FAILURE, REFERENCES,
+                                               TEST_FIELDS, write_workbook)
+from kirimasim_regress.run.regression import ORDER, Options, derive_seed, is_selected
+
+REPORT_MAP = "kirimasim-regress.report-map/1"
+STATUSES = ("pass", "fail", "error", "timeout", "not run", "skipped", "known failure", "not selected")
+RANK = {value: rank for rank, value in enumerate(
+    ("fail", "known failure", "error", "timeout", "not run", "skipped", "pass", "not selected")
+)}
+TABLE_FIELDS = {
+    "items": ("item", "title", "priority", "result"),
+    "tests": ("item", "test", *TEST_FIELDS),
+    "failures": ("kind", "item", "test", "seed", "attempt", "result", "first_error",
+                 "reason", "rerun_command", "log_path"),
+    "references": ("reference", "item", "title", "result"),
+}
+SUMMARY_FIELDS = ("plan_digest", "commit", "ci_run", "start", "end", "partial", "interrupted")
+
+
+def provenance(commit, ci_run):
+    if commit is None and ci_run is None:
+        return None
+    if not isinstance(commit, str) or not re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})", commit):
+        raise ValueError("--ci-commit must be a full Git SHA, with --ci-run")
+    if not isinstance(ci_run, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", ci_run):
+        raise ValueError("--ci-run must be a safe identifier of at most 128 characters, with --ci-commit")
+    return {"commit": commit.lower(), "ci_run": ci_run}
+
+
+def explicit_plan(path, mapping=None):
+    problems = Problems()
+    plan = read_plan(path, problems, mapping)
+    check_model(plan, problems)
+    if problems.errors:
+        raise ValueError("\n".join(str(p) for p in problems.errors))
+    return plan
+
+
+def load_plan(directory, recorded, source, mapping, generic, template):
+    snapshot = directory / "plan.json"
+    original = Path(recorded["file"]).suffix.lower() == ".xlsx"
+    copying = original and not generic and template is None
+    if copying and (source is None or source.suffix.lower() != ".xlsx"):
+        raise ValueError("use --plan with the original workbook, or give --generic")
+    if source is None and not snapshot.is_file():
+        raise ValueError("this run has no plan.json; give the matching plan with --plan")
+    if mapping and source is None:
+        raise ValueError("--map requires --plan")
+    if copying and recorded.get("mapping_sha256") and mapping is None:
+        raise ValueError("give the run's external workbook mapping with --map")
+    plan = explicit_plan(source or snapshot, mapping)
+    if copying and plan.file_sha256 != recorded["sha256"]:
+        raise ValueError("the workbook's SHA-256 differs from the regression")
+    if copying and recorded.get("mapping_sha256") not in (None, plan.mapping_sha256):
+        raise ValueError("the input mapping's SHA-256 differs from the regression")
+    if digest(plan.model) != recorded["digest"]:
+        raise ValueError("the plan digest differs from the regression")
+    return plan, copying
+
+
+def read_results(path, finished):
+    seen = set()
+    if not path.exists() and not finished:
+        return
+    with path.open(encoding="utf-8") as stream:
+        for number, line in enumerate(stream, 1):
+            try:
+                row = json.loads(line)
+                if row["schema"] != "kirimasim-regress.results/1":
+                    raise ValueError("unknown results schema")
+                kind, item, test, seed, attempt = (row[key] for key in ("kind", "item", "test", "seed", "attempt"))
+                if (kind not in ("test", "build") or not isinstance(item, str) or not isinstance(test, str)
+                    or (seed is not None and type(seed) is not int) or type(attempt) is not int or attempt < 1
+                    or row["class"] not in ("pass", *ORDER)
+                    or any(type(row[key]) is not bool for key in ("known", "wave"))
+                    or any(not isinstance(row[key], str) for key in ("first_error", "reason"))
+                    or any(row.get(key) is not None and not isinstance(row[key], str)
+                           for key in ("known_issue", "waveform"))
+                    or not isinstance(row["command"], list) or any(not isinstance(word, str) for word in row["command"])
+                    or (row["directory"] is not None and not isinstance(row["directory"], str))
+                    or (row["known"] and row["class"] != "fail")):
+                    raise ValueError("invalid result fields")
+                key = (kind, item, test, seed, attempt)
+                if key in seen:
+                    raise ValueError("duplicate attempt")
+                seen.add(key)
+            except (ValueError, TypeError, KeyError) as error:
+                raise ValueError(f"{path.name}:{number}: {error}") from None
+            yield row
+
+
+def result_label(row):
+    if row["known"]:
+        return "known failure"
+    if row["class"] == "not run" and row["reason"].startswith("skipped:"):
+        return "skipped"
+    return row["class"]
+
+
+def verdict(states):
+    return min(states, key=RANK.__getitem__, default="not run")
+
+
+def seed_text(seed):
+    return "unseeded" if seed is None else str(seed)
+
+
+def relative_file(value):
+    if not isinstance(value, str) or not value:
+        return None
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or "\\" in value:
+        return None
+    return str(path)
+
+
+def failure_detail(row):
+    path = relative_file(row["directory"]) if row.get("start", True) is not None else None
+    return {
+        "kind": row["kind"], "item": row["item"], "test": row["test"],
+        "seed": seed_text(row["seed"]) if row["kind"] == "test" else None,
+        "attempt": row["attempt"], "result": result_label(row),
+        "first_error": row["first_error"] or row["reason"], "reason": row["reason"],
+        "rerun_command": shlex.join(row["command"]) if row["command"] else None,
+        "log_path": f"{path}/output.log" if path else None,
+        "known_issue": row.get("known_issue"), "waveform": relative_file(row.get("waveform")),
+    }
+
+
+def seed_outcomes(rows, test, defaults, selection, master, finished):
+    primary = {}
+    for row in sorted(rows, key=lambda r: r["attempt"]):
+        if not row["wave"]:
+            primary.setdefault(row["seed"], row)
+    expected = seed_list(test, defaults)
+    if selection.get("random_seeds") and isinstance(effective(test, defaults).get("seeds"), int):
+        expected = [derive_seed(master, test["name"], index) for index in range(len(expected))]
+    if "random_seeds" not in selection and master is not None and primary:
+        # M1 did not record whether the master was used. Match derived seeds where it was.
+        derived = [derive_seed(master, test["name"], index) for index in range(len(expected))]
+        if not primary.keys() <= set(expected) and isinstance(effective(test, defaults).get("seeds"), int):
+            expected = derived
+    if not primary.keys() <= set(expected):
+        raise ValueError(f"{test['name']}: saved results contain an unexpected seed")
+    if finished and primary.keys() != set(expected):
+        raise ValueError(f"{test['name']}: saved results are missing primary attempts")
+    if any(row["wave"] and (row["seed"] not in primary or row["attempt"] <= primary[row["seed"]]["attempt"])
+           for row in rows):
+        raise ValueError(f"{test['name']}: a diagnostic attempt has no earlier primary attempt")
+    return [(seed, result_label(primary[seed]) if seed in primary else "not run") for seed in dict.fromkeys(expected)]
+
+
+def summarize(model, metadata, records):
+    selection = metadata["selection"]
+    if (any(not isinstance(selection[key], list) or any(not isinstance(name, str) for name in selection[key])
+            for key in ("items", "tests", "tags"))
+        or (selection["priority"] is not None and type(selection["priority"]) is not int)
+        or type(selection["not_selected"]) is not int
+        or ("random_seeds" in selection and type(selection["random_seeds"]) is not bool)
+        or (selection.get("random_seeds") and type(metadata.get("master_seed")) is not int)):
+        raise ValueError("invalid saved selection")
+    options = Options(items=selection["items"], tests=selection["tests"], tags=selection["tags"],
+                      priority=selection["priority"])
+    items = model["item"]
+    inventory = {(item["id"], test["name"]) for _, _, item, test in tests(model)}
+    builds = {build["name"] for build in model["build"]}
+    by_test, failures = defaultdict(list), []
+    for row in records:
+        key = (row["item"], row["test"])
+        if row["kind"] == "test":
+            if key not in inventory:
+                raise ValueError(f"{key}: result does not belong to the plan")
+            by_test[key].append(row)
+        elif row["test"] not in builds:
+            raise ValueError(f"{row['test']}: build result does not belong to the plan")
+        if row["wave"] or row["class"] != "pass":
+            failures.append(failure_detail(row))
+
+    unselected = 0
+    totals = defaultdict(Counter)
+    report = {"items": [], "tests": [], "failures": failures, "references": []}
+
+    def count(scope, priority, states):
+        totals[("All", scope)].update(states)
+        totals[(priority if priority is not None else "Unspecified", scope)].update(states)
+
+    for item in items:
+        states = []
+        for test in item.get("test", []):
+            inputs = effective(test, model["defaults"])
+            rows = by_test[item["id"], test["name"]]
+            selected = is_selected(item, test, inputs, options)
+            if not selected and rows:
+                raise ValueError(f"{test['name']}: results found for an unselected test")
+            outcomes = seed_outcomes(rows, test, model["defaults"], selection,
+                                     metadata.get("master_seed"), metadata["finished"]) if selected else []
+            unselected += not selected
+            seed_states = [state for _, state in outcomes]
+            status = verdict(seed_states) if selected else "not selected"
+            states.append(status)
+            count("Runs", item.get("priority"), [state for _, state in outcomes])
+            count("Tests", item.get("priority"), [status])
+
+            ordered = sorted(rows, key=lambda r: (r["wave"], r["seed"] is not None, r["seed"] or 0, r["attempt"]))
+            failed = next((r for r in ordered if not r["wave"] and r["class"] != "pass"), None)
+            detail = failure_detail(failed) if failed else {}
+            waveform = next((path for row in ordered if (path := relative_file(row.get("waveform")))), None)
+            report["tests"].append({
+                "item": item["id"], "test": test["name"], "result": status,
+                "passed_seeds": ", ".join(seed_text(seed) for seed, state in outcomes if state == "pass"),
+                "failed_seeds": ", ".join(seed_text(seed) for seed, state in outcomes
+                                          if state in ("fail", "known failure", "error", "timeout")),
+                "first_error": detail.get("first_error"), "rerun_command": detail.get("rerun_command"),
+                "waveform": waveform,
+            })
+        entry = {"item": item["id"], "title": item.get("title"), "priority": item.get("priority"),
+                 "result": verdict(states)}
+        count("Items", item.get("priority"), [entry["result"]])
+        report["items"].append(entry)
+        for ref in item.get("refs") or (None,):
+            report["references"].append({"reference": ref, **entry})
+
+    if selection["not_selected"] != unselected:
+        raise ValueError("the saved selection does not match the plan")
+    source = metadata.get("provenance") or {}
+    summary = {"plan_digest": metadata["plan"]["digest"], "commit": source.get("commit"),
+               "ci_run": source.get("ci_run"), "start": metadata["start"], "end": metadata["end"],
+               "partial": bool(unselected), "interrupted": metadata["interrupted"]}
+    summary_rows = [("Field", "Value"), *((key, "unknown" if value is None else value)
+                                         for key, value in summary.items())]
+    summary_rows.extend((("finished", metadata["finished"]), ("cleanup_error", metadata.get("cleanup_error", False)),
+                         ("tool", metadata.get("tool")), ("python", metadata.get("python")),
+                         ("system", metadata.get("system"))))
+    summary_rows.extend((f"simulator.{name}", version) for name, version in sorted(metadata.get("simulators", {}).items()))
+    priorities = sorted({priority for priority, _ in totals if isinstance(priority, int)})
+    groups = ["All", *priorities]
+    if ("Unspecified", "Items") in totals:
+        groups.append("Unspecified")
+    summary_rows += [(), ("Priority", "Scope", *STATUSES)]
+    for priority in groups:
+        for scope in ("Runs", "Tests", "Items"):
+            summary_rows.append((priority, scope, *(totals[priority, scope][status] for status in STATUSES)))
+
+    report["failures"].sort(key=lambda row: (row["kind"], row["item"], row["test"], row["seed"] or "", row["attempt"]))
+    sections = {SUMMARY: summary_rows,
+                FAILURE: display_rows(report["failures"], (*TABLE_FIELDS["failures"], "known_issue", "waveform"))}
+    if any(row["reference"] is not None for row in report["references"]):
+        report["references"].sort(key=lambda row: (row["reference"] is None, row["reference"] or "", row["item"]))
+        sections[REFERENCES] = display_rows(report["references"], TABLE_FIELDS["references"])
+    return report, summary, sections
+
+
+def display_rows(rows, fields):
+    return [tuple(HEADINGS.get(f, f.replace("_", " ").capitalize()) for f in fields),
+            *(tuple(row[f] for f in fields) for row in rows)]
+
+
+def mapped_cells(copy, path, data, summary):
+    try:
+        with path.open("rb") as stream:
+            mapping = tomllib.load(stream)
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(f"{path.name}: {error}") from None
+    if mapping.get("schema") != REPORT_MAP or mapping.keys() - {"schema", "tables", "summary"}:
+        raise ValueError("unknown report map schema or section")
+    tables, singles = mapping.get("tables", {}), mapping.get("summary", {})
+    if (not isinstance(tables, dict) or not isinstance(singles, dict)
+        or tables.keys() - TABLE_FIELDS.keys() or singles.keys() - set(SUMMARY_FIELDS)):
+        raise ValueError("unknown report table or summary field")
+    for name, table in tables.items():
+        if not isinstance(table, dict) or table.keys() != {"sheet", "start", "max_rows", "columns"}:
+            raise ValueError(f"tables.{name}: give sheet, start, max_rows and columns")
+        sheet = copy.sheet(table["sheet"])
+        row, column = sheet.coordinate(table["start"])
+        capacity, columns = table["max_rows"], table["columns"]
+        if type(capacity) is not int or not 1 <= capacity <= ROW_LIMIT - row + 1:
+            raise ValueError(f"{sheet.name}!{table['start']}: invalid max_rows")
+        if len(data[name]) > capacity:
+            raise ValueError(f"{sheet.name}!{table['start']}: {len(data[name])} rows exceed capacity {capacity}")
+        if not isinstance(columns, dict) or not columns or columns.keys() - set(TABLE_FIELDS[name]):
+            raise ValueError(f"{sheet.name}!{table['start']}: unknown or empty table columns")
+        for key, letter in columns.items():
+            number = sheet.column(letter)
+            if number < column:
+                raise ValueError(f"{sheet.name}!{letter}{row}: column is before the first data cell")
+            sheet.reserve(number, row, row + capacity - 1)
+            for offset, entry in enumerate(data[name]):
+                sheet.write(row + offset, number, entry.get(key))
+    for key, target in singles.items():
+        if not isinstance(target, dict) or target.keys() != {"sheet", "cell"}:
+            raise ValueError(f"summary.{key}: give sheet and cell")
+        sheet = copy.sheet(target["sheet"])
+        row, column = sheet.coordinate(target["cell"])
+        sheet.reserve(column, row, row)
+        sheet.write(row, column, summary[key])
+
+
+def create_report(directory, out=None, source=None, mapping=None, generic=False, template=None, report_map=None):
+    """Generate a new workbook and return its path."""
+    if bool(template) != bool(report_map) or (generic and template):
+        raise ValueError("choose --generic or both --template and --report-map")
+    directory = Path(directory)
+    out = Path(out) if out is not None else directory / "report.xlsx"
+    if out.suffix.lower() != ".xlsx" or out.exists() or out.is_symlink():
+        raise ValueError(f"{out}: give a new .xlsx file for the report")
+    metadata = json.loads((directory / "regression.json").read_text(encoding="utf-8"))
+    if (metadata["schema"] != "kirimasim-regress.regression/1"
+        or any(type(metadata[key]) is not bool for key in ("finished", "interrupted"))
+        or not isinstance(metadata["start"], str)
+        or (metadata["end"] is not None and not isinstance(metadata["end"], str))
+        or not isinstance(metadata.get("simulators", {}), dict)):
+        raise ValueError("unknown regression schema or invalid status")
+    if "provenance" in metadata:
+        provenance(metadata["provenance"]["commit"], metadata["provenance"]["ci_run"])
+    plan, copying = load_plan(directory, metadata["plan"], source, mapping, generic, template)
+    data, summary, sheets = summarize(plan.model, metadata,
+                                       read_results(directory / "results.jsonl", metadata["finished"]))
+    with TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as temporary:
+        workbook = Path(temporary) / "report.xlsx"
+        if copying or template is not None:
+            if copying:
+                with Copy(source, plan.file_sha256) as copy:
+                    name, header = plan.worksheet
+                    sheet = copy.sheet(name)
+                    last = sheet.last_column
+                    for offset, field in enumerate(TEST_FIELDS, 1):
+                        sheet.write(header, last + offset, HEADINGS[field])
+                    for (i, j, _, _), values in zip(tests(plan.model), data["tests"]):
+                        row, _ = sheet.coordinate(plan.place("item", i, "test", j).where.rsplit("!", 1)[1])
+                        for offset, field in enumerate(TEST_FIELDS, 1):
+                            sheet.write(row, last + offset, values[field])
+                    copy.save(workbook, sheets)
+            else:
+                with Copy(template) as copy:
+                    mapped_cells(copy, report_map, data, summary)
+                    copy.save(workbook, sheets)
+        else:
+            rows = display_rows(data["tests"], ("item", "test", *TEST_FIELDS))
+            write_workbook(workbook, {SUMMARY: sheets.pop(SUMMARY), "Tests": rows, **sheets})
+        try:
+            os.link(workbook, out)
+        except FileExistsError:
+            raise ValueError(f"{out}: the report already exists") from None
+    return out

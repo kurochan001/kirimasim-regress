@@ -9,6 +9,7 @@ field (layout.py), and every problem is recorded with its place.
 """
 
 import csv
+import hashlib
 import datetime
 import io
 import json
@@ -31,6 +32,9 @@ class Plan:
         self.model = {"plan": {}, "defaults": {}, "build": [], "item": []}
         self.places = {}
         self.declared = {"params": [], "inputs": []}
+        self.file_sha256 = None
+        self.mapping_sha256 = None
+        self.worksheet = None
 
     def place(self, *key):
         return self.places.get(key) or self.places.get(key[:2]) or Place(self.path.name)
@@ -102,9 +106,9 @@ def toml_lines(text):
     return lines
 
 
-def read_document(plan, data, problems, kind):
+def read_document(plan, data, problems, kind, source):
     name = plan.path.name
-    lines = toml_lines(plan.path.read_text(encoding="utf-8")) if kind == "toml" else None
+    lines = toml_lines(source) if kind == "toml" else None
 
     def place(part, i=None, j=None):
         if kind == "json":
@@ -389,15 +393,15 @@ def read_rows(plan, sheets, problems, mapping):
         read_plan_rows(plan, sheets[mapping["sheet"]], mapping["sheet"], problems, mapping)
 
 
-def workbook_sheets(path, problems):
+def workbook_sheets(path, content, problems):
     try:
         import openpyxl
     except ImportError:
         problems.error(Place(path.name), "reading a workbook needs openpyxl; install kirimasim-regress with pip")
         return None
     try:
-        stored = openpyxl.load_workbook(path, data_only=True)
-        written = openpyxl.load_workbook(path, data_only=False)
+        stored = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
+        written = openpyxl.load_workbook(io.BytesIO(content), data_only=False)
     except Exception as error:  # openpyxl raises many kinds of errors for a damaged file
         problems.error(Place(path.name), f"the workbook cannot be read: {error}")
         return None
@@ -409,7 +413,7 @@ def workbook_sheets(path, problems):
     return sheets
 
 
-def csv_sheets(path, problems, encoding):
+def csv_sheets(path, content, problems, encoding):
     sheets = {}
     for sheet, name in (("plan", path.name), ("builds", "builds.csv"), ("defaults", "defaults.csv"),
                         ("about", "about.csv")):
@@ -417,7 +421,7 @@ def csv_sheets(path, problems, encoding):
         if not file.exists():
             continue
         try:
-            text = file.read_bytes().decode(encoding or "utf-8-sig")
+            text = (content if sheet == "plan" else file.read_bytes()).decode(encoding or "utf-8-sig")
         except UnicodeDecodeError:
             problems.error(Place(file.name), f"the file cannot be read as {encoding or 'UTF-8'}; give its encoding "
                                              "with --encoding, such as --encoding cp932 for Excel's plain CSV")
@@ -442,22 +446,26 @@ def read_plan(path, problems, mapping_path=None, encoding=None):
     if not path.is_file():
         problems.error(Place(path.name), "the plan does not exist")
         return plan
+    content = path.read_bytes()
+    plan.file_sha256 = hashlib.sha256(content).hexdigest()
     if suffix in (".toml", ".json"):
         try:
-            text = path.read_text(encoding="utf-8")
+            text = content.decode("utf-8")
             data = tomllib.loads(text) if suffix == ".toml" else json.loads(text)
         except (tomllib.TOMLDecodeError, json.JSONDecodeError, UnicodeDecodeError) as error:
             problems.error(Place(path.name), f"the file cannot be read: {error}")
             return plan
-        read_document(plan, data, problems, suffix[1:])
+        read_document(plan, data, problems, suffix[1:], text)
         return plan
-    sheets = workbook_sheets(path, problems) if suffix == ".xlsx" else csv_sheets(path, problems, encoding)
+    sheets = workbook_sheets(path, content, problems) if suffix == ".xlsx" else csv_sheets(path, content, problems, encoding)
     if sheets is None:
         return plan
     mapping = {"sheet": "plan", "header_row": 1, "columns": {}, "sheets": {}}
     try:
         if mapping_path is not None:
-            mapping = L.read_mapping(tomllib.loads(Path(mapping_path).read_text(encoding="utf-8")))
+            mapping_bytes = Path(mapping_path).read_bytes()
+            mapping = L.read_mapping(tomllib.loads(mapping_bytes.decode("utf-8")))
+            plan.mapping_sha256 = hashlib.sha256(mapping_bytes).hexdigest()
             mapping["given"] = True
         elif "mapping" in sheets:
             rows = [(cells[0].value, cells[1].value) for cells in sheets["mapping"][1:]
@@ -471,5 +479,7 @@ def read_plan(path, problems, mapping_path=None, encoding=None):
     if suffix == ".csv":
         mapping["sheet"] = "plan"
         mapping["sheets"] = {}
+    else:
+        plan.worksheet = (mapping["sheet"], mapping["header_row"])
     read_rows(plan, sheets, problems, mapping)
     return plan

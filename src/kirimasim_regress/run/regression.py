@@ -29,7 +29,7 @@ from pathlib import Path
 
 from kirimasim_regress import __version__
 from kirimasim_regress.plan import values as v
-from kirimasim_regress.plan.model import digest, effective, seed_list
+from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
@@ -128,6 +128,7 @@ class Options:
     wave_rerun: bool = False
     allow_known: bool = False
     allow_skipped: bool = False
+    provenance: dict | None = None
 
 
 def is_selected(item, test, merged, options):
@@ -323,6 +324,10 @@ class Regression:
                "params": run.params,
                "inputs": {kind: {"path": found["path"], "sha256": found["sha256"]}
                           for kind, found in run.inputs.items()}}
+        if run.wave and run.directory:
+            waveform = run.directory / "wave.vcd"
+            if f"--wave={waveform}" in run.command and waveform.is_file():
+                row["waveform"] = waveform.relative_to(self.options.out).as_posix()
         with open(self.options.out / "results.jsonl", "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"schema": "kirimasim-regress.results/1", **row}, ensure_ascii=False) + "\n")
         counts = {k: sum(1 for r in self.records if r.klass == k) for k in ("pass", "fail", "error", "timeout")}
@@ -342,6 +347,7 @@ class Regression:
         self.started, self.clock, self.running = now(), time.monotonic(), []
         pending = deque(self.runs())
         self.total = len(pending)
+        write_atomic(options.out / "plan.json", to_json(self.model))
         self.write_regression(finished=False)
         for run in list(pending):
             found = self.prepare(run)
@@ -443,15 +449,20 @@ class Regression:
         settings = {key: {"value": value, "from": source} for key, (value, source) in self.settings.values.items()}
         record = {"schema": "kirimasim-regress.regression/1", "tool": __version__,
                   "python": platform.python_version(), "system": f"{platform.system()} {platform.release()}",
-                  "plan": {"file": str(self.plan.path), "sha256": sha256(self.plan.path),
+                  "plan": {"file": str(self.plan.path), "sha256": self.plan.file_sha256,
                            "digest": digest(self.model)},
                   "selection": {"items": self.options.items, "tests": self.options.tests, "tags": self.options.tags,
-                                "priority": self.options.priority, "not_selected": len(self.unselected)},
+                                "priority": self.options.priority, "not_selected": len(self.unselected),
+                                "random_seeds": self.options.random_seeds},
                   "jobs": self.options.jobs, "settings": settings,
                   "simulators": {name: adapter.version() for name, adapter in self.adapters.items() if adapter},
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
+        if self.plan.mapping_sha256:
+            record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
+        if self.options.provenance:
+            record["provenance"] = self.options.provenance
         write_atomic(self.options.out / "regression.json", json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
     def item_verdicts(self):
