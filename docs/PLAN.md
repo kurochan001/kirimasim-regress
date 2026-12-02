@@ -700,7 +700,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 
 ## Milestones
 
-The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. L1 and L2 await implementation. [Approved proposal](notes/local-gitlab-ci-proposal.md)
+The maintainer approved stage L for local GitLab CI after M1e acceptance and before M2. The L1 and L2 checks met their exit criteria on 2026-12-02. [Approved proposal](notes/local-gitlab-ci-proposal.md)
 
 M0 is proposed, with its choices and the full text of the rules, in [the M0 proposal](notes/m0-proposal.md). On 2026-12-01 the maintainer approved every recommendation of it, and M0 was implemented the same day: the package with its command, `tools/check_docs.py`, `tools/local_ci.py`, the workflow of CI, and the rules in `CONTRIBUTING.md`, `AGENTS.md` and `CLAUDE.md`. The first run of CI on GitHub, and the maintainer's approval of M0 as done, are to come.
 
@@ -1167,3 +1167,13 @@ On 2026-12-01 the maintainer approved the M1e suites proposal: kirimasim-tests f
 On 2026-12-01 the tool ran kirimasim-tests at `974102c` on kirimasim `5ae30099`, built on macOS, from the plan of `examples/kirimasim-tests/make_plan.py`, and `docs/notes/m1e-kirimasim-tests.md` records it. All 22,773 tests at `-j 16` (966 s), and chapter 21 at `-j 1`, gave the status of the suite's nightly run 46612025542 on Linux: 17,151 pass, 5,425 unsupported, 197 fail. The run also showed that the report of M2 has to summarize a plan of this size, and that the first error of a failure by exit code is the runner's last line. Not confirmed: the time on Linux.
 
 On 2026-12-02 the maintainer approved 30 days for L2 CI artifacts, 10 GiB for the acceptance archive and a weekly GitLab backup outside the VM. [Local CI proposal](notes/local-gitlab-ci-proposal.md)
+
+On 2026-12-02 L1 passed on GitLab EE 19.6.2 and GitLab Runner 19.6.1. GitHub and GitLab had the same commit `60f56f3` and passed the checks for Linux and macOS with each Python version from 3.11 through 3.15. GitLab pipeline 1 held the ten checks. On the protected test branch, pipeline 3 failed the deliberate licence check and pipeline 4 passed after the correction. GitHub's second attempt ran the two macOS jobs that the hosted runners had not acquired. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46884801987)
+
+On 2026-12-02 GitLab pipelines 6 to 9 ran the L2 corpus at `94e6c7c` on Ubuntu 24.04.5 arm64 with Python 3.14.10. The corpus was `2a9aa2f`, Icarus Verilog was `ca6b8d376`, and kirimasim was `4f29ce63`. At both `-j 1` and `-j 4`, Icarus passed all 166 configurations and kirimasim passed 165. The only failure was `local-cordic`. All 166 verdicts matched the respective references in all four runs. GitLab displayed the saved JUnit counts and kept the failure, its first error and the full logs with a job exit status of 1. [M1e reference runs](notes/m1e-acceptance.md)
+
+GitLab pipeline 5 displayed the three M1b attempts with the original failure and the passing rerun. The timeout check confirmed that no child survived. The first parallel corpus jobs exceeded the server's 100 MiB artifact upload limit. Raising the local cap to 2 GiB let the retries store their full results. The older pipeline 6 archive was retrieved again by commit and pipeline ID. Its ZIP matched the saved copy by SHA-256.
+
+The first forced cancellation left the regression running after the shell runner's group leader exited. At `2ae6769` the L2 supervisor sends SIGTERM to the regression if that leader exits. A controlled test on Linux checked the signal. After forced cancellation in pipeline 12, six consecutive checks found no process of the job. Pipeline 13 passed all 166 Icarus Verilog cases at `-j 4` with the same commit.
+
+The first weekly backup was exported outside the VM, and both the application and configuration archives were readable. Restore is not confirmed. Check it in a separate VM with the same GitLab version and edition.

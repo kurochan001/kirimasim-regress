@@ -249,7 +249,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | --- | --- |
 | M0 | パッケージ構成、開発ルール、Linux・macOS での CI。ライセンスは採用済み。2026-12-01 に実装。GitHub での CI の最初の実行と、保守者による M0 の完了の承認はこれから。[M0 の提案](docs/notes/m0-proposal.ja.md) |
 | M1 | Excel のブックとテキストからの計画の読み込み、計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合。計画の読み込みと検査の M1a、ランナースクリプトのテストを実行する M1b、判定と Icarus Verilog と kirimasim のアダプターの M1c、ブックの TOML の写しの M1d は 2026-12-01 に実装。M1e の受入の実行は、題材の比較元のランナーとジョブごとに一致した（[記録](docs/notes/m1e-acceptance.ja.md)）。2026-12-01 に保守者が M1 を受け入れた。kirimasim 自身のスイート kirimasim-tests も、その 22,773 のテストごとに 1 つのジョブで実行し、どのテストも夜間の実行と同じ結果になった（[記録](docs/notes/m1e-kirimasim-tests.ja.md)）。[M1a](docs/notes/m1a-proposal.ja.md) · [M1b](docs/notes/m1b-proposal.ja.md) · [M1c](docs/notes/m1c-proposal.ja.md) · [M1d](docs/notes/m1d-proposal.ja.md) |
-| L1・L2 | ローカル GitLab CI の導入は承認済みで、着手は M1e の受入後。L1 で GitHub と同じ検査を Linux・macOS の Runner に流し、L2 で受入回帰の JUnit と成果物を手元に残す。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
+| L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | 検証計画のブックやチームのテンプレートから Excel 報告書を生成 |
 | M3 | ログに記録した目標の達成判定、機能カバレッジ、RTL のコードカバレッジ |
 | M4 | 回帰結果の比較と失敗したテストの再実行。ランダム検証では記録したシードでの再現や、未達の目標に向けたシードの探索も行う |
