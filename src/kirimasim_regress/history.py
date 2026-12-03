@@ -20,6 +20,7 @@ class Snapshot:
     summary: dict
     model: dict
     simulators: dict
+    design_fingerprints: dict
     primary: dict
     diagnostics: list
     coverage: dict
@@ -52,7 +53,11 @@ def read_snapshot(directory):
                 for name, flag, reader in (("log", "log_coverage", log_coverage),
                                            ("functional", "functional_coverage", functional_coverage),
                                            ("code", "code_coverage", code_coverage))}
-    return Snapshot(summary, original.model, metadata.get("simulators", {}), primary, diagnostics, coverage)
+    fingerprints = metadata.get("design_fingerprints", {})
+    if (not isinstance(fingerprints, dict) or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                                                 for value in fingerprints.values())):
+        raise ValueError(f"{directory.name}: invalid saved design fingerprints")
+    return Snapshot(summary, original.model, metadata.get("simulators", {}), fingerprints, primary, diagnostics, coverage)
 
 
 def attempt_identity(row):
@@ -63,21 +68,25 @@ def attempt_label(identity):
     return dict(zip(("item", "test", "seed"), identity))
 
 
-def simulator_versions(snapshot):
-    simulators = {build["name"].casefold(): build["simulator"] for build in snapshot.model["build"]}
-    return {(item["id"], test["name"]): (name, snapshot.simulators.get(name))
-            for _, _, item, test in tests(snapshot.model) if (name := simulators.get(test.get("build", "").casefold()))}
+def direct_experiments(snapshot):
+    builds = {build["name"].casefold(): build for build in snapshot.model["build"]}
+    return {(item["id"], test["name"]): (build["simulator"], snapshot.simulators.get(build["simulator"]),
+                                         snapshot.design_fingerprints.get(build["name"]))
+            for _, _, item, test in tests(snapshot.model) if (build := builds.get(test.get("build", "").casefold()))}
 
 
-def experiment_proof(snapshot, row, simulators):
-    simulator, version = simulators.get((row["item"], row["test"]), (row.get("simulator"), row.get("simulator_version")))
+def experiment_proof(snapshot, row, direct):
+    stored = (row.get("simulator"), row.get("simulator_version"), row.get("design_fingerprint"))
+    simulator, version, fingerprint = direct.get((row["item"], row["test"]), stored)
+    if isinstance(version, str) and version.startswith("not found:"):
+        version = None
     inputs = row.get("inputs")
     hashes = None
     if isinstance(inputs, dict) and all(isinstance(value, dict) and isinstance(value.get("sha256"), str)
                                         and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) for value in inputs.values()):
         hashes = {name: data["sha256"] for name, data in inputs.items()}
     proof = {"plan digest": snapshot.summary["plan_digest"], "simulator": simulator, "simulator version": version,
-             "design fingerprint": row.get("design_fingerprint")}
+             "design fingerprint": fingerprint or row.get("design_fingerprint")}
     return {**{name: value if isinstance(value, str) and value else None for name, value in proof.items()},
             "settings files": hashes}
 
@@ -91,7 +100,7 @@ def compare_proof(before, after):
 
 
 def primary_changes(earlier, later):
-    before_tools, after_tools = simulator_versions(earlier), simulator_versions(later)
+    before_tools, after_tools = direct_experiments(earlier), direct_experiments(later)
     keys = set(earlier.primary) | set(later.primary)
     for identity in sorted(keys, key=lambda key: (key[:2], key[2] is not None, key[2] or 0)):
         before, after = earlier.primary.get(identity), later.primary.get(identity)

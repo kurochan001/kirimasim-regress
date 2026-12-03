@@ -33,7 +33,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
+from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 
 if TYPE_CHECKING:
@@ -170,6 +170,8 @@ class Regression:
         self.coverage = None
         self.functional_coverage = None
         self.code_coverage = None
+        self.design_fingerprints = {}
+        self.experiment_notes = []
 
     def adapter(self, simulator):
         if simulator not in self.adapters:
@@ -351,6 +353,13 @@ class Regression:
             waveform = run.directory / "wave.vcd"
             if f"--wave={waveform}" in run.command and waveform.is_file():
                 row["waveform"] = waveform.relative_to(self.options.out).as_posix()
+        if "experiment" in run.spec and run.start is not None and run.directory is not None:
+            try:
+                row.update(experiment.read_runner_identity(run, self.options.out))
+            except (OSError, RuntimeError, ValueError) as error:
+                detail = error.strerror if isinstance(error, OSError) else str(error)
+                row["experiment_error"] = detail
+                self.experiment_notes.append((run.label, detail))
         with open(self.options.out / "results.jsonl", "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"schema": "kirimasim-regress.results/1", **row}, ensure_ascii=False) + "\n")
         counts = {k: sum(1 for r in self.records if r.klass == k) for k in ("pass", "fail", "error", "timeout")}
@@ -363,6 +372,17 @@ class Regression:
     def interrupt(self, signum, frame):
         self.interrupted = True
 
+    def read_design_fingerprints(self, builds):
+        found = {}
+        for name in sorted(builds):
+            build = self.builds.get(name.casefold(), {})
+            if build.get("design_inputs"):
+                try:
+                    found[build["name"]] = experiment.design_fingerprint(build["design_inputs"], self.root, self.fill)
+                except ValueError as error:
+                    self.experiment_notes.append((name, str(error)))
+        return found
+
     def execute(self):
         """Run the regression and write its files; return the regression's exit code."""
         options = self.options
@@ -370,6 +390,7 @@ class Regression:
         self.started, self.clock, self.running = now(), time.monotonic(), []
         pending = deque(self.runs())
         self.total = len(pending)
+        selected_builds = {run.spec["build"] for run in pending if "build" in run.spec}
         write_atomic(options.out / "plan.json", to_json(self.model))
         self.write_regression(finished=False)
         for run in list(pending):
@@ -391,6 +412,7 @@ class Regression:
         self.total += len(build_runs)
         previous = {sig: signal.signal(sig, self.interrupt) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
+            starting_designs = self.read_design_fingerprints(selected_builds)
             self.loop(build_runs)
             done = {r.test: r for r in self.records if r.kind == "build"}
             for run in list(pending):
@@ -409,6 +431,12 @@ class Regression:
                     self.record(run)
             self.ended = now()
             simulators = {name: adapter.version() for name, adapter in self.adapters.items() if adapter}
+            final_designs = self.read_design_fingerprints(starting_designs)
+            for name, checksum in final_designs.items():
+                if checksum == starting_designs[name]:
+                    self.design_fingerprints[name] = checksum
+                else:
+                    self.experiment_notes.append((name, "design inputs changed during the regression"))
             if options.coverage:
                 self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                                      self.partial, self.interrupted)
@@ -507,6 +535,10 @@ class Regression:
             record["provenance"] = self.options.provenance
         if self.options.replay is not None:
             record["replay"] = self.options.replay.record()
+        if self.design_fingerprints:
+            record["design_fingerprints"] = self.design_fingerprints
+        if self.experiment_notes:
+            record["experiment_notes"] = [{"source": source, "message": message} for source, message in self.experiment_notes]
         if self.options.coverage:
             record["log_coverage"] = True
         if self.functional_coverage is not None:
@@ -622,6 +654,9 @@ class Regression:
             for _, row, error in log_coverage.errors(evidence):
                 lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved RTL coverage]({code_coverage.FILE})"]
+        if self.experiment_notes:
+            lines += ["", "## Experiment evidence", ""]
+            lines.extend(f"- {source} — {message}" for source, message in self.experiment_notes)
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
     def write_junit(self):

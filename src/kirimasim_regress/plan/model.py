@@ -67,7 +67,7 @@ def check_model(plan, problems, named_paths=None, root=None):
             if build["name"].casefold() in builds:
                 problems.error(place("build", i), f"the build name {build['name']} is used twice")
             builds[build["name"].casefold()] = build
-        for key in ("files", "options"):
+        for key in ("files", "options", "design_inputs"):
             for word in build.get(key, []):
                 check_braces(word, f"build {build.get('name', i + 1)}: {key}", set(), place("build", i),
                              problems, named_paths)
@@ -103,6 +103,8 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(here, f"{label}: functional_coverage is for runner scripts")
         if "code_coverage" in test and "script" not in test:
             problems.error(here, f"{label}: code_coverage is for runner scripts")
+        if "experiment" in test and "script" not in test:
+            problems.error(here, f"{label}: experiment is for runner scripts")
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:

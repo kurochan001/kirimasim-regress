@@ -16,7 +16,7 @@ from kirimasim_regress.plan.log_goals import goal_specs
 from kirimasim_regress.plan.model import digest, normalize
 
 BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
-WORD_LISTS = ("args", "files", "options", "wave_arg")
+WORD_LISTS = ("args", "files", "options", "wave_arg", "design_inputs")
 INLINE = ("params", "inputs", "env", "input_copy", "source", "coverage")
 
 
@@ -210,8 +210,10 @@ def workbook_rows(model, headings="en"):
         defaults.append(["param_columns", cell_list(params)])
     if inputs:
         defaults.append(["input_columns", cell_list(inputs)])
-    build_head = [text for text, _ in L.BUILD_HEADINGS[headings].items()]
-    build_fields = [field for _, field in L.BUILD_HEADINGS[headings].items()]
+    design_inputs = any("design_inputs" in build for build in plan.get("build", []))
+    build_columns = {text: field for text, field in L.BUILD_HEADINGS[headings].items()
+                     if field != "design_inputs" or design_inputs}
+    build_head, build_fields = list(build_columns), list(build_columns.values())
     if any("fail_on_error" in b for b in plan.get("build", [])):
         build_head.append("fail_on_error")
         build_fields.append("fail_on_error")
