@@ -4,6 +4,8 @@
 
 This is the history comparison part of [M4](../PLAN.md#milestones). A later proposal will define reruns and the seed search budget.
 
+The maintainer's prior authorization of the recommended choices for the work on 2026-12-04 applies to `3fed65b`.
+
 ## Choices
 
 - Compare the summary or Excel output. This would depend on their presentation and could lose the original attempt or the identity of a coverage point.

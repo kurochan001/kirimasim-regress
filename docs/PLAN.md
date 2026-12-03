@@ -1226,3 +1226,5 @@ The Verilator part of M3b reads and reports functional coverage from runner mani
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e8c9d4c` for M3c. It specifies native code points, scope goals, exclusions, the merge and the saved result for Verilator 5.052. [M3c proposal](notes/m3c-proposal.md)
 
 M3c read the saved `local-code-coverage` evidence at `2a9aa2f`. For the 8-bit and 16-bit builds, four passing input databases per build gave 159 and 239 identical merged counters. The two exclusions per build reduced the line denominator from 7 to 6 and the FSM arc denominator from 6 to 5. A runner fixture fed those original databases to `run --coverage`. All 12 goals were reached with exit 0, and the Excel report was read back. The corpus simulations were not rerun for this check.
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `3fed65b` for the comparison part of M4. The proposal defines a read-only `diff` command, the same-seed proof and the conditions for coverage comparison. [M4 comparison proposal](notes/m4-diff-proposal.md)
