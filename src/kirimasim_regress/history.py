@@ -1,0 +1,220 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""Compare saved regression evidence without changing its attempts or reports."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+import json
+import re
+
+from kirimasim_regress.plan.model import tests
+from kirimasim_regress.report import load_plan, read_results, result_label, seed_text
+from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
+
+SCHEMA = "kirimasim-regress.diff/1"
+
+
+@dataclass
+class Snapshot:
+    summary: dict
+    model: dict
+    simulators: dict
+    primary: dict
+    diagnostics: list
+    coverage: dict
+
+
+def read_snapshot(directory):
+    metadata = json.loads((directory / "regression.json").read_text(encoding="utf-8"))
+    if (not isinstance(metadata, dict) or metadata.get("schema") != "kirimasim-regress.regression/1"
+        or any(type(metadata.get(key)) is not bool for key in ("finished", "interrupted"))
+        or not isinstance(metadata.get("simulators", {}), dict) or not isinstance(metadata.get("selection"), dict)
+        or type(metadata["selection"].get("not_selected")) is not int or metadata["selection"]["not_selected"] < 0):
+        raise ValueError(f"{directory.name}: invalid saved regression metadata")
+    original, _ = load_plan(directory, metadata["plan"], None, None, True, None)
+    digest = metadata["plan"]["digest"]
+    provenance = metadata.get("provenance") or {}
+    if not isinstance(provenance, dict):
+        raise ValueError(f"{directory.name}: invalid saved CI provenance")
+    summary = {"directory": str(directory), "plan_digest": digest, "finished": metadata["finished"],
+               "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]),
+               "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
+    primary, diagnostics = {}, []
+    for row in read_results(directory / "results.jsonl", metadata["finished"]):
+        if row["kind"] != "test":
+            continue
+        if row["wave"]:
+            diagnostics.append(row)
+        elif row["attempt"] == 1:
+            primary[attempt_identity(row)] = row
+    coverage = {name: reader.read_saved(directory, digest, required=metadata.get(flag) is True and metadata["finished"])
+                for name, flag, reader in (("log", "log_coverage", log_coverage),
+                                           ("functional", "functional_coverage", functional_coverage),
+                                           ("code", "code_coverage", code_coverage))}
+    return Snapshot(summary, original.model, metadata.get("simulators", {}), primary, diagnostics, coverage)
+
+
+def attempt_identity(row):
+    return row["item"], row["test"], row["seed"]
+
+
+def attempt_label(identity):
+    return dict(zip(("item", "test", "seed"), identity))
+
+
+def simulator_versions(snapshot):
+    simulators = {build["name"].casefold(): build["simulator"] for build in snapshot.model["build"]}
+    return {(item["id"], test["name"]): (name, snapshot.simulators.get(name))
+            for _, _, item, test in tests(snapshot.model) if (name := simulators.get(test.get("build", "").casefold()))}
+
+
+def experiment_proof(snapshot, row, simulators):
+    simulator, version = simulators.get((row["item"], row["test"]), (row.get("simulator"), row.get("simulator_version")))
+    inputs = row.get("inputs")
+    hashes = None
+    if isinstance(inputs, dict) and all(isinstance(value, dict) and isinstance(value.get("sha256"), str)
+                                        and re.fullmatch(r"[0-9a-f]{64}", value["sha256"]) for value in inputs.values()):
+        hashes = {name: data["sha256"] for name, data in inputs.items()}
+    proof = {"plan digest": snapshot.summary["plan_digest"], "simulator": simulator, "simulator version": version,
+             "design fingerprint": row.get("design_fingerprint")}
+    return {**{name: value if isinstance(value, str) and value else None for name, value in proof.items()},
+            "settings files": hashes}
+
+
+def compare_proof(before, after):
+    changed = [field for field, value in before.items() if None not in (value, after[field]) and value != after[field]]
+    if changed:
+        return "different", changed
+    missing = [field for field, value in before.items() if value is None or after[field] is None]
+    return ("unverified", missing) if missing else ("same", [])
+
+
+def primary_changes(earlier, later):
+    before_tools, after_tools = simulator_versions(earlier), simulator_versions(later)
+    keys = set(earlier.primary) | set(later.primary)
+    for identity in sorted(keys, key=lambda key: (key[:2], key[2] is not None, key[2] or 0)):
+        before, after = earlier.primary.get(identity), later.primary.get(identity)
+        old, new = (result_label(row) if row else None for row in (before, after))
+        if old == new:
+            continue
+        if before is None or after is None:
+            experiment, reasons = "unverified", ["missing attempt"]
+        elif identity[-1] is None:
+            experiment, reasons = "unverified", ["no seed"]
+        else:
+            experiment, reasons = compare_proof(experiment_proof(earlier, before, before_tools),
+                                                experiment_proof(later, after, after_tools))
+        yield {**attempt_label(identity), "earlier": old, "later": new, "experiment": experiment, "reasons": reasons,
+               "same_seed_discrepancy": experiment == "same" and before["class"] != after["class"]}
+
+
+def diagnostic_rows(snapshot, label):
+    for row in sorted(snapshot.diagnostics, key=lambda row: (row["item"], row["test"], row["seed"] is not None,
+                                                            row["seed"] or 0, row["attempt"])):
+        identity = attempt_identity(row)
+        primary = snapshot.primary.get(identity)
+        yield {**attempt_label(identity), "side": label, "attempt": row["attempt"], "diagnostic": result_label(row),
+               "primary": result_label(primary) if primary else None,
+               "disagrees": bool(primary and primary["class"] != row["class"])}
+
+
+def coverage_index(coverage, kind):
+    index = defaultdict(dict)
+    fields = {"log": ("required", "observed", "counted"), "functional": ("required", "counted", "total"),
+              "code": ("required", "raw_counted", "raw_total", "counted", "total")}
+    for goal in (coverage or {}).get("goals", []):
+        if kind == "code":
+            key = (goal["build"], goal["scope"], goal["kind"])
+        else:
+            key = tuple(goal.get(field) for field in ("item", "configuration", "over", "test", "seed", "origin", "selector", "goal"))
+        tool = (goal.get("simulator", "verilator"), goal.get("version"))
+        if tool in index[key]:
+            raise ValueError(f"duplicate {kind} coverage scope {key}")
+        counts = {field: goal.get(field) for field in fields[kind]}
+        public = {"status": goal["status"], "simulator": tool[0], "version": tool[1], **counts}
+        proof = {"simulator": tool[0], "version": tool[1]}
+        if kind == "log":
+            proof.update({"log rule": coverage.get("pattern"), "design fingerprint": None})
+        else:
+            case = coverage["measurements"][goal["measurement"] - 1]
+            identities = [{key: value for key, value in point.items() if key != "hits"} for point in case["points"]]
+            proof.update({"design fingerprint": case.get("fingerprint"),
+                          "point set": sorted(json.dumps(point, sort_keys=True) for point in identities) or None})
+            if kind == "code":
+                proof["exclusions"] = sorted(entry["point"] for entry in case["exclusions"])
+            if kind == "code" or goal.get("selector") == "group":
+                proof["denominator"] = goal.get("total") or None
+        if goal["status"] == "not measured":
+            proof["design fingerprint"] = None
+        index[key][tool] = (public, proof)
+    return index
+
+
+def coverage_rows(earlier, later):
+    for kind in ("log", "functional", "code"):
+        before = coverage_index(earlier.coverage[kind], kind)
+        after = coverage_index(later.coverage[kind], kind)
+        for key in sorted(set(before) | set(after), key=json.dumps):
+            old, new = before.get(key, {}), after.get(key, {})
+            if len(old) <= 1 and len(new) <= 1:
+                pairs = [(next(iter(old.values()), None), next(iter(new.values()), None))]
+            else:
+                pairs = [(old.get(tool), new.get(tool)) for tool in sorted(set(old) | set(new), key=json.dumps)]
+            for left, right in pairs:
+                comparison, reasons = compare_proof(left[1], right[1]) if left and right else ("unverified", ["missing evidence"])
+                names = ("build", "scope", "metric") if kind == "code" else (
+                    "item", "configuration", "scope", "test", "seed", "origin", "selector", "goal")
+                yield {"kind": kind, **dict(zip(names, key)), "earlier": left[0] if left else None,
+                       "later": right[0] if right else None, "comparison": comparison, "reasons": reasons}
+
+
+def compare(earlier, later):
+    before, after = read_snapshot(earlier), read_snapshot(later)
+    return {"schema": SCHEMA, "earlier": before.summary, "later": after.summary,
+            "verdict_changes": list(primary_changes(before, after)),
+            "diagnostics": [*diagnostic_rows(before, "earlier"), *diagnostic_rows(after, "later")],
+            "coverage": list(coverage_rows(before, after))}
+
+
+def describe(comparison):
+    for side in ("earlier", "later"):
+        run = comparison[side]
+        status = ", ".join(name for name in ("partial", "interrupted") if run[name])
+        if not run["finished"] and not run["interrupted"]:
+            status = ", ".join(filter(None, (status, "unfinished")))
+        yield f"{side.title()} {run['directory']}" + (f" ({status})" if status else "")
+    yield f"\n{len(comparison['verdict_changes'])} primary verdict changes"
+    for row in comparison["verdict_changes"]:
+        ends = f"{row['earlier'] or 'missing'} → {row['later'] or 'missing'}"
+        detail = "same-seed discrepancy" if row["same_seed_discrepancy"] else row["experiment"]
+        if row["reasons"]:
+            detail += f" ({', '.join(row['reasons'])})"
+        yield f"- {row['item']} / {row['test']} / {seed_text(row['seed'])} — {ends}, {detail}"
+    for row in comparison["diagnostics"]:
+        if row["disagrees"]:
+            yield (f"- {row['side']} diagnostic attempt {row['attempt']} / {row['test']} / {seed_text(row['seed'])} — "
+                   f"{row['diagnostic']}, primary {row['primary']}")
+    for kind in ("log", "functional", "code"):
+        records = [row for row in comparison["coverage"] if row["kind"] == kind]
+        if not records:
+            continue
+        compatible = sum(row["comparison"] == "same" for row in records)
+        yield f"\n{kind.title()} coverage — {compatible} comparable, {len(records) - compatible} other scopes"
+        for row in records:
+            if row["earlier"] == row["later"]:
+                continue
+            name = " / ".join(str(row[key]) for key in ("build", "item", "configuration", "scope", "test", "seed", "metric", "goal")
+                              if row.get(key) is not None)
+            values = []
+            for side in ("earlier", "later"):
+                goal = row[side]
+                if goal is None:
+                    values.append("missing")
+                else:
+                    total = f"/{goal['total']}" if goal.get("total") is not None else ""
+                    values.append(f"{goal['status']} ({goal['counted']}{total}, required {goal['required']})")
+            label = "comparable" if row["comparison"] == "same" else row["comparison"]
+            if row["reasons"]:
+                label += f" ({', '.join(row['reasons'])})"
+            yield f"- {name} — {' → '.join(values)}, {label}"

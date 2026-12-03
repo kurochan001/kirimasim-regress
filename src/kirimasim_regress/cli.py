@@ -7,6 +7,7 @@ See "Command line" in docs/PLAN.md for command-specific exit codes.
 """
 
 import argparse
+import json
 import os
 import platform
 import sys
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from kirimasim_regress import __version__
 from kirimasim_regress import config
+from kirimasim_regress import history
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
@@ -94,6 +96,10 @@ def parser():
     report.add_argument("--generic", action="store_true", help="write a new workbook from the verified plan")
     report.add_argument("--template", type=Path, help="an .xlsx report template; requires --report-map")
     report.add_argument("--report-map", type=Path, help="the report template's cell mapping")
+    diff = commands.add_parser("diff", help="compare the evidence in two saved regressions")
+    diff.add_argument("earlier", type=Path)
+    diff.add_argument("later", type=Path)
+    diff.add_argument("--json", action="store_true", help="write the structured comparison")
     return p
 
 
@@ -307,6 +313,22 @@ def report(args):
     return 0
 
 
+def diff(args):
+    try:
+        found = history.compare(args.earlier, args.later)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(history.describe(found)))
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -323,5 +345,7 @@ def main(argv=None):
         return run(args)
     if args.command == "report":
         return report(args)
+    if args.command == "diff":
+        return diff(args)
     p.print_help(sys.stderr)
     return 2

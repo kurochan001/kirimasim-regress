@@ -719,7 +719,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |
 | `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
 | `run --coverage` | Collects and checks named log goals and declared Verilator functional and RTL coverage. A missed or unmeasured required goal gives exit 1. | M3a to M3c |
-| `diff <directory> <directory>` | The differences between two regressions | M4 |
+| `diff <earlier> <later> [--json]` | Compares original verdicts and saved coverage evidence. Marks changes without a matching design fingerprint or other provenance as unverified. | M4 |
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
 | `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
@@ -1228,3 +1228,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M3c read the saved `local-code-coverage` evidence at `2a9aa2f`. For the 8-bit and 16-bit builds, four passing input databases per build gave 159 and 239 identical merged counters. The two exclusions per build reduced the line denominator from 7 to 6 and the FSM arc denominator from 6 to 5. A runner fixture fed those original databases to `run --coverage`. All 12 goals were reached with exit 0, and the Excel report was read back. The corpus simulations were not rerun for this check.
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `3fed65b` for the comparison part of M4. The proposal defines a read-only `diff` command, the same-seed proof and the conditions for coverage comparison. [M4 comparison proposal](notes/m4-diff-proposal.md)
+
+`diff` now compares saved regressions and can output schema `kirimasim-regress.diff/1`. It leaves the archived attempts intact and shows diagnostic disagreements separately. The original fixtures exercise verified and unverified verdict changes and differences in coverage points, denominators, exclusions and tools. The synthetic corpus history at `2a9aa2f` provided a separate check. Comparing c05 and c06 detected the two verdict changes for seed 21 without enough provenance to call them same-seed discrepancies. It kept six functional and six code coverage records in separate groups. [M4 comparison proposal](notes/m4-diff-proposal.md)
