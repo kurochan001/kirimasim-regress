@@ -4,6 +4,8 @@
 
 This proposal supplies design and simulator evidence for [the comparison in M4](m4-diff-proposal.md). Existing archives remain readable.
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `e2c5826`.
+
 ## Choices
 
 - Use the repository commit or just the declared build file names. Either can miss generated inputs, include files or changes in a runner's tool chain.
