@@ -4,6 +4,8 @@
 
 This proposal covers M3a of the [design plan](../PLAN.md#coverage-and-random-verification). It names the log inputs, the pass rule and the acceptance comparison for named goals.
 
+The maintainer approved this proposal on 2026-12-04.
+
 ## Choices
 
 - Read one log per attempt. Keep this for simulators and for runner scripts that explicitly write their goal lines to standard output. A runner with its own case logs also needs a way to declare the cases and say which passed.
