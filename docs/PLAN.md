@@ -720,7 +720,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
 | `run --coverage` | Collects and checks named log goals and declared Verilator functional and RTL coverage. A missed or unmeasured required goal gives exit 1. | M3a to M3c |
 | `diff <earlier> <later> [--json]` | Compares original verdicts and saved coverage evidence. Marks changes without a matching design fingerprint or other provenance as unverified. | M4 |
-| `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
+| `run --rerun <earlier> --root <sources> --out <new>` | Replays the saved non-passing primary test and seed pairs. It uses the saved plan or a matching explicit plan. | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
 | `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
@@ -1232,3 +1232,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 `diff` now compares saved regressions and can output schema `kirimasim-regress.diff/1`. It leaves the archived attempts intact and shows diagnostic disagreements separately. The original fixtures exercise verified and unverified verdict changes and differences in coverage points, denominators, exclusions and tools. The synthetic corpus history at `2a9aa2f` provided a separate check. Comparing c05 and c06 detected the two verdict changes for seed 21 without enough provenance to call them same-seed discrepancies. It kept six functional and six code coverage records in separate groups. [M4 comparison proposal](notes/m4-diff-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `9568582` for replay. The proposal selects the original failed pairs, verifies the plan and recorded settings hashes, and keeps the older regression intact. [M4 replay proposal](notes/m4-rerun-proposal.md)
+
+`run --rerun` replays the non-passing primary test and seed pairs from a verified earlier regression and writes to a new directory. The test fixture first ran two tests with random seeds, one unseeded test that encountered an input error and one planned skip. The replay ran the two original failed seeds and the unseeded attempt. A passing diagnostic result in the earlier regression did not replace the failed seed. The saved source results hash and Excel's replayed seed lists were checked. A changed plan digest and changed settings contents were rejected before creating an output directory. [M4 replay proposal](notes/m4-rerun-proposal.md)

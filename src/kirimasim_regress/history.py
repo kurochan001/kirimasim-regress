@@ -38,7 +38,7 @@ def read_snapshot(directory):
     if not isinstance(provenance, dict):
         raise ValueError(f"{directory.name}: invalid saved CI provenance")
     summary = {"directory": str(directory), "plan_digest": digest, "finished": metadata["finished"],
-               "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]),
+               "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
     primary, diagnostics = {}, []
     for row in read_results(directory / "results.jsonl", metadata["finished"]):

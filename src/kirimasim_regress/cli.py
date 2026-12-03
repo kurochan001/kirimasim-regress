@@ -20,10 +20,11 @@ from kirimasim_regress import config
 from kirimasim_regress import history
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
-from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
+from kirimasim_regress.plan.model import check_model, digest, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.run.log_coverage import validate_goals
 from kirimasim_regress.report import create_report, provenance
+from kirimasim_regress.replay import read_replay
 from kirimasim_regress.run.regression import Options, Regression
 
 
@@ -46,8 +47,9 @@ def parser():
     plan = commands.add_parser("plan", help="check a plan, or write it as JSON")
     plan_commands = plan.add_subparsers(dest="plan_command", metavar="command")
 
-    def common(command):
-        command.add_argument("plan", type=Path, help="the plan: .xlsx, .csv, .toml or .json")
+    def common(command, optional_plan=False):
+        command.add_argument("plan", type=Path, nargs="?" if optional_plan else None,
+                             help="the plan: .xlsx, .csv, .toml or .json")
         command.add_argument("--root", type=Path, help="the plan's root (default: the directory of the plan)")
         command.add_argument("--config", help="a configuration file that replaces the personal one")
         command.add_argument("--map", type=Path, help="a mapping file, for a workbook in a team's own layout")
@@ -71,7 +73,8 @@ def parser():
     dump = plan_commands.add_parser("dump", help="print the plan as text, for git's text conversion")
     common(dump)
     run = commands.add_parser("run", help="run a plan as a regression")
-    common(run)
+    common(run, optional_plan=True)
+    run.add_argument("--rerun", type=Path, help="select original failed test and seed pairs from an earlier regression")
     run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
     run.add_argument("-j", "--jobs", type=int, help="the places of the job pool (default: [run] jobs, or the CPUs)")
     run.add_argument("--item", action="append", default=[], help="select the tests of an item; may be repeated")
@@ -107,10 +110,10 @@ def plural(count, word):
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def read_and_check(args):
+def read_and_check(args, settings_plan=None):
     """The plan, its problems and the settings, or None after printing why the configuration failed."""
     try:
-        settings = config.load(args.plan, args.config)
+        settings = config.load(settings_plan or args.plan, args.config)
     except config.ConfigError as error:
         print(f"error: {error}", file=sys.stderr)
         return None
@@ -241,12 +244,26 @@ def cpu_count():
 
 
 def run(args):
+    replay, settings_plan = None, None
     try:
         source = provenance(args.ci_commit, args.ci_run)
-    except ValueError as error:
+        if args.rerun is not None:
+            if args.random_seeds or args.master_seed is not None:
+                raise ValueError("--rerun uses the saved seeds; omit --random-seeds and --master-seed")
+            if args.plan is None:
+                if args.root is None or not args.root.is_dir():
+                    raise ValueError("give the original plan or an existing --root directory with --rerun")
+                if args.map is not None or args.encoding is not None:
+                    raise ValueError("--map and --encoding require an explicit plan with --rerun")
+                args.plan = args.rerun / "plan.json"
+                settings_plan = args.root / "plan.json"
+            replay = read_replay(args.rerun)
+        if args.plan is None:
+            raise ValueError("run needs a plan or --rerun")
+    except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
-    found = read_and_check(args)
+    found = read_and_check(args, settings_plan)
     if found is None:
         return 2
     plan, problems, settings = found
@@ -256,6 +273,9 @@ def run(args):
         print(problem, file=sys.stderr)
     if problems.errors:
         print(f"{plan.path.name}: not run, as the plan has {plural(len(problems.errors), 'error')}", file=sys.stderr)
+        return 2
+    if replay is not None and replay.plan_digest != digest(plan.model):
+        print("error: the plan digest differs from the earlier regression", file=sys.stderr)
         return 2
     copy = plan.path.with_suffix(".toml")
     if plan.path.suffix.lower() == ".xlsx" and copy.is_file() and \
@@ -271,7 +291,7 @@ def run(args):
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
-                      provenance=source, coverage=args.coverage)
+                      provenance=source, coverage=args.coverage, replay=replay)
     regression = Regression(plan, settings, options)
     runs = regression.runs()
     wide = sorted({run.test for run in runs if run.cpus > jobs})
@@ -279,8 +299,14 @@ def run(args):
         print(f"error: {', '.join(wide)} need more places (cpus) than -j {jobs} gives", file=sys.stderr)
         return 2
     if not runs:
-        print("error: no test is selected", file=sys.stderr)
+        print("error: no replayable attempt is selected" if replay else "error: no test is selected", file=sys.stderr)
         return 2
+    if replay is not None:
+        try:
+            replay.check_inputs(runs, regression.root, regression.fill)
+        except (OSError, ValueError) as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     if args.list:
         print("settings in effect:")
         for line in settings.lines() or ["(none: no configuration file was found)"]:

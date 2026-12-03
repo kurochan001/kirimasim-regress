@@ -26,6 +26,7 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from kirimasim_regress import __version__
 from kirimasim_regress.plan import values as v
@@ -34,6 +35,9 @@ from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
+
+if TYPE_CHECKING:
+    from kirimasim_regress.replay import Replay
 
 ORDER = ("fail", "error", "timeout", "not run")
 GRACE = "10s"
@@ -54,7 +58,8 @@ def derive_seed(master, test, index):
 
 
 def sha256(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def write_atomic(path, text):
@@ -131,6 +136,7 @@ class Options:
     allow_skipped: bool = False
     provenance: dict | None = None
     coverage: bool = False
+    replay: "Replay | None" = None
 
 
 def is_selected(item, test, merged, options):
@@ -178,6 +184,10 @@ class Regression:
     def build_directory(self, build):
         return self.options.out / "builds" / build["name"]
 
+    @property
+    def partial(self):
+        return bool(self.unselected) or self.options.replay is not None
+
     # Jobs ------------------------------------------------------------------------------------------
 
     def runs(self):
@@ -186,10 +196,12 @@ class Regression:
         for i, item in enumerate(self.model["item"]):
             for j, test in enumerate(item.get("test", [])):
                 merged = effective(test, self.model["defaults"])
-                if not is_selected(item, test, merged, self.options):
+                replay = self.options.replay
+                seeds = (list(replay.candidates.get((item["id"], test["name"]), {})) if replay
+                         else seed_list(test, self.model["defaults"]))
+                if not seeds or not is_selected(item, test, merged, self.options):
                     self.unselected.append((item["id"], test["name"]))
                     continue
-                seeds = seed_list(test, self.model["defaults"])
                 if self.options.random_seeds and isinstance(merged.get("seeds"), int):
                     seeds = [derive_seed(self.master, test["name"], k) for k in range(merged["seeds"])]
                 priority = item.get("priority", 10**9)
@@ -226,12 +238,18 @@ class Regression:
                     return "error", f"simulator not found: {run.adapter.command}"
                 if not found:
                     return "error", "kirimasim without P10 M1: --result and --fail-on-error are not accepted"
+        replay = self.options.replay
+        hashes = (replay.candidates[run.item, run.test][run.seed] or {}) if replay else {}
         for kind, path in sorted(spec.get("inputs", {}).items()):
             source = self.root / self.fill(path)
             if not source.is_file():
                 run.first_error = f"the settings file {kind} ({self.fill(path)}) does not exist"
                 return "error", "settings file missing"
-            run.inputs[kind] = {"path": self.fill(path), "sha256": sha256(source), "file": source}
+            checksum = sha256(source)
+            if kind in hashes and checksum != hashes[kind]:
+                run.first_error = f"the settings file {kind} does not match the saved SHA-256"
+                return "error", "settings file changed since replay preflight"
+            run.inputs[kind] = {"path": self.fill(path), "sha256": checksum, "file": source}
         run.params = dict(spec.get("params", {}))
         run.directory = self.options.out / "runs" / run.test / run.seed_name / f"attempt-{run.attempt}"
         run.timeout = v.seconds(spec["timeout"]) if "timeout" in spec else None
@@ -393,15 +411,15 @@ class Regression:
             simulators = {name: adapter.version() for name, adapter in self.adapters.items() if adapter}
             if options.coverage:
                 self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
-                                                     bool(self.unselected), self.interrupted)
+                                                     self.partial, self.interrupted)
                 functional_goals = functional_coverage.requirements_for(self.model)
                 merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
                 if functional_goals:
                     self.functional_coverage = functional_coverage.collect(
-                        self.model, functional_goals, self.records, options.out, bool(self.unselected), self.interrupted, merge_tool)
+                        self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
                 if self.model.get("coverage", {}).get("code"):
                     self.code_coverage = code_coverage.collect(
-                        self.model, self.records, options.out, bool(self.unselected), self.interrupted, merge_tool)
+                        self.model, self.records, options.out, self.partial, self.interrupted, merge_tool)
                 (options.out / "coverage").mkdir()
                 for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
                                        (code_coverage.FILE, self.code_coverage)):
@@ -487,6 +505,8 @@ class Regression:
             record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
         if self.options.provenance:
             record["provenance"] = self.options.provenance
+        if self.options.replay is not None:
+            record["replay"] = self.options.replay.record()
         if self.options.coverage:
             record["log_coverage"] = True
         if self.functional_coverage is not None:
@@ -519,6 +539,15 @@ class Regression:
             lines += ["The regression was interrupted; the results below are those of the runs that ended.", ""]
         if self.unselected:
             lines += [f"This is a partial regression: {len(self.unselected)} tests were not selected.", ""]
+        if self.options.replay is not None:
+            replay = self.options.replay
+            lines += [f"Replay of {len(replay.selected)} primary attempts from `{replay.source}`.",
+                      f"Earlier results SHA-256 `{replay.results_sha256}`.", ""]
+            for entry in replay.selected:
+                seed = "unseeded" if entry["seed"] is None else entry["seed"]
+                proof = "settings hashes checked" if entry["settings_verified"] else "settings proof incomplete"
+                lines.append(f"- {entry['item']} / {entry['test']} / {seed} — {proof}")
+            lines.append("")
         if self.cleanup_failed:
             lines += ["A process of a job was left after its end: cleanup error.", ""]
         known = [r for r in self.latest() if r.known]

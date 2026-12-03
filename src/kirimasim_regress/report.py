@@ -145,19 +145,17 @@ def failure_detail(row):
     }
 
 
-def seed_outcomes(rows, test, defaults, selection, master, finished):
+def seed_outcomes(rows, test, defaults, selection, master, finished, replay_seeds=None):
     primary = {}
     for row in sorted(rows, key=lambda r: r["attempt"]):
         if not row["wave"]:
             primary.setdefault(row["seed"], row)
-    expected = seed_list(test, defaults)
-    if selection.get("random_seeds") and isinstance(effective(test, defaults).get("seeds"), int):
-        expected = [derive_seed(master, test["name"], index) for index in range(len(expected))]
-    if "random_seeds" not in selection and master is not None and primary:
-        # M1 did not record whether the master was used. Match derived seeds where it was.
-        derived = [derive_seed(master, test["name"], index) for index in range(len(expected))]
-        if not primary.keys() <= set(expected) and isinstance(effective(test, defaults).get("seeds"), int):
-            expected = derived
+    expected = replay_seeds
+    if expected is None:
+        expected = seed_list(test, defaults)
+        if isinstance(effective(test, defaults).get("seeds"), int) and (selection.get("random_seeds") or (
+                "random_seeds" not in selection and master is not None and primary and not primary.keys() <= set(expected))):
+            expected = [derive_seed(master, test["name"], index) for index in range(len(expected))]
     if not primary.keys() <= set(expected):
         raise ValueError(f"{test['name']}: saved results contain an unexpected seed")
     if finished and primary.keys() != set(expected):
@@ -166,6 +164,24 @@ def seed_outcomes(rows, test, defaults, selection, master, finished):
            for row in rows):
         raise ValueError(f"{test['name']}: a diagnostic attempt has no earlier primary attempt")
     return [(seed, result_label(primary[seed]) if seed in primary else "not run") for seed in dict.fromkeys(expected)]
+
+
+def replay_selections(record, plan_digest, inventory):
+    if (not isinstance(record, dict) or not isinstance(record.get("source"), str) or record.get("plan_digest") != plan_digest
+        or not isinstance(record.get("results_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", record["results_sha256"])
+        or not isinstance(record.get("attempts"), list) or not record["attempts"]):
+        raise ValueError("invalid saved replay metadata")
+    selected = defaultdict(list)
+    for entry in record["attempts"]:
+        if (not isinstance(entry, dict) or any(not isinstance(entry.get(key), str) for key in ("item", "test"))
+            or "seed" not in entry or (entry["seed"] is not None and (type(entry["seed"]) is not int or not 0 <= entry["seed"] < 2**32))
+            or type(entry.get("settings_verified")) is not bool):
+            raise ValueError("invalid saved replay pair")
+        key = (entry["item"], entry["test"])
+        if key not in inventory or entry["seed"] in selected[key]:
+            raise ValueError("the saved replay has an unknown or duplicate test and seed pair")
+        selected[key].append(entry["seed"])
+    return selected
 
 
 def summarize(model, metadata, records, coverage=None, functional=None, code=None):
@@ -181,6 +197,7 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
                       priority=selection["priority"])
     items = model["item"]
     inventory = {(item["id"], test["name"]) for _, _, item, test in tests(model)}
+    replay = replay_selections(metadata["replay"], metadata["plan"]["digest"], inventory) if "replay" in metadata else None
     builds = {build["name"] for build in model["build"]}
     by_test, failures = defaultdict(list), []
     for row in records:
@@ -207,12 +224,18 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
         states = []
         for test in item.get("test", []):
             inputs = effective(test, model["defaults"])
-            rows = by_test[item["id"], test["name"]]
+            key = item["id"], test["name"]
+            rows = by_test[key]
             selected = is_selected(item, test, inputs, options)
+            if replay is not None:
+                if key in replay and not selected:
+                    raise ValueError(f"{test['name']}: saved replay pair is outside the selection")
+                selected = key in replay
             if not selected and rows:
                 raise ValueError(f"{test['name']}: results found for an unselected test")
             outcomes = seed_outcomes(rows, test, model["defaults"], selection,
-                                     metadata.get("master_seed"), metadata["finished"]) if selected else []
+                                     metadata.get("master_seed"), metadata["finished"],
+                                     replay_seeds=replay[key] if replay is not None else None) if selected else []
             unselected += not selected
             seed_states = [state for _, state in outcomes]
             status = verdict(seed_states) if selected else "not selected"
@@ -246,12 +269,16 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     source = metadata.get("provenance") or {}
     summary = {"plan_digest": metadata["plan"]["digest"], "commit": source.get("commit"),
                "ci_run": source.get("ci_run"), "start": metadata["start"], "end": metadata["end"],
-               "partial": bool(unselected), "interrupted": metadata["interrupted"]}
+               "partial": bool(unselected) or replay is not None, "interrupted": metadata["interrupted"]}
     summary_rows = [("Field", "Value"), *((key, "unknown" if value is None else value)
                                          for key, value in summary.items())]
     summary_rows.extend((("finished", metadata["finished"]), ("cleanup_error", metadata.get("cleanup_error", False)),
                          ("tool", metadata.get("tool")), ("python", metadata.get("python")),
                          ("system", metadata.get("system"))))
+    if replay is not None:
+        earlier = metadata["replay"]
+        summary_rows.extend((("replay_source", earlier["source"]), ("replay_results_sha256", earlier["results_sha256"]),
+                             ("replay_attempts", len(earlier["attempts"]))))
     summary_rows.extend((f"simulator.{name}", version) for name, version in sorted(metadata.get("simulators", {}).items()))
     priorities = sorted({priority for priority, _ in totals if isinstance(priority, int)})
     groups = ["All", *priorities]
