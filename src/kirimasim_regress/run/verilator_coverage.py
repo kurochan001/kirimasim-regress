@@ -100,7 +100,7 @@ class VerilatorMerge:
             raise ValueError(f"verilator_coverage: {message}")
         return result.stdout.strip()
 
-    def merge(self, sources, version):
+    def merge(self, sources, version, *, read=functional_points, kind="functional"):
         """Compare the tool's output with the independent sum of identical point sets."""
         expected_release = release(version)
         if not sources:
@@ -109,7 +109,7 @@ class VerilatorMerge:
         total = Counter(next(inputs))
         for points in inputs:
             if total.keys() != points.keys():
-                raise ValueError("different functional point sets in the input databases")
+                raise ValueError(f"different {kind} point sets in the input databases")
             total.update(points)
         if len(sources) == 1:
             return dict(total)
@@ -120,7 +120,7 @@ class VerilatorMerge:
         with TemporaryDirectory(prefix="kirimasim-functional-") as directory:
             merged = Path(directory) / "merged.dat"
             self.invoke(["--write", str(merged), *(str(path) for path in sources)])
-            result = functional_points(merged, version)
+            result = read(merged, version)
         if result != dict(total):
-            raise ValueError("the native merge differs from the sum of the input functional counters")
+            raise ValueError(f"the native merge differs from the sum of the input {kind} counters")
         return result
