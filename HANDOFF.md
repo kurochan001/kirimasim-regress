@@ -2,7 +2,7 @@
 
 [日本語](HANDOFF.ja.md) · [README](README.md) · [Design plan](docs/PLAN.md)
 
-The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it after the L1, L2 and M2 checks. The M3a proposal is published and awaits approval. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
+The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the M3a implementation and checks. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
 
 ## Read first
 
@@ -21,9 +21,11 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M1e | Runs made on 2026-12-01. Every job had the verdict of the reference, on the corpus and on kirimasim-tests. The maintainer accepted M1 on 2026-12-01 | [m1e-acceptance.md](docs/notes/m1e-acceptance.md) · [m1e-kirimasim-tests.md](docs/notes/m1e-kirimasim-tests.md) |
 | L1 and L2 | Met their exit criteria on 2026-12-02. The GitHub and GitLab checks matched. The Linux regressions matched their references, and GitLab retained the JUnit reports and full result directories | [Local CI proposal](docs/notes/local-gitlab-ci-proposal.md) · [Review record](docs/PLAN.md#review-record) |
 | M2 | Excel reports are implemented. GitLab CI generated and published reports for passing and failing regressions on a temporary share | [M2 proposal](docs/notes/m2-proposal.md) · [Review record](docs/PLAN.md#review-record) |
-| M3a and later | The M3a proposal is published. M5 has a note on the choice of a workload manager | [M3a proposal](docs/notes/m3a-proposal.md) · [Milestones](docs/PLAN.md#milestones) |
+| M3a and later | M3a was approved and implemented on 2026-12-04. `run --coverage` collects named goals from saved logs and `report` adds them to Excel. M3b and M3c are planned. M5 has a note on the choice of a workload manager | [M3a proposal](docs/notes/m3a-proposal.md) · [Milestones](docs/PLAN.md#milestones) |
 
-- Before this handoff update, both remotes had `e25001e` on `main`. All ten checks passed on GitHub and in GitLab pipeline 19. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46986702039)
+- At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
+- `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
+- M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 
 ## The code
@@ -38,7 +40,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 97 tests with `unittest` |
+| `tests/` | 104 tests with `unittest` |
 
 ## Set up and check
 
@@ -49,12 +51,13 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` runs `git diff --check`, the licence lines, ruff, `unittest` with no skipped test, and `tools/check_docs.py`, and ends with "result: pass" or "result: fail".
-- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. The local check for `e25001e` passed on Python 3.14.7 with 97 tests, zero skips, 24 document pairs and 26 figures.
+- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. The local check for `99cc301` passed on Python 3.14.7 with 104 tests, zero skips, 24 document pairs and 28 figures. All 104 unit tests also passed on Linux with Python 3.11.18.
 - The dependency at run time is openpyxl only; ruff is the tool of development. A new dependency waits for the maintainer.
 
 ## Local GitLab CI
 
 - GitLab EE 19.6.2 runs in an Ubuntu 24.04 arm64 VM. GitLab Runner 19.6.1 runs on Linux and macOS. Use `limactl list` to locate the VM and `git remote get-url gitlab` to look up the project on the operator's clone. After approval, push to GitHub first, push the same commit to GitLab and compare their SHAs.
+- The GitLab push of `051599f` used an approved project access token with the `write_repository` scope. The token was deliberately revoked after the two `main` SHAs matched. A later push uses credentials valid at that time.
 - L1 matched all ten GitHub and GitLab jobs at `60f56f3`. GitLab pipeline 1 holds those checks. Pipelines 3 and 4 record the deliberate licence failure and the passing correction. [L1 GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46884801987)
 - L2 pipelines 6 through 9 checked 166 configurations at `-j 1` and `-j 4`. All verdicts matched the pinned references. Icarus Verilog passed all 166. kirimasim at `4f29ce63` passed 165 and kept `local-cordic` as a failure with exit status 1, its first error and its logs. Pipeline 5 displayed the three M1b attempts and passed the timeout cleanup check. Pipelines 12 and 13 checked cancellation and a normal Icarus run at `2ae6769`.
 - M2 pipelines 16 and 17 verified both Excel reports at `b857738`. Each report matched the workbook in its GitLab artifact, and republishing the older report left `latest.xlsx` on the second run. The review record at `a603c6e` gives the job IDs and results. [Review record](docs/PLAN.md#review-record)
@@ -64,8 +67,8 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Review the published M3a proposal before implementation. It recommends counting named goals from the logs of passing functional cases, using a case manifest for runners that write separate logs. The implementation follows approval in a later commit. [M3a proposal](docs/notes/m3a-proposal.md)
-2. Check M2 on the team's operational shared mount with the same two GitLab jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
+1. Confirm the M3a comparison results with the maintainer. M3b starts with a proposal for simulator-measured functional coverage, including the input format and the rules for merging it. [Coverage and random verification](docs/PLAN.md#coverage-and-random-verification)
+2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
 4. Waiting on others: kirimasim-uvm-tests, until it publishes results for kirimasim; the additional check with UVM, which needs Verilator 5.052; and a comparison at the newest main of kirimasim, once the corpus has a run there.
 

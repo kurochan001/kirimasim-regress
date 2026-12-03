@@ -2,7 +2,7 @@
 
 [English](HANDOFF.md) · [README](README.ja.md) · [設計計画](docs/PLAN.ja.md)
 
-英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、L1・L2 と M2 の検査後に Codex が更新しました。M3a は提案を公開し、承認を待っています。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
+英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、M3a の実装と検査を経て、2026-12-04 に Codex が更新しました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
 
 ## 最初に読むもの
 
@@ -21,9 +21,11 @@
 | M1e | 2026-12-01 に実行。題材でも kirimasim-tests でも、すべてのジョブが比較元と同じ判定。2026-12-01 に保守者が M1 を受け入れた | [m1e-acceptance.ja.md](docs/notes/m1e-acceptance.ja.md) · [m1e-kirimasim-tests.ja.md](docs/notes/m1e-kirimasim-tests.ja.md) |
 | L1・L2 | 2026-12-02 に終了条件を満たしました。GitHub と GitLab の検査結果は一致しました。Linux の回帰は比較元と一致し、GitLab に JUnit と結果ディレクトリ全体を保存しました | [ローカル CI の提案](docs/notes/local-gitlab-ci-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
 | M2 | Excel 報告書を実装済み。GitLab CI で、合格・不合格の回帰の報告書を一時共有フォルダに公開した | [M2 の提案](docs/notes/m2-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
-| M3a 以降 | M3a の提案を公開済み。M5 にはワークロードマネージャーの選択についてのノートがある | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [マイルストーン](docs/PLAN.ja.md#マイルストーン) |
+| M3a 以降 | 2026-12-04 に M3a を承認し、実装した。`run --coverage` が保存済みログの名前付き目標を集計し、`report` が Excel に出力する。M3b と M3c は計画段階。M5 にはワークロードマネージャーの選択についてのノートがある | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [マイルストーン](docs/PLAN.ja.md#マイルストーン) |
 
-- この更新の直前は、GitHub とローカル GitLab の `main` が `e25001e` で一致していました。GitHub と GitLab のパイプライン 19 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46986702039)
+- 2026-12-03 の 23:16（JST）時点で、GitHub とローカル GitLab の `main` は `051599f` で一致しています。GitHub と GitLab のパイプライン 21 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
+- `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
+- M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 
 ## コード
@@ -38,7 +40,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 97 件 |
+| `tests/` | `unittest` のテスト 104 件 |
 
 ## 準備と検査
 
@@ -49,12 +51,13 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` は、`git diff --check`、ライセンスの行、ruff、skip のない `unittest`、`tools/check_docs.py` を実行し、「result: pass」か「result: fail」で終わります。
-- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`e25001e` のローカル検査は、Python 3.14.7 でテスト 97 件、スキップ 0 件、文書 24 組、図 26 点が通りました。
+- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`99cc301` のローカル検査は、Python 3.14.7 でテスト 104 件、スキップ 0 件、文書 24 組、図 28 点が通りました。Linux の Python 3.11.18 でも単体テスト 104 件が通りました。
 - 実行時の依存は openpyxl だけで、ruff は開発のツールです。新しい依存は保守者を待ちます。
 
 ## ローカル GitLab CI
 
 - Ubuntu 24.04 arm64 の VM で GitLab EE 19.6.2 が動き、Linux と macOS で GitLab Runner 19.6.1 が動きます。VM は `limactl list`、プロジェクトの接続先は運用者のクローンで `git remote get-url gitlab` を実行して確認できます。了承後、GitHub、GitLab の順に同じコミットを push し、SHA を照合します。
+- `051599f` の GitLab への push には、承認済みの `write_repository` スコープのプロジェクトアクセストークンを使いました。両方の `main` の SHA が一致したあと、意図どおり失効させました。次回の push にはその時点で有効な認証情報を使います。
 - L1 は `60f56f3` で GitHub と GitLab の全 10 構成が一致しました。GitLab のパイプライン 1 がこれを記録し、パイプライン 3 と 4 が意図したライセンス検査の失敗と修正後の成功を記録しています。 [L1 の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46884801987)
 - L2 のパイプライン 6〜9 は `-j 1` と `-j 4` で 166 構成を検査し、すべて固定版の比較元と一致しました。Icarus Verilog は 166 件合格です。`4f29ce63` の kirimasim は 165 件合格で、`local-cordic` の不合格について終了コード 1、最初のエラー、ログを保存しました。パイプライン 5 は M1b の 3 試行を表示し、タイムアウト時の後片付けも通りました。パイプライン 12 と 13 は `2ae6769` でキャンセルと通常の Icarus 実行を確認しました。
 - M2 のパイプライン 16 と 17 は `b857738` で両方の Excel 報告書を確認しました。一時共有フォルダに公開した報告書は GitLab の成果物内のブックと一致し、古い報告書を再公開しても `latest.xlsx` は後の実行を指し続けました。ジョブ ID と結果は `a603c6e` のレビュー記録にあります。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
@@ -64,8 +67,8 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 公開済みの M3a の提案を確認します。合格した機能テストのログから名前付き目標を数え、ケースごとにログを書くランナーではケース一覧を使う推奨案です。承認後の別コミットで実装します。[M3a の提案](docs/notes/m3a-proposal.ja.md)
-2. 同じ 2 つの GitLab ジョブで、実運用の共有マウント上の M2 を確認します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
+1. M3a の照合結果を保守者と確認します。M3b はシミュレータが計測した機能カバレッジの提案から始め、入力形式と集計規則を決めます。[カバレッジとランダム検証](docs/PLAN.ja.md#カバレッジとランダム検証)
+2. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 3. docs/PLAN.md の M1e の未決の点。題材の計画は `args` でシードを渡すので、ツールはその実行をシードなしと見ます。
 4. 他を待つもの。kirimasim-uvm-tests は、kirimasim の結果を公開するまで。UVM での追加の確認は、Verilator 5.052 が要ります。kirimasim のいちばん新しい main での照合は、題材の実行がそこでできてから。
 
