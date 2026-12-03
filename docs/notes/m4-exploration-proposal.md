@@ -4,6 +4,8 @@
 
 The [random verification plan](../PLAN.md#random-verification) calls for complete rounds of new seeds until coverage goals are reached or a budget is used up. This proposal adds the run mode and saved evidence. Advice on a shorter regression follows separately.
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `78f06bc`.
+
 ## Choices
 
 - Replace the normal seed selection with repeated runs chosen as jobs finish. This makes the seeds depend on the pool size and gives fast tests more chances.
