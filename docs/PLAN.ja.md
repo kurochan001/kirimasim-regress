@@ -1215,3 +1215,5 @@ Ubuntu 24.04 arm64 の Linux Runner のユーザーで、Python 3.14.10 と一�
 2026-12-04 に保守者は、その日の作業で推奨案を採用することを事前に承認しました。その承認を M3b の Verilator 対応の提案 `66f1a94` に適用します。提案では対応する 2 つの版、ケース一覧、機能カバレッジの目標、保存する証跡と統合の照合規則を定めます。kirimasim の `d9d77154` では、対応には引き続き P5.5 と P10 M2b が要ります。[M3b の Verilator 対応の提案](notes/m3b-verilator-proposal.ja.md)
 
 M3b の Verilator 対応では、ランナーのケース一覧から機能カバレッジを読み取り、報告します。独自の検証用デザインを 5.052 と 5.054 で実行しました。両方の版の公式ツールで統合し、2 つの bin と 1 つの cover 文がそれぞれ 1 ヒットになりました。`local-functional-coverage` の保存済み 36 ケースでは、すべての名前付きカウンターが一致しました。内訳は集計対象 24 件、診断 12 件です。保存済みの `local-uvm-random` の 8 実行では、各実行で 24 bin すべてが到達していました。保存済みのケースは題材の `2a9aa2f` の例で Verilator 5.052 を使った証跡です。[M3b の Verilator 対応の提案](notes/m3b-verilator-proposal.ja.md)
+
+2026-12-04 の推奨案への保守者の事前承認を、M3c の `e8c9d4c` に適用します。Verilator 5.052 の元のポイント、範囲の目標、除外、統合、結果の保存を定めます。[M3c の提案](notes/m3c-proposal.ja.md)

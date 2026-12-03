@@ -4,6 +4,8 @@
 
 This proposal covers [M3c](../PLAN.md#milestones). The first adapter reads RTL counters from Verilator 5.052. The corpus uses this release for its code coverage example. [Corpus example](https://github.com/kurochan001/lsi-verification-method/tree/2a9aa2f08957180e40279b2d0c47845e77c9c3f2/examples/local-code-coverage)
 
+The maintainer's prior authorization of the recommended choices for the work on 2026-12-04 applies to `e8c9d4c`.
+
 ## Choices
 
 - Import a percentage for each kind. This loses the point identities and makes an exclusion hard to audit.

@@ -4,6 +4,8 @@
 
 この提案は [M3c](../PLAN.ja.md#マイルストーン) を扱います。最初のアダプターは Verilator 5.052 の RTL カウンターを読みます。題材のコードカバレッジの例が使う版です。[題材の例](https://github.com/kurochan001/lsi-verification-method/tree/2a9aa2f08957180e40279b2d0c47845e77c9c3f2/examples/local-code-coverage)
 
+2026-12-04 の作業で推奨案を採用する保守者の事前承認を `e8c9d4c` に適用します。
+
 ## 選択肢
 
 - 種類ごとに率を取り込む。ポイントを識別できず、どれを除外したか確かめにくくなります。
