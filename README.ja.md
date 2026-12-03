@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[回帰テストが必要な理由](#回帰テストが必要な理由) · [できるようになること](#できるようになること) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [ロードマップ](#ロードマップ) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
+[開発の進捗](#開発の進捗) · [回帰テストが必要な理由](#回帰テストが必要な理由) · [できるようになること](#できるようになること) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [ロードマップ](#ロードマップ) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
 
 [![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
@@ -12,6 +12,12 @@
 kirimasim-regress は、SystemVerilog の設計やテストベンチを変更したあと、検証計画に沿ってテストを再実行するための、提案中の回帰ツールです。どの検証項目が引き続き合格するかを報告し、失敗した項目からログと再現用のコマンドをたどれるようにします。計画には、入力を固定したテストや過去の不具合の再現テストを登録し、さまざまな入力を試したい項目にはランダム検証も組み込めます。
 
 コマンド `kirimasim-regress` は、検証計画を検査し（`plan validate`）、JSON に書き出し（`plan export --json`）、ランナースクリプト、Icarus Verilog、kirimasim で回帰を実行します（`run`）。保存済みの結果から Excel 報告書を作れます（`report`）。各チームの計画と報告書テンプレートは利用者の手元に置きます。[シミュレータ本体の kirimasim](https://github.com/kurochan001/kirimasim) · [設計計画](docs/PLAN.ja.md)
+
+## 開発の進捗
+
+![2026-12-03 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a は提案公開済み。M3b から M6 は計画段階で、M5 は Slurm を選定済み。](docs/images/development-progress.ja.svg)
+
+[M2 の検証記録](docs/PLAN.ja.md#レビューの記録) · [M3a の提案](docs/notes/m3a-proposal.ja.md)
 
 ## 回帰テストが必要な理由
 
@@ -250,7 +256,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 
 | マイルストーン | 計画している内容 |
 | --- | --- |
-| M0 | パッケージ構成、開発ルール、Linux・macOS での CI。ライセンスは採用済み。2026-12-01 に実装。GitHub での CI の最初の実行と、保守者による M0 の完了の承認はこれから。[M0 の提案](docs/notes/m0-proposal.ja.md) |
+| M0 | パッケージ構成、開発ルール、Linux・macOS での CI。ライセンスは採用済み。2026-12-01 に実装。正式な完了承認は未記録。[M0 の提案](docs/notes/m0-proposal.ja.md) |
 | M1 | Excel のブックとテキストからの計画の読み込み、計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合。計画の読み込みと検査の M1a、ランナースクリプトのテストを実行する M1b、判定と Icarus Verilog と kirimasim のアダプターの M1c、ブックの TOML の写しの M1d は 2026-12-01 に実装。M1e の受入の実行は、題材の比較元のランナーとジョブごとに一致した（[記録](docs/notes/m1e-acceptance.ja.md)）。2026-12-01 に保守者が M1 を受け入れた。kirimasim 自身のスイート kirimasim-tests も、その 22,773 のテストごとに 1 つのジョブで実行し、どのテストも夜間の実行と同じ結果になった（[記録](docs/notes/m1e-kirimasim-tests.ja.md)）。[M1a](docs/notes/m1a-proposal.ja.md) · [M1b](docs/notes/m1b-proposal.ja.md) · [M1c](docs/notes/m1c-proposal.ja.md) · [M1d](docs/notes/m1d-proposal.ja.md) |
 | L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | Excel 報告書と保存済み結果からの再生成を実装。GitLab は完了した回帰の報告書を成果物として保存でき、マウント先を指定すると公開する。[M2 の提案](docs/notes/m2-proposal.ja.md) |

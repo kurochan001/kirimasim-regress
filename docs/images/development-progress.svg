@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="768" height="372" viewBox="0 0 768 372">
+  <title id="title">Development progress</title>
+  <desc id="desc">Status on 2026-12-03. M0 is implemented and completion approval is unrecorded. M1 is accepted. L1 and L2 met their exit criteria. Excel reports in M2 were verified on a temporary share. The M3a proposal is published. M3b, M3c, M4 and M6 are planned. Slurm is selected for M5.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+    .section { font-size: 20px; }
+    .id { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 17px; }
+    .label { font-size: 17px; }
+    .date, .state { font-size: 15px; fill: #425b70; }
+    .implemented rect { fill: #e9f4ee; stroke: #b6d4c3; }
+    .implemented .id, .implemented .state { fill: #245846; }
+    .future rect { fill: #fff; stroke: #d5e0e6; }
+    .proposed rect { fill: #e9f2fb; stroke: #85acd0; }
+    .proposed .id, .proposed .state { fill: #174e7c; }
+  </style>
+  <rect x="0.5" y="0.5" width="767" height="371" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="746" y="29" text-anchor="end" class="date">2026-12-03</text>
+  <text x="22" y="57" class="section">Implemented</text>
+  <text x="392" y="57" class="section">Proposed and planned</text>
+  <g transform="translate(22 72)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M0</text>
+    <text x="90" y="24" class="label">Package and CI</text>
+    <text x="90" y="45" class="state">Completion approval unrecorded</text>
+  </g>
+  <g transform="translate(22 146)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M1</text>
+    <text x="90" y="24" class="label">Plans and regressions</text>
+    <text x="90" y="45" class="state">Accepted</text>
+  </g>
+  <g transform="translate(22 220)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">L1/L2</text>
+    <text x="90" y="24" class="label">Local GitLab CI</text>
+    <text x="90" y="45" class="state">Exit criteria met</text>
+  </g>
+  <g transform="translate(22 294)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M2</text>
+    <text x="90" y="24" class="label">Excel reports</text>
+    <text x="90" y="45" class="state">Verified on a temporary share</text>
+  </g>
+  <g transform="translate(392 72)" class="proposed">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M3a</text>
+    <text x="90" y="20" class="label">Goals from test logs</text>
+    <text x="90" y="39" class="state">Proposal published</text>
+  </g>
+  <g transform="translate(392 130.5)" class="future">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M3b–c</text>
+    <text x="90" y="20" class="label">Functional and RTL coverage</text>
+    <text x="90" y="39" class="state">Planned</text>
+  </g>
+  <g transform="translate(392 189)" class="future">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M4</text>
+    <text x="90" y="20" class="label">History, reruns and seeds</text>
+    <text x="90" y="39" class="state">Planned</text>
+  </g>
+  <g transform="translate(392 247.5)" class="future">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M5</text>
+    <text x="90" y="20" class="label">Cluster regressions</text>
+    <text x="90" y="39" class="state">Slurm selected</text>
+  </g>
+  <g transform="translate(392 306)" class="future">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M6</text>
+    <text x="90" y="20" class="label">Waveform triage</text>
+    <text x="90" y="39" class="state">Planned</text>
+  </g>
+</svg>
