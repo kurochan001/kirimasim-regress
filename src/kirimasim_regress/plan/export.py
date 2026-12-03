@@ -130,6 +130,8 @@ def cell(key, value):
             return "stdout"
         name = value["manifest"]
         return f"./{name}" if name.casefold() == "stdout" else name
+    if key == "functional_coverage":
+        return value["manifest"]
     if key == "coverage.goals" and isinstance(value, list):
         return json.dumps(value, ensure_ascii=False)
     if field in WORD_LISTS:
@@ -157,12 +159,12 @@ def workbook_rows(model, headings="en"):
     for item in plan["item"]:
         coverage = item.get("coverage")
         if coverage is not None and (set(coverage) != {"goals"} or not isinstance(coverage["goals"], (str, list))):
-            raise ValueError(f"item {item['id']}: its coverage cannot stand in a named goal cell")
+            raise ValueError(f"item {item['id']}: its coverage cannot stand in a coverage goal cell")
         if coverage and isinstance(coverage["goals"], list):
             try:
                 goal_specs(coverage["goals"])
             except ValueError as error:
-                raise ValueError(f"item {item['id']}: its coverage cannot stand in a named goal cell: {error}") from None
+                raise ValueError(f"item {item['id']}: its coverage cannot stand in a coverage goal cell: {error}") from None
     item_fields = [f for f in ("id", "title", "priority", "refs", "coverage.goals", "owner", "notes")
                    if f == "id" or any((item.get("coverage") or {}).get("goals") if f == "coverage.goals" else f in item
                                        for item in plan["item"])]

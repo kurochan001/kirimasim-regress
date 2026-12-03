@@ -81,7 +81,7 @@ def check_model(plan, problems, named_paths=None, root=None):
         if not item.get("test"):
             problems.warning(place("item", i), f"item {item.get('id', i + 1)}: the item has no test")
         if "coverage" in item and not item["coverage"].get("goals"):
-            problems.warning(place("item", i), f"item {item.get('id', i + 1)}: coverage has no named log goals")
+            problems.warning(place("item", i), f"item {item.get('id', i + 1)}: coverage has no goals")
     for i, j, item, test in tests(model):
         here = place("item", i, "test", j)
         label = f"item {item.get('id', i + 1)}, test {test.get('name', j + 1)}"
@@ -98,6 +98,8 @@ def check_model(plan, problems, named_paths=None, root=None):
         merged = effective(test, model["defaults"])
         if "log_coverage" in test and "script" not in test:
             problems.error(here, f"{label}: log_coverage is for runner scripts")
+        if "functional_coverage" in test and "script" not in test:
+            problems.error(here, f"{label}: functional_coverage is for runner scripts")
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:

@@ -144,8 +144,8 @@ class CopyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fifo_order: its own env cannot stand in a column"):
             workbook_rows(model)
         model["item"][0]["test"][0].pop("env")
-        model["item"][0]["coverage"] = {"goals": [{"group": "fifo_cg", "percent": 100}]}
-        with self.assertRaisesRegex(ValueError, "FIFO-001: its coverage cannot stand in a named goal cell"):
+        model["item"][0]["coverage"] = {"goals": [{"group": "fifo_cg", "percent": 101}]}
+        with self.assertRaisesRegex(ValueError, "FIFO-001: its coverage cannot stand in a coverage goal cell"):
             workbook_rows(model)
 
     @needs_openpyxl

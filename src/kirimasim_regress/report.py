@@ -17,7 +17,7 @@ from kirimasim_regress.plan.model import check_model, digest, effective, seed_li
 from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMARY, FAILURE, REFERENCES,
                                                TEST_FIELDS, write_workbook)
-from kirimasim_regress.run import log_coverage
+from kirimasim_regress.run import functional_coverage, log_coverage
 from kirimasim_regress.run.regression import ORDER, Options, derive_seed, is_selected
 
 REPORT_MAP = "kirimasim-regress.report-map/1"
@@ -168,7 +168,7 @@ def seed_outcomes(rows, test, defaults, selection, master, finished):
     return [(seed, result_label(primary[seed]) if seed in primary else "not run") for seed in dict.fromkeys(expected)]
 
 
-def summarize(model, metadata, records, coverage=None):
+def summarize(model, metadata, records, coverage=None, functional=None):
     selection = metadata["selection"]
     if (any(not isinstance(selection[key], list) or any(not isinstance(name, str) for name in selection[key])
             for key in ("items", "tests", "tags"))
@@ -197,7 +197,7 @@ def summarize(model, metadata, records, coverage=None):
     unselected = 0
     totals = defaultdict(Counter)
     report = {"items": [], "tests": [], "failures": failures, "references": []}
-    unmet = log_coverage.blocked_items(coverage)
+    unmet = log_coverage.blocked_items(coverage) | log_coverage.blocked_items(functional)
 
     def count(scope, priority, states):
         totals[("All", scope)].update(states)
@@ -335,6 +335,34 @@ def log_goal_rows(coverage):
     return rows
 
 
+def functional_goal_rows(coverage):
+    counts = log_coverage.goal_counts(coverage)
+    rows = [("Required goals", "Reached", "Not reached", "Not measured", "Partial", "Interrupted"),
+            (sum(counts.values()), counts["reached"], counts["not reached"], counts["not measured"],
+             coverage["partial"], coverage["interrupted"]), (),
+            ("Item", "Configuration", "Scope", "Test", "Seed", "Kind", "Goal", "Required",
+             "Counted", "Total bins", "Status", "Simulator", "Version", "Measurement")]
+    for goal in coverage["goals"]:
+        seed = seed_text(goal.get("seed")) if goal["over"] == "run" else None
+        rows.append((goal["item"], goal.get("configuration"), goal["over"], goal.get("test"), seed, goal["selector"],
+                     goal["goal"], goal["required"], goal.get("counted"), goal.get("total"), goal["status"],
+                     goal["simulator"], goal.get("version"), goal["measurement"]))
+    misses, errors = [], []
+    for number, measurement in enumerate(coverage["measurements"], 1):
+        if measurement.get("error"):
+            errors.append(("Measurement", number, measurement["item"], measurement["error"]))
+        for point in measurement["points"]:
+            if not point["hits"]:
+                misses.append((number, measurement["item"], measurement.get("configuration"), point["hierarchy"],
+                               point.get("source"), point.get("line"), point["hits"]))
+    if misses:
+        rows += [(), ("Measurement", "Item", "Configuration", "Unreached point", "Source", "Line", "Hits"), *misses]
+    errors.extend(("Observation", number, row["item"], error) for number, row, error in log_coverage.errors(coverage))
+    if errors:
+        rows += [(), ("Record type", "Evidence record", "Item", "Collection error"), *errors]
+    return rows
+
+
 def create_report(directory, out=None, source=None, mapping=None, generic=False, template=None, report_map=None):
     """Generate a new workbook and return its path."""
     if bool(template) != bool(report_map) or (generic and template):
@@ -355,10 +383,14 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
     plan, copying = load_plan(directory, metadata["plan"], source, mapping, generic, template)
     coverage = log_coverage.read_saved(directory, metadata["plan"]["digest"],
                                        required=metadata.get("log_coverage") is True and metadata["finished"])
+    functional = functional_coverage.read_saved(directory, metadata["plan"]["digest"],
+                                                  required=metadata.get("functional_coverage") is True and metadata["finished"])
     data, summary, sheets = summarize(plan.model, metadata,
-                                      read_results(directory / "results.jsonl", metadata["finished"]), coverage)
+                                      read_results(directory / "results.jsonl", metadata["finished"]), coverage, functional)
     if coverage is not None:
         sheets["Log coverage goals"] = log_goal_rows(coverage)
+    if functional is not None:
+        sheets["Functional coverage"] = functional_goal_rows(functional)
     with TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as temporary:
         workbook = Path(temporary) / "report.xlsx"
         if copying or template is not None:

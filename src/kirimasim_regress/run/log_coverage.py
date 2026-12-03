@@ -172,22 +172,22 @@ def scopes(rows, over):
         seed = row["seed"] if over == "run" else None
         key = (row["origin"], row["configuration"], row["simulator"], row["version"], test, seed)
         (diagnostics if row["diagnostic"] else primary)[key].append((index, row))
-    configured = {key[2:] for key in primary if key[0] == "manifest" and key[1] is not None}
+    configured = {key[-2:] for key in primary if key[0] == "manifest" and key[1] is not None}
     for group, observations in primary.items():
         origin, configuration, simulator, version, test, seed = group
         # An unstarted manifest attempt has no configuration. Only form a separate
         # unmeasured scope when there is no configuration for this scope at all.
         if (origin == "manifest" and configuration is None
             and all(row["result"] == "not run" and not row["errors"] for _, row in observations)
-            and group[2:] in configured):
+            and group[-2:] in configured):
             continue
         yield (origin, configuration, simulator, version, test, seed), observations, diagnostics[group]
 
 
 def collect(model, attempts, directory, simulators, partial, interrupted):
     """Produce the saved coverage record used by the regression and regenerated reports."""
-    requirements = {item["id"]: goal_specs(item["coverage"]["goals"])
-                    for item in model["item"] if "goals" in item.get("coverage", {})}
+    requirements = {item["id"]: log for item in model["item"] if "goals" in item.get("coverage", {})
+                    if (log := goal_specs(item["coverage"]["goals"])[0])}
     rule = model.get("coverage", {}).get("log_goal", DEFAULT_PATTERN)
     pattern = re.compile(rule)
     data = {"schema": SCHEMA, "kind": "log", "plan_digest": digest(model), "pattern": rule,

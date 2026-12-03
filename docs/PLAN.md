@@ -592,6 +592,14 @@ M3a runs with `run --coverage`. The item field `coverage.goals` gives named goal
 - The collector keeps observations from diagnostics and failures. Required hits come from passing primary attempts and their passing functional cases. Builds and declared configurations have individual totals. A passing case with a readable log and no matches has zero hits. An unavailable source makes its required scope unmeasured.
 - `coverage/coverage.json` has schema `kirimasim-regress.coverage/1` and kind `log`. It records the plan digest, selection and interruption flags, thresholds, statuses and evidence. The Markdown summary lists missed and unmeasured goals and collection errors. Excel regeneration uses the saved evidence for its Log coverage goals sheet. A required miss gives exit 1 and the original test verdicts stay in the result records and JUnit.
 
+### Verilator functional coverage
+
+When `run --coverage` is enabled, a runner test can use `functional_coverage = { manifest = "functional-cases.json" }`. The Excel and CSV column is Functional coverage. The runner writes the case manifest and the original databases inside its attempt's `out/`. It gives the exact simulator version and the fingerprint of the design and measuring options. [Manifest fields](notes/m3b-verilator-proposal.md#recommended-input-and-rules)
+
+- In `coverage.goals`, `{ group = "goal_tb.checks", percent = 100 }` requires all bins of the named group instance. `{ cover = "goal_tb.observed", hits = 1 }` requires a hit of the named cover statement. The default scope is `item`. `over = "test"` or `over = "run"` restricts it further. A percentage is greater than zero and at most 100. An Excel or CSV cell uses an array in JSON syntax for these records.
+- The adapter reads 5.052 and 5.054. It counts only passing functional cases of primary passing attempts. A configuration and scope need identical versions, fingerprints and point sets to merge. `[simulator.verilator] coverage_command` selects the matching `verilator_coverage` if it is outside the default path. The adapter checks every merged counter against the sum of its inputs.
+- `coverage/functional.json` has schema `kirimasim-regress.functional-coverage/1`. It records individual case points, merged counts, required goals and their evidence. The Markdown summary and Excel Functional coverage sheet display results and missed points. An unavailable or incompatible source can leave a required goal unmeasured and gives exit 1.
+
 ### Random verification
 
 1. Two sets of seeds are kept apart in the plan and in the report. Fixed seeds are a list: the short regression, and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`). How they are derived is in "Seeds"; the tool also maps them into the range of seeds that the simulator takes, and records the seed that was actually passed.
@@ -616,7 +624,7 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
 | `report.xlsx` | The Excel report produced by `report`. The GitLab L2 corpus job keeps it with the completed regression. |
-| `coverage/` | M3a writes `coverage.json` for named log goals, their statuses and the evidence. The simulator coverage outputs follow in M3b and M3c. |
+| `coverage/` | `coverage.json` records named log goals and their evidence. `functional.json` records Verilator functional coverage. RTL coverage follows in M3c. |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
 
@@ -703,7 +711,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |
 | `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
-| `run --coverage` | Collects and checks named log goals for the selected tests. A missed or unmeasured required goal gives exit 1. | M3a |
+| `run --coverage` | Collects and checks named log goals and declared Verilator functional coverage. A missed or unmeasured required goal gives exit 1. | M3a and M3b |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
@@ -1205,3 +1213,5 @@ M3a was implemented on 2026-12-04. The Icarus Verilog evidence in GitLab job 76 
 A corpus-sized report fixture regenerated a 241,891-byte workbook in 1.8 seconds on Linux. The Log coverage goals sheet held 6,283 goals, with 6,267 reached, one not reached and 15 not measured. Reopening the workbook confirmed the totals, a reached goal and the missed diagnostic goal. The comparison and report check used saved evidence. The corpus simulations were not rerun for M3a.
 
 On 2026-12-04 the maintainer authorized the recommendations for the work that day. This approval applies to `66f1a94`, the Verilator part of M3b. The proposal specifies the two supported versions, the manifest, the functional goal fields, the separate saved evidence and the rules that check a merge. The kirimasim part still needs P5.5 and P10 M2b at `d9d77154`. [M3b Verilator proposal](notes/m3b-verilator-proposal.md)
+
+The Verilator part of M3b reads and reports functional coverage from runner manifests. An original fixture ran with 5.052 and 5.054. Each version's native merge gave one hit for each of two bins and one hit for a cover statement. The reader matched every named counter in 36 saved `local-functional-coverage` cases. There were 24 credited cases and 12 diagnostic cases. Eight saved `local-uvm-random` runs had 24 of 24 bins hit separately in each run. These saved cases were read from Verilator 5.052 evidence for the corpus examples at `2a9aa2f`. [M3b Verilator proposal](notes/m3b-verilator-proposal.md)

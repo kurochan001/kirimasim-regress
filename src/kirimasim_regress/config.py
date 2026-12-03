@@ -89,11 +89,15 @@ def read_file(path):
             fail(f"the key {section} is not known")
         if section == "simulator":
             for simulator, keys in table.items():
-                if not isinstance(keys, dict) or set(keys) - {"command"}:
-                    fail(f"simulator.{simulator}: only the key command is known")
-                if "command" in keys:
-                    command = v.text(keys["command"])
-                    settings[f"simulator.{simulator}.command"] = str(base / command) if "/" in command else command
+                allowed = {"command", "coverage_command"} if simulator == "verilator" else {"command"}
+                if not isinstance(keys, dict) or set(keys) - allowed:
+                    fail(f"simulator.{simulator}: expected {', '.join(sorted(allowed))}")
+                for key, value in keys.items():
+                    try:
+                        command = v.text(value)
+                    except ValueError as error:
+                        fail(f"simulator.{simulator}.{key}: {error}")
+                    settings[f"simulator.{simulator}.{key}"] = str(base / command) if "/" in command else command
         elif section == "run":
             readers = {"jobs": lambda x: v.whole(x, 1), "grace": v.duration, "log_limit": size,
                        "record_env": lambda x: [name_of_variable(n) for n in x] if isinstance(x, list) else

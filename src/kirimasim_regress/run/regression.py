@@ -32,7 +32,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import log_coverage
+from kirimasim_regress.run import functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 
 ORDER = ("fail", "error", "timeout", "not run")
@@ -162,6 +162,7 @@ class Regression:
         self.builds = {b["name"].casefold(): b for b in self.model["build"] if "name" in b}
         self.adapters, self.p10 = {}, {}
         self.coverage = None
+        self.functional_coverage = None
 
     def adapter(self, simulator):
         if simulator not in self.adapters:
@@ -392,10 +393,19 @@ class Regression:
             if options.coverage:
                 self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                                      bool(self.unselected), self.interrupted)
+                functional_goals = functional_coverage.requirements_for(self.model)
+                if functional_goals:
+                    self.functional_coverage = functional_coverage.collect(
+                        self.model, functional_goals, self.records, options.out, bool(self.unselected), self.interrupted,
+                        self.settings.get("simulator.verilator.coverage_command", "verilator_coverage"))
                 self.coverage["interrupted"] = self.interrupted
                 path = options.out / log_coverage.FILE
                 path.parent.mkdir()
                 write_atomic(path, json.dumps(self.coverage, ensure_ascii=False, indent=2) + "\n")
+                if self.functional_coverage is not None:
+                    self.functional_coverage["interrupted"] = self.interrupted
+                    write_atomic(options.out / functional_coverage.FILE,
+                                 json.dumps(self.functional_coverage, ensure_ascii=False, indent=2) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -404,7 +414,7 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
-        return int(bool(self.blocking() or self.cleanup_failed or log_coverage.blocked_items(self.coverage)))
+        return int(bool(self.blocking() or self.cleanup_failed or self.coverage_failures()))
 
     def blocking(self):
         """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
@@ -476,11 +486,16 @@ class Regression:
             record["provenance"] = self.options.provenance
         if self.options.coverage:
             record["log_coverage"] = True
+        if self.functional_coverage is not None:
+            record["functional_coverage"] = True
         write_atomic(self.options.out / "regression.json", json.dumps(record, indent=2, ensure_ascii=False) + "\n")
+
+    def coverage_failures(self):
+        return log_coverage.blocked_items(self.coverage) | log_coverage.blocked_items(self.functional_coverage)
 
     def item_verdicts(self):
         verdicts = {}
-        unmet = log_coverage.blocked_items(self.coverage)
+        unmet = self.coverage_failures()
         for item in self.model["item"]:
             runs = [r for r in self.latest() if r.item == item["id"]]
             if not runs:
@@ -532,6 +547,30 @@ class Regression:
             for _, row, error in log_coverage.errors(self.coverage):
                 lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved log coverage]({log_coverage.FILE})"]
+        if self.functional_coverage is not None:
+            evidence = self.functional_coverage
+            counts_ = log_coverage.goal_counts(evidence)
+            lines += ["", "## Functional coverage", "",
+                      f"{counts_['reached']} reached, {counts_['not reached']} not reached, "
+                      f"{counts_['not measured']} not measured.", ""]
+            for goal in evidence["goals"]:
+                if goal["status"] != "reached":
+                    scope = " / ".join(str(goal[key]) for key in ("item", "configuration", "test", "seed")
+                                       if goal[key] is not None)
+                    score = goal["counted"]
+                    score_text = "no measurement" if score is None else (
+                        f"{score}/{goal['total']} bins" if goal["selector"] == "group" else f"{score} hits")
+                    lines.append(f"- {scope} / {goal['goal']} — {goal['status']}, {score_text}")
+            for measurement in evidence["measurements"]:
+                if measurement["error"]:
+                    lines.append(f"- {measurement['item']} / {measurement['configuration']} — {measurement['error']}")
+                for point in measurement["points"]:
+                    if not point["hits"]:
+                        lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
+                                     f"{point['hierarchy']} — 0 hits")
+            for _, row, error in log_coverage.errors(evidence):
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+            lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
     def write_junit(self):

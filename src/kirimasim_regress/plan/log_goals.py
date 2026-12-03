@@ -1,7 +1,7 @@
 # Copyright (c) 2026 The kirimasim-regress Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Input forms for the named goals and sources of M3a."""
+"""Input forms for log and functional coverage goals and sources."""
 
 import json
 from pathlib import PurePosixPath
@@ -44,25 +44,45 @@ def log_source(value):
     raise ValueError("give stdout = true or one relative manifest path")
 
 
+def functional_source(value):
+    if isinstance(value, str):
+        value = {"manifest": v.text(value)}
+    if isinstance(value, dict) and value.keys() == {"manifest"}:
+        return {"manifest": relative_path(value["manifest"]).as_posix()}
+    raise ValueError("give one relative functional coverage manifest path")
+
+
 def goal_specs(values):
-    """Interpret a short cell list or the goal records of a plan."""
+    """Interpret coverage goals while preserving their original plan representation."""
     entries = [{"goal": name.strip()} for name in values.split(";")] if isinstance(values, str) else values
     if not isinstance(entries, list) or not entries:
-        raise ValueError("expected a nonempty list of log goals")
-    found = {}
+        raise ValueError("expected a nonempty list of coverage goals")
+    log, functional = {}, {}
     for entry in entries:
-        if not isinstance(entry, dict) or entry.keys() - {"goal", "hits", "over"}:
-            raise ValueError("each log goal gives goal, optional hits and optional over")
-        name, hits, over = entry.get("goal"), entry.get("hits", 1), entry.get("over", "item")
+        if not isinstance(entry, dict):
+            raise ValueError("each coverage goal is a record")
+        selectors = entry.keys() & {"goal", "group", "cover"}
+        if len(selectors) != 1:
+            raise ValueError("each coverage goal gives one of goal, group or cover")
+        selector = next(iter(selectors))
+        threshold = "percent" if selector == "group" else "hits"
+        if entry.keys() - {selector, threshold, "over"}:
+            raise ValueError(f"a {selector} coverage goal takes {threshold} and over")
+        name, minimum, over = entry[selector], entry.get(threshold, 100 if selector == "group" else 1), entry.get("over", "item")
         if not isinstance(name, str) or not re.fullmatch(r"\S+", name):
-            raise ValueError("a log goal name must be one nonempty token")
-        if type(hits) is not int or hits < 1 or over not in ("item", "test", "run"):
-            raise ValueError(f"{name}: give positive hits and one of item, test or run")
-        key = (name, over)
+            raise ValueError("a coverage goal name must be one nonempty token")
+        if over not in ("item", "test", "run"):
+            raise ValueError(f"{name}: give one of item, test or run")
+        if threshold == "percent":
+            if type(minimum) not in (int, float) or not 0 < minimum <= 100:
+                raise ValueError(f"{name}: give a percent greater than zero and at most 100")
+        elif type(minimum) is not int or minimum < 1:
+            raise ValueError(f"{name}: give a positive integer hit count")
+        found, key = (log, (name, over)) if selector == "goal" else (functional, (selector, name, over))
         if key in found:
-            raise ValueError(f"{name}: duplicate log goal for scope {over}")
-        found[key] = hits
-    return found
+            raise ValueError(f"{name}: duplicate {selector} coverage goal for scope {over}")
+        found[key] = minimum
+    return log, functional
 
 
 def goal_cell(value):
@@ -71,7 +91,7 @@ def goal_cell(value):
         try:
             value = json.loads(text)
         except json.JSONDecodeError as error:
-            raise ValueError(f"invalid log goals array: {error}") from None
+            raise ValueError(f"invalid coverage goals array: {error}") from None
         goal_specs(value)
         return value
     return text
