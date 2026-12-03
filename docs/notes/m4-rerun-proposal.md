@@ -4,6 +4,8 @@
 
 This proposal adds seed replay to [M4](../PLAN.md#milestones). It follows the read-only comparison. [Comparison proposal](m4-diff-proposal.md)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `9568582`.
+
 ## Choices
 
 - Execute the command lines saved in the result rows. They can name a local executable or directory that has changed, and saved commands are evidence rather than a plan.
