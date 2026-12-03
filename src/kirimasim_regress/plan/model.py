@@ -124,6 +124,9 @@ def check_model(plan, problems, named_paths=None, root=None):
                 if filled is not None and not (Path(root) / filled).exists():
                     problems.warning(here, f"{label}: the settings file {kind} ({filled}) does not exist yet")
     coverage = model.get("coverage", {})
+    limits = L.EXPLORATION_FIELDS.keys() & coverage.keys()
+    if limits and limits != L.EXPLORATION_FIELDS.keys():
+        problems.error(place("coverage"), "coverage: set explore_rounds, explore_seeds and explore_time together")
     if coverage.get("code") or coverage.get("exclude"):
         declared = {build["name"] for build in builds.values()}
         declared.update(name for _, _, _, test in tests(model) for name in test.get("code_coverage", {}).get("builds", []))

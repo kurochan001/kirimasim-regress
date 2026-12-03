@@ -30,8 +30,9 @@ from typing import TYPE_CHECKING
 
 from kirimasim_regress import __version__
 from kirimasim_regress.plan import values as v
-from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
+from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
+from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
@@ -50,11 +51,6 @@ def now():
 
 def stamp(moment):
     return moment.isoformat(timespec="seconds").replace("+00:00", "Z") if moment else None
-
-
-def derive_seed(master, test, index):
-    """A seed of --random-seeds: the first 8 bytes of SHA-256 of "<master>:<test>:<index>", modulo 2**32."""
-    return int.from_bytes(hashlib.sha256(f"{master}:{test}:{index}".encode()).digest()[:8], "big") % 2**32
 
 
 def sha256(path):
@@ -137,6 +133,7 @@ class Options:
     provenance: dict | None = None
     coverage: bool = False
     replay: "Replay | None" = None
+    until_goals: bool = False
 
 
 def is_selected(item, test, merged, options):
@@ -160,6 +157,7 @@ class Regression:
         self.master = options.master_seed
         if options.random_seeds and self.master is None:
             self.master = random.SystemRandom().randrange(2**32)
+        self.exploration = Exploration(self.model["coverage"], self.master) if options.until_goals else None
         self.id = uuid.uuid4().hex[:12]
         self.records, self.unselected = [], []
         self.interrupted = self.cleanup_failed = False
@@ -192,6 +190,29 @@ class Regression:
 
     # Jobs ------------------------------------------------------------------------------------------
 
+    def check_exploration(self):
+        """Check the initial schedule and selection before allocating seeds or creating output."""
+        count = 0
+        applicable_goals = False
+        code_builds = {goal["build"] for goal in self.model["coverage"].get("code", [])}
+        for _, _, item, test in tests(self.model):
+            merged = effective(test, self.model["defaults"])
+            if not is_selected(item, test, merged, self.options):
+                continue
+            if isinstance(merged.get("seeds"), int):
+                count += merged["seeds"]
+            spec_build = merged.get("build", "").casefold()
+            native = merged.get("code_coverage", {}).get("builds", [])
+            build = self.builds.get(spec_build, {}).get("name")
+            if item.get("coverage", {}).get("goals") or build in code_builds or code_builds.intersection(native):
+                applicable_goals = True
+        if not count:
+            raise ValueError("--until-goals needs at least one selected test with a seed count")
+        if not applicable_goals:
+            raise ValueError("--until-goals needs a required coverage goal for the selected tests")
+        if count > self.exploration.limits["seeds"]:
+            raise ValueError(f"the initial round needs {count} random seeds, more than coverage.explore_seeds")
+
     def runs(self):
         """The runs of the selected tests, in the order of priority and of the plan."""
         runs = []
@@ -199,13 +220,20 @@ class Regression:
             for j, test in enumerate(item.get("test", [])):
                 merged = effective(test, self.model["defaults"])
                 replay = self.options.replay
-                seeds = (list(replay.candidates.get((item["id"], test["name"]), {})) if replay
-                         else seed_list(test, self.model["defaults"]))
-                if not seeds or not is_selected(item, test, merged, self.options):
+                if not is_selected(item, test, merged, self.options):
                     self.unselected.append((item["id"], test["name"]))
                     continue
-                if self.options.random_seeds and isinstance(merged.get("seeds"), int):
+                if replay:
+                    seeds = list(replay.candidates.get((item["id"], test["name"]), {}))
+                elif self.exploration and isinstance(merged.get("seeds"), int):
+                    seeds = self.exploration.seeds(test["name"], merged["seeds"])
+                elif self.options.random_seeds and isinstance(merged.get("seeds"), int):
                     seeds = [derive_seed(self.master, test["name"], k) for k in range(merged["seeds"])]
+                else:
+                    seeds = seed_list(test, self.model["defaults"])
+                if not seeds:
+                    self.unselected.append((item["id"], test["name"]))
+                    continue
                 priority = item.get("priority", 10**9)
                 for seed in seeds:
                     runs.append(self.new_run(item["id"], test["name"], seed, merged, (priority, i, j),
@@ -383,22 +411,66 @@ class Regression:
                     self.experiment_notes.append((name, str(error)))
         return found
 
+    def prepare_pending(self, runs):
+        pending = deque()
+        for run in runs:
+            found = self.prepare(run)
+            if found:
+                run.klass, run.reason = found
+                self.record(run)
+            else:
+                pending.append(run)
+        return pending
+
+    def collect_coverage(self, simulators):
+        options = self.options
+        self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
+                                             self.partial, self.interrupted)
+        functional_goals = functional_coverage.requirements_for(self.model)
+        merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
+        if functional_goals:
+            self.functional_coverage = functional_coverage.collect(
+                self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
+        if self.model.get("coverage", {}).get("code"):
+            self.code_coverage = code_coverage.collect(
+                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool)
+
+    def explore(self, templates, simulators):
+        count = sum(run.spec["seeds"] for run in templates.values())
+        while True:
+            self.collect_coverage(simulators)
+            elapsed = time.monotonic() - self.clock
+            reached = self.exploration.finish_round(elapsed, self.coverage, self.functional_coverage, self.code_coverage)
+            if self.interrupted or self.cleanup_failed:
+                self.exploration.stop = "interrupted" if self.interrupted else "cleanup error"
+            elif reached:
+                self.exploration.stop = "goals reached"
+            else:
+                self.exploration.stop = self.exploration.next_limit(elapsed, count)
+            if self.exploration.stop is not None:
+                return
+            runs = []
+            for template in templates.values():
+                for seed in self.exploration.seeds(template.test, template.spec["seeds"]):
+                    runs.append(self.new_run(template.item, template.test, seed, template.spec, template.order,
+                                             template.cpus))
+            self.exploration.start_round(runs)
+            self.total += len(runs)
+            self.loop(self.prepare_pending(runs))
+
     def execute(self):
         """Run the regression and write its files; return the regression's exit code."""
         options = self.options
         options.out.mkdir(parents=True)
         self.started, self.clock, self.running = now(), time.monotonic(), []
-        pending = deque(self.runs())
-        self.total = len(pending)
-        selected_builds = {run.spec["build"] for run in pending if "build" in run.spec}
+        initial = self.runs()
+        self.total = len(initial)
+        selected_builds = {run.spec["build"] for run in initial if "build" in run.spec}
+        if self.exploration:
+            self.exploration.start_round(initial)
         write_atomic(options.out / "plan.json", to_json(self.model))
         self.write_regression(finished=False)
-        for run in list(pending):
-            found = self.prepare(run)
-            if found:
-                pending.remove(run)
-                run.klass, run.reason = found
-                self.record(run)
+        pending = self.prepare_pending(initial)
         builds = {}
         for run in pending:
             if run.adapter is not None and run.adapter.needs_build:
@@ -422,15 +494,14 @@ class Regression:
                     run.klass = "fail" if job.klass == "fail" else ("not run" if job.klass == "not run" else "error")
                     run.reason, run.first_error = f"build {job.reason}".strip(), job.first_error
                     self.record(run)
-            if not self.interrupted and not self.cleanup_failed:
-                self.loop(pending)
-            else:
-                while pending:
-                    run = pending.popleft()
-                    run.klass, run.reason = "not run", "interrupted" if self.interrupted else "cleanup error"
-                    self.record(run)
+            templates = ({run.test: run for run in pending if isinstance(run.spec.get("seeds"), int)}
+                         if self.exploration else {})
+            self.loop(pending)
             self.ended = now()
             simulators = {name: adapter.version() for name, adapter in self.adapters.items() if adapter}
+            if self.exploration:
+                self.explore(templates, simulators)
+                self.ended = now()
             final_designs = self.read_design_fingerprints(starting_designs)
             for name, checksum in final_designs.items():
                 if checksum == starting_designs[name]:
@@ -438,16 +509,8 @@ class Regression:
                 else:
                     self.experiment_notes.append((name, "design inputs changed during the regression"))
             if options.coverage:
-                self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
-                                                     self.partial, self.interrupted)
-                functional_goals = functional_coverage.requirements_for(self.model)
-                merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
-                if functional_goals:
-                    self.functional_coverage = functional_coverage.collect(
-                        self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
-                if self.model.get("coverage", {}).get("code"):
-                    self.code_coverage = code_coverage.collect(
-                        self.model, self.records, options.out, self.partial, self.interrupted, merge_tool)
+                if not self.exploration:
+                    self.collect_coverage(simulators)
                 (options.out / "coverage").mkdir()
                 for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
                                        (code_coverage.FILE, self.code_coverage)):
@@ -535,6 +598,8 @@ class Regression:
             record["provenance"] = self.options.provenance
         if self.options.replay is not None:
             record["replay"] = self.options.replay.record()
+        if self.exploration:
+            record["exploration"] = self.exploration.record()
         if self.design_fingerprints:
             record["design_fingerprints"] = self.design_fingerprints
         if self.experiment_notes:
@@ -580,6 +645,10 @@ class Regression:
                 proof = "settings hashes checked" if entry["settings_verified"] else "settings proof incomplete"
                 lines.append(f"- {entry['item']} / {entry['test']} / {seed} — {proof}")
             lines.append("")
+        if self.exploration:
+            count = len(self.exploration.rounds)
+            lines += [f"Seed exploration stopped after {count} rounds and {self.exploration.seeds_scheduled} "
+                      f"scheduled random seeds ({self.exploration.stop}).", ""]
         if self.cleanup_failed:
             lines += ["A process of a job was left after its end: cleanup error.", ""]
         known = [r for r in self.latest() if r.known]

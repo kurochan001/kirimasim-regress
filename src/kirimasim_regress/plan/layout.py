@@ -52,6 +52,11 @@ TEST_FIELDS = {
     "experiment": lambda value: relative_path(v.text(value)).as_posix(),
 }
 TABLE_FIELDS = {"inputs": v.text, "params": v.scalar, "input_copy": v.text, "env": v.text}
+EXPLORATION_FIELDS = {
+    "explore_rounds": lambda value: v.whole(value, 1),
+    "explore_seeds": lambda value: v.whole(value, 1, v.MAX_SEED + 1),
+    "explore_time": v.duration,
+}
 ITEM_FIELDS = {
     "id": v.item_id,
     "title": v.text,

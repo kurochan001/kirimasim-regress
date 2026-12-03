@@ -14,6 +14,7 @@ import shlex
 from kirimasim_regress.plan import layout as L
 from kirimasim_regress.plan.log_goals import goal_specs
 from kirimasim_regress.plan.model import digest, normalize
+from kirimasim_regress.plan.read import COVERAGE_FIELDS
 
 BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
 WORD_LISTS = ("args", "files", "options", "wave_arg", "design_inputs")
@@ -222,8 +223,7 @@ def workbook_rows(model, headings="en"):
     about = [pairs, ["name", plan["plan"].get("name")]]
     about += [[f"source.{k}", v] for k, v in plan["plan"].get("source", {}).items()]
     coverage = plan.get("coverage", {})
-    if "log_goal" in coverage:
-        about.append(["coverage.log_goal", coverage["log_goal"]])
+    about.extend([f"coverage.{key}", coverage[key]] for key in COVERAGE_FIELDS if key in coverage)
     sheets = {"plan": rows, "defaults": defaults, "about": about}
     if plan.get("build"):
         sheets["builds"] = builds

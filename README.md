@@ -15,7 +15,7 @@ The `kirimasim-regress` command checks a verification plan (`plan validate`), wr
 
 ## Development progress
 
-![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 can compare saved regressions and replay failed seeds. Seed exploration is planned, with Slurm selected for M5.](docs/images/development-progress.svg)
+![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 can compare and replay saved regressions and explore seeds within a budget. Slurm is selected for M5.](docs/images/development-progress.svg)
 
 [Verification record](docs/PLAN.md#review-record) · [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md)
 
@@ -261,7 +261,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | L1 and L2 | The local GitLab checks matched GitHub on Linux and macOS. The Linux acceptance regressions matched their references and kept the JUnit results and full artifacts. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
 | M3 | `run --coverage` collects named log goals (M3a), Verilator functional coverage (M3b) and Verilator 5.052 RTL code coverage (M3c). The kirimasim functional adapter awaits its coverage format. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
-| M4 | `diff` compares saved verdicts and coverage. `run --rerun` replays original failed test and seed pairs. New seed exploration follows. [Comparison proposal](docs/notes/m4-diff-proposal.md) · [Replay proposal](docs/notes/m4-rerun-proposal.md) |
+| M4 | `diff` compares saved results, `run --rerun` replays failed pairs, and `run --until-goals` explores seeds within a budget. Advice on shorter regressions follows. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) |
 | M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
 | M6 | Investigate failures with waveforms, opened in the Surfer viewer at the failure, and with checkpoints and comparisons between runs |
 

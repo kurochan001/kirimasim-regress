@@ -15,7 +15,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M4 は保存済み回帰の比較と不合格シードの再実行に対応。シードの探索は計画段階。M5 は Slurm を選定済み。](docs/images/development-progress.ja.svg)
+![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M4 は回帰の比較・再実行と予算内でのシード探索に対応。M5 は Slurm を選定済み。](docs/images/development-progress.ja.svg)
 
 [検証記録](docs/PLAN.ja.md#レビューの記録) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md)
 
@@ -261,7 +261,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | Excel 報告書と保存済み結果からの再生成を実装。GitLab は完了した回帰の報告書を成果物として保存でき、マウント先を指定すると公開する。[M2 の提案](docs/notes/m2-proposal.ja.md) |
 | M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator の機能カバレッジ（M3b）、Verilator 5.052 の RTL コードカバレッジ（M3c）を集計する。kirimasim の機能カバレッジは計測ファイルの仕様待ち。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
-| M4 | `diff` が保存済みの判定とカバレッジを比較する。`run --rerun` が元の不合格テストとシードの組を再実行する。新しいシードの探索は今後扱う。[比較の提案](docs/notes/m4-diff-proposal.ja.md) · [再実行の提案](docs/notes/m4-rerun-proposal.ja.md) |
+| M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` は予算内でシードを探索する。短い回帰の候補を示す機能は今後扱う。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) |
 | M5 | Linux でのクラスタ回帰に Slurm を採用。バックエンドの計画は M4 の後。[選定理由](docs/notes/m5-workload-manager-proposal.ja.md) |
 | M6 | 波形（失敗の位置でビューア Surfer で開く）、チェックポイント、実行間の比較を使った失敗の原因調査 |
 

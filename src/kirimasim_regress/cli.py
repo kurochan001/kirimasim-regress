@@ -20,6 +20,7 @@ from kirimasim_regress import config
 from kirimasim_regress import history
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
+from kirimasim_regress.plan.layout import EXPLORATION_FIELDS
 from kirimasim_regress.plan.model import check_model, digest, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.run.log_coverage import validate_goals
@@ -88,6 +89,7 @@ def parser():
     run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
     run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
     run.add_argument("--coverage", action="store_true", help="collect and check required log, functional and RTL coverage goals")
+    run.add_argument("--until-goals", action="store_true", help="run complete random seed rounds within the plan's coverage budget")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     run.add_argument("--ci-commit", help="the original CI Git commit SHA; requires --ci-run")
     run.add_argument("--ci-run", help="the original CI run identifier; requires --ci-commit")
@@ -247,6 +249,8 @@ def run(args):
     replay, settings_plan = None, None
     try:
         source = provenance(args.ci_commit, args.ci_run)
+        if args.until_goals and (not args.random_seeds or not args.coverage or args.rerun is not None):
+            raise ValueError("--until-goals needs --random-seeds and --coverage and cannot use --rerun")
         if args.rerun is not None:
             if args.random_seeds or args.master_seed is not None:
                 raise ValueError("--rerun uses the saved seeds; omit --random-seeds and --master-seed")
@@ -277,6 +281,10 @@ def run(args):
     if replay is not None and replay.plan_digest != digest(plan.model):
         print("error: the plan digest differs from the earlier regression", file=sys.stderr)
         return 2
+    if args.until_goals and not EXPLORATION_FIELDS.keys() <= plan.model.get("coverage", {}).keys():
+        print("error: --until-goals needs coverage.explore_rounds, coverage.explore_seeds and coverage.explore_time",
+              file=sys.stderr)
+        return 2
     copy = plan.path.with_suffix(".toml")
     if plan.path.suffix.lower() == ".xlsx" and copy.is_file() and \
             copy.read_text(encoding="utf-8") != copies.to_toml(plan.model, plan.path.name):
@@ -291,8 +299,14 @@ def run(args):
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
-                      provenance=source, coverage=args.coverage, replay=replay)
+                      provenance=source, coverage=args.coverage, replay=replay, until_goals=args.until_goals)
     regression = Regression(plan, settings, options)
+    if args.until_goals:
+        try:
+            regression.check_exploration()
+        except ValueError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     runs = regression.runs()
     wide = sorted({run.test for run in runs if run.cpus > jobs})
     if wide:
@@ -312,6 +326,8 @@ def run(args):
         for line in settings.lines() or ["(none: no configuration file was found)"]:
             print(f"  {line}")
         print(f"jobs: {jobs}")
+        if args.until_goals:
+            print("showing the initial round; later seeds depend on coverage and the budget")
         for line in Regression(plan, settings, options).list_jobs():
             print(line)
         return 0

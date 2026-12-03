@@ -621,6 +621,8 @@ When `run --coverage` is enabled, a runner test can use `functional_coverage = {
 8. The numbers of seeds and runs, the hours, and the growth of coverage are given as measures of how much was explored. They are not criteria of completion; the plan's goals are.
 9. Stimulus that is chosen from the coverage reached so far, and the shrinking of a failing random sequence, belong to the testbench or the runner (the corpus's `local-coverage-feedback` and `local-failure-reduction`). The tool runs such a runner like any other.
 
+`run --random-seeds --coverage --until-goals` checks coverage after complete rounds. Set `explore_rounds`, `explore_seeds` and `explore_time` in `[coverage]`, or use the three fields with the `coverage.` prefix in the Excel or CSV about table. The initial round includes fixed and unseeded runs and must fit the random seed limit. The wall-time limit is checked before each additional round. Saved round records show the scheduled random seeds, elapsed time and goal counts. A runner that maps the tool's 32-bit values into a narrower simulator range can record the effective simulator seed in its own evidence. [Seed exploration proposal](notes/m4-exploration-proposal.md)
+
 ## Outputs of a regression
 
 One regression writes one directory, named by `--out`. The directory must not exist yet, so that a regression never writes over an earlier one. The names below are drafts.
@@ -723,6 +725,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --coverage` | Collects and checks named log goals and declared Verilator functional and RTL coverage. A missed or unmeasured required goal gives exit 1. | M3a to M3c |
 | `diff <earlier> <later> [--json]` | Compares original verdicts and saved coverage evidence. Marks changes without a matching design fingerprint or other provenance as unverified. | M4 |
 | `run --rerun <earlier> --root <sources> --out <new>` | Replays the saved non-passing primary test and seed pairs. It uses the saved plan or a matching explicit plan. | M4 |
+| `run <plan> --random-seeds --coverage --until-goals --out <directory>` | Runs complete rounds of random seeds until the coverage goals are reached or the plan's exploration budget runs out. | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
 | `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
@@ -1240,3 +1243,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e2c5826`. The proposal records the evidence needed by `diff` to verify an experiment with the same seed. [M4 experiment identity proposal](notes/m4-identity-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `78f06bc`. The proposal runs complete rounds of exploring seeds within the plan's budget and saves which rounds ran. [M4 seed exploration proposal](notes/m4-exploration-proposal.md)
+
+The exploration fixture ran the same two rounds at one and four job places. It checked the round, seed and elapsed-time limits, interception of SIGINT, the first failure after later passes, and report regeneration. With an original covergroup on Verilator 5.054, the first seed reached one bin and the second reached the other. The native merge reached 2 of 2 bins and stopped at the second round. The fixture runner mapped its inputs to the positive native seed range. [M4 seed exploration proposal](notes/m4-exploration-proposal.md)

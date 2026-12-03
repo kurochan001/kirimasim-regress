@@ -18,7 +18,8 @@ from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMARY, FAILURE, REFERENCES,
                                                TEST_FIELDS, write_workbook)
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
-from kirimasim_regress.run.regression import ORDER, Options, derive_seed, is_selected
+from kirimasim_regress.run.exploration import Exploration, derive_seed
+from kirimasim_regress.run.regression import ORDER, Options, is_selected
 
 REPORT_MAP = "kirimasim-regress.report-map/1"
 STATUSES = ("pass", "fail", "error", "timeout", "not run", "skipped", "known failure", "not selected")
@@ -145,12 +146,11 @@ def failure_detail(row):
     }
 
 
-def seed_outcomes(rows, test, defaults, selection, master, finished, replay_seeds=None):
+def seed_outcomes(rows, test, defaults, selection, master, finished, expected=None):
     primary = {}
     for row in sorted(rows, key=lambda r: r["attempt"]):
         if not row["wave"]:
             primary.setdefault(row["seed"], row)
-    expected = replay_seeds
     if expected is None:
         expected = seed_list(test, defaults)
         if isinstance(effective(test, defaults).get("seeds"), int) and (selection.get("random_seeds") or (
@@ -184,6 +184,39 @@ def replay_selections(record, plan_digest, inventory):
     return selected
 
 
+def exploration_selections(record, model, options, master):
+    coverage = model.get("coverage", {})
+    if (not isinstance(record, dict) or type(master) is not int or not isinstance(record.get("rounds"), list)
+        or not record["rounds"] or not {"explore_rounds", "explore_seeds", "explore_time"} <= coverage.keys()):
+        raise ValueError("invalid saved seed exploration")
+    schedule = Exploration(coverage, master)
+    expected = {}
+    for _, _, item, test in tests(model):
+        spec = effective(test, model["defaults"])
+        if isinstance(spec.get("seeds"), int) and is_selected(item, test, spec, options):
+            expected[test["name"]] = spec["seeds"]
+    active = set(expected)
+    seeds = defaultdict(list)
+    if not active or record.get("limits") != schedule.limits or len(record["rounds"]) > schedule.limits["rounds"]:
+        raise ValueError("saved seed exploration does not match the plan limits")
+    for number, entry in enumerate(record["rounds"]):
+        if not isinstance(entry, dict) or not isinstance(entry.get("seeds"), dict) or not entry["seeds"]:
+            raise ValueError("invalid saved seed exploration round")
+        names = set(entry["seeds"])
+        if (number != 1 and names != active) or not names <= active:
+            raise ValueError("the saved round does not match the selected exploring tests")
+        active = names
+        for name, used in entry["seeds"].items():
+            if (not isinstance(used, list) or len(used) != expected[name] or any(type(seed) is not int for seed in used)
+                or used != schedule.seeds(name, expected[name])):
+                raise ValueError(f"{name}: saved seeds do not match the master seed and plan")
+            seeds[name].extend(used)
+    count = sum(map(len, seeds.values()))
+    if count > schedule.limits["seeds"] or count != record.get("seeds_scheduled"):
+        raise ValueError("saved seed count does not match the exploration budget")
+    return seeds
+
+
 def summarize(model, metadata, records, coverage=None, functional=None, code=None):
     selection = metadata["selection"]
     if (any(not isinstance(selection[key], list) or any(not isinstance(name, str) for name in selection[key])
@@ -198,6 +231,11 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     items = model["item"]
     inventory = {(item["id"], test["name"]) for _, _, item, test in tests(model)}
     replay = replay_selections(metadata["replay"], metadata["plan"]["digest"], inventory) if "replay" in metadata else None
+    explored = {}
+    if "exploration" in metadata:
+        if replay is not None or not selection.get("random_seeds"):
+            raise ValueError("saved exploration needs random seed selection")
+        explored = exploration_selections(metadata["exploration"], model, options, metadata.get("master_seed"))
     builds = {build["name"] for build in model["build"]}
     by_test, failures = defaultdict(list), []
     for row in records:
@@ -233,9 +271,9 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
                 selected = key in replay
             if not selected and rows:
                 raise ValueError(f"{test['name']}: results found for an unselected test")
+            expected = replay[key] if replay is not None and selected else explored.get(test["name"])
             outcomes = seed_outcomes(rows, test, model["defaults"], selection,
-                                     metadata.get("master_seed"), metadata["finished"],
-                                     replay_seeds=replay[key] if replay is not None else None) if selected else []
+                                     metadata.get("master_seed"), metadata["finished"], expected) if selected else []
             unselected += not selected
             seed_states = [state for _, state in outcomes]
             status = verdict(seed_states) if selected else "not selected"

@@ -24,6 +24,7 @@ from kirimasim_regress.plan.rtl_goals import CODE_FIELDS, EXCLUSION_FIELDS, code
 
 SCHEMA = "kirimasim-regress.plan/1"
 FORMATS = (".xlsx", ".csv", ".toml", ".json")
+COVERAGE_FIELDS = {"log_goal": log_pattern, **L.EXPLORATION_FIELDS}
 
 
 class Plan:
@@ -166,13 +167,14 @@ def read_document(plan, data, problems, kind, source):
         if not isinstance(coverage, dict):
             problems.error(here, "coverage must be a table")
         else:
-            if "log_goal" in coverage:
-                put(problems, here, plan.model, "coverage.log_goal", coverage["log_goal"], log_pattern)
+            for key, reader in COVERAGE_FIELDS.items():
+                if key in coverage:
+                    put(problems, here, plan.model, f"coverage.{key}", coverage[key], reader)
             for key, reader in (("code", code_goal), ("exclude", exclusion)):
                 if key in coverage:
                     for row in as_list(coverage[key], problems, here, f"coverage.{key}"):
                         add_rtl_row(plan, key, row, reader, here, problems)
-            for key in sorted(coverage.keys() - {"log_goal", "code", "exclude"}):
+            for key in sorted(coverage.keys() - COVERAGE_FIELDS.keys() - {"code", "exclude"}):
                 problems.warning(here, f"coverage: the key {key} is not known")
     for i, build in enumerate(as_list(data.get("build", []), problems, place("top"), "build")):
         target = {}
@@ -286,8 +288,9 @@ def read_about(plan, pairs, problems):
             continue
         if key == "name":
             put(problems, place, plan.model["plan"], "name", raw, v.text)
-        elif key == "coverage.log_goal":
-            put(problems, place, plan.model, key, raw, log_pattern)
+        elif key.startswith("coverage.") and (reader := COVERAGE_FIELDS.get(key.removeprefix("coverage."))):
+            plan.places.setdefault(("coverage",), place)
+            put(problems, place, plan.model, key, raw, reader)
         elif key.startswith("source.") and len(key) > len("source."):
             put(problems, place, plan.model["plan"], key, raw, v.cell_scalar)
         else:
