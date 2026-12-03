@@ -20,6 +20,7 @@ from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, seed_list, tests, to_json
 from kirimasim_regress.plan.read import read_plan
+from kirimasim_regress.run.log_coverage import validate_goals
 from kirimasim_regress.report import create_report, provenance
 from kirimasim_regress.run.regression import Options, Regression
 
@@ -81,6 +82,7 @@ def parser():
                      help="rerun each failed attempt once with waveforms, as its next attempt")
     run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
     run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
+    run.add_argument("--coverage", action="store_true", help="collect and check required named goals from saved logs")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     run.add_argument("--ci-commit", help="the original CI Git commit SHA; requires --ci-run")
     run.add_argument("--ci-run", help="the original CI run identifier; requires --ci-commit")
@@ -242,6 +244,8 @@ def run(args):
     if found is None:
         return 2
     plan, problems, settings = found
+    if args.coverage:
+        validate_goals(plan, problems)
     for problem in problems:
         print(problem, file=sys.stderr)
     if problems.errors:
@@ -261,7 +265,7 @@ def run(args):
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
-                      provenance=source)
+                      provenance=source, coverage=args.coverage)
     regression = Regression(plan, settings, options)
     runs = regression.runs()
     wide = sorted({run.test for run in runs if run.cpus > jobs})

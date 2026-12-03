@@ -19,6 +19,7 @@ from pathlib import Path
 from kirimasim_regress.plan import layout as L
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.check import Place
+from kirimasim_regress.plan.log_goals import log_pattern
 
 SCHEMA = "kirimasim-regress.plan/1"
 FORMATS = (".xlsx", ".csv", ".toml", ".json")
@@ -90,7 +91,7 @@ def read_table(problems, place, target, table, kind, where):
 
 def toml_lines(text):
     """The lines of the table headers of a TOML plan, to name the place of a problem."""
-    lines = {"plan": None, "defaults": None, "build": [], "item": [], "test": {}}
+    lines = {"plan": None, "defaults": None, "coverage": None, "build": [], "item": [], "test": {}}
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if stripped.startswith("[[item.test]]"):
@@ -103,6 +104,8 @@ def toml_lines(text):
             lines["plan"] = number
         elif stripped.startswith("[defaults") and lines["defaults"] is None:
             lines["defaults"] = number
+        elif stripped == "[coverage]" and lines["coverage"] is None:
+            lines["coverage"] = number
     return lines
 
 
@@ -112,7 +115,7 @@ def read_document(plan, data, problems, kind, source):
 
     def place(part, i=None, j=None):
         if kind == "json":
-            where = {"plan": "$.plan", "defaults": "$.defaults", "top": "$"}.get(part)
+            where = {"plan": "$.plan", "defaults": "$.defaults", "coverage": "$.coverage", "top": "$"}.get(part)
             if part == "build":
                 where = f"$.build[{i}]"
             elif part == "item":
@@ -121,7 +124,7 @@ def read_document(plan, data, problems, kind, source):
                 where = f"$.item[{i}].test[{j}]"
             return Place(name, where)
         found = None
-        if part in ("plan", "defaults"):
+        if part in ("plan", "defaults", "coverage"):
             found = lines[part]
         elif part == "build" and i < len(lines["build"]):
             found = lines["build"][i]
@@ -136,7 +139,7 @@ def read_document(plan, data, problems, kind, source):
         problems.error(place("top"), "a plan is a table with the parts plan, defaults, build and item")
         return
     for key in data:
-        if key not in ("schema", "plan", "defaults", "build", "item"):
+        if key not in ("schema", "plan", "defaults", "coverage", "build", "item"):
             problems.warning(place("top"), f"the key {key} is not known")
     if "schema" in data and data["schema"] != SCHEMA:
         problems.error(place("top"), f"the schema {data['schema']!r} is not {SCHEMA}")
@@ -156,6 +159,16 @@ def read_document(plan, data, problems, kind, source):
     plan.places[("defaults",)] = place("defaults")
     if isinstance(defaults, dict):
         read_table(problems, place("defaults"), plan.model["defaults"], defaults, "defaults", "defaults")
+    if "coverage" in data:
+        coverage = data["coverage"]
+        here = plan.places[("coverage",)] = place("coverage")
+        if not isinstance(coverage, dict):
+            problems.error(here, "coverage must be a table")
+        else:
+            if "log_goal" in coverage:
+                put(problems, here, plan.model, "coverage.log_goal", coverage["log_goal"], log_pattern)
+            for key in sorted(coverage.keys() - {"log_goal"}):
+                problems.warning(here, f"coverage: the key {key} is not known")
     for i, build in enumerate(as_list(data.get("build", []), problems, place("top"), "build")):
         target = {}
         plan.model["build"].append(target)
@@ -268,6 +281,8 @@ def read_about(plan, pairs, problems):
             continue
         if key == "name":
             put(problems, place, plan.model["plan"], "name", raw, v.text)
+        elif key == "coverage.log_goal":
+            put(problems, place, plan.model, key, raw, log_pattern)
         elif key.startswith("source.") and len(key) > len("source."):
             put(problems, place, plan.model["plan"], key, raw, v.cell_scalar)
         else:

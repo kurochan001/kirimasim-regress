@@ -583,6 +583,15 @@ Two of the three goals are met. The log for seed 13 shows where `wrap` occurred.
 
 ![Seeds 11 and 12 pass and their hits are merged into empty 2, full 1 and wrap 0, so two of three goals are met. Seed 13 fails; its hit of wrap is kept for diagnosis and not counted.](images/coverage-count.svg)
 
+### Named goals from saved logs
+
+M3a runs with `run --coverage`. The item field `coverage.goals` gives named goals with positive `hits` and a scope of `item`, `test` or `run`. The default is one hit over the item. In the Excel or CSV Coverage goals column, use semicolon-separated names for the default form or a JSON array of goal records for explicit counts and scopes.
+
+- The default pattern matches full lines of the form `COVER <goal>` and counts each match. `coverage.log_goal` supplies a pattern with one capture group. In Excel and CSV, place it in the `about` sheet or `about.csv`.
+- Direct simulators use the saved `output.log`. A runner script declares `log_coverage.stdout = true` or a `log_coverage.manifest` path relative to its attempt's `out/`. The workbook and CSV column is Log coverage. Each manifest case names its configuration, identity, kind, verdict and relative log. [Manifest and goal formats](notes/m3a-proposal.md#plan-input)
+- The collector keeps observations from diagnostics and failures. Required hits come from passing primary attempts and their passing functional cases. Builds and declared configurations have individual totals. A passing case with a readable log and no matches has zero hits. An unavailable source makes its required scope unmeasured.
+- `coverage/coverage.json` has schema `kirimasim-regress.coverage/1` and kind `log`. It records the plan digest, selection and interruption flags, thresholds, statuses and evidence. The Markdown summary lists missed and unmeasured goals and collection errors. Excel regeneration uses the saved evidence for its Log coverage goals sheet. A required miss gives exit 1 and the original test verdicts stay in the result records and JUnit.
+
 ### Random verification
 
 1. Two sets of seeds are kept apart in the plan and in the report. Fixed seeds are a list: the short regression, and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`). How they are derived is in "Seeds"; the tool also maps them into the range of seeds that the simulator takes, and records the seed that was actually passed.
@@ -607,7 +616,7 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `summary.md` | The Markdown summary |
 | `junit.xml` | One test case per attempt. Set `classname` to the item ID and `name` to `<test>/<seed>/attempt-<n>`. Use `unseeded` when no seed is specified. |
 | `report.xlsx` | The Excel report produced by `report`. The GitLab L2 corpus job keeps it with the completed regression. |
-| `coverage/` | From M3: for each build, the merged coverage and `coverage.json` (schema `kirimasim-regress.coverage/1`) with every goal and point, its state, and the runs that were counted and not counted |
+| `coverage/` | M3a writes `coverage.json` for named log goals, their statuses and the evidence. The simulator coverage outputs follow in M3b and M3c. |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
 
@@ -694,7 +703,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |
 | `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
-| `run --coverage` | Runs with coverage collected, merges it and checks the plan's coverage goals | M3 |
+| `run --coverage` | Collects and checks named log goals for the selected tests. A missed or unmeasured required goal gives exit 1. | M3a |
 | `diff <directory> <directory>` | The differences between two regressions | M4 |
 | `run --rerun <directory>` | Runs again the tests of an earlier regression that did not pass | M4 |
 | `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
@@ -1190,3 +1199,7 @@ The Linux Runner account ran the L2 corpus command at `-j 2` on Ubuntu 24.04 arm
 GitLab then ran M2 at `b857738`. In pipeline 16 (job 76), Icarus Verilog passed all 166 tests. In pipeline 17 (job 77), kirimasim passed 165 tests and the job kept exit 1 for the `local-cordic` failure. Both regressions matched their references and archived 166 JUnit cases, the regression evidence and `report.xlsx`. The reports in the two archives matched the corresponding files on the temporary shared directory byte for byte. Republishing both from their archives kept `latest.xlsx` on the second run. GitHub's 10 Linux and macOS checks passed at the same commit. The team's operational shared mount remains to be tested with the same two jobs. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/46980920272)
 
 On 2026-12-04 the maintainer approved the M3a proposal for named goals from test logs, including the case manifest, eligibility, saved results and corpus comparison. [M3a proposal](notes/m3a-proposal.md)
+
+M3a was implemented on 2026-12-04. The Icarus Verilog evidence in GitLab job 76 at corpus revision `2a9aa2f` covered 135 examples with requirements catalogs and 162 regression test configurations. The log comparison matched 317 of 318 internal coverage configurations. The runner for `local-irq-cdc` credits `x/propagation-detected` from a diagnostic case. M3a retains the observation and gives it zero counted hits. The `local-video-async` runner derives coverage from passing scenarios and counter checks, so its 15 goals remain unmeasured by the named-log collector. The comparison command reports both exceptions and returns 1. [Reproduce the comparison](../examples/lsi-verification-method/README.md#compare-named-goals-from-saved-logs)
+
+A corpus-sized report fixture regenerated a 241,891-byte workbook in 1.8 seconds on Linux. The Log coverage goals sheet held 6,283 goals, with 6,267 reached, one not reached and 15 not measured. Reopening the workbook confirmed the totals, a reached goal and the missed diagnostic goal. The comparison and report check used saved evidence. The corpus simulations were not rerun for M3a.

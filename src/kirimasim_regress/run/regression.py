@@ -32,6 +32,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
+from kirimasim_regress.run import log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 
 ORDER = ("fail", "error", "timeout", "not run")
@@ -129,6 +130,7 @@ class Options:
     allow_known: bool = False
     allow_skipped: bool = False
     provenance: dict | None = None
+    coverage: bool = False
 
 
 def is_selected(item, test, merged, options):
@@ -159,6 +161,7 @@ class Regression:
         self.attempts = {}
         self.builds = {b["name"].casefold(): b for b in self.model["build"] if "name" in b}
         self.adapters, self.p10 = {}, {}
+        self.coverage = None
 
     def adapter(self, simulator):
         if simulator not in self.adapters:
@@ -384,16 +387,24 @@ class Regression:
                     run = pending.popleft()
                     run.klass, run.reason = "not run", "interrupted" if self.interrupted else "cleanup error"
                     self.record(run)
+            self.ended = now()
+            simulators = {name: adapter.version() for name, adapter in self.adapters.items() if adapter}
+            if options.coverage:
+                self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
+                                                     bool(self.unselected), self.interrupted)
+                self.coverage["interrupted"] = self.interrupted
+                path = options.out / log_coverage.FILE
+                path.parent.mkdir()
+                write_atomic(path, json.dumps(self.coverage, ensure_ascii=False, indent=2) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
-        self.ended = now()
-        self.write_regression(finished=not self.interrupted and not self.cleanup_failed)
+        self.write_regression(finished=not self.interrupted and not self.cleanup_failed, simulators=simulators)
         self.write_summary()
         self.write_junit()
         if self.interrupted:
             return 130
-        return 0 if not self.blocking() and not self.cleanup_failed else 1
+        return int(bool(self.blocking() or self.cleanup_failed or log_coverage.blocked_items(self.coverage)))
 
     def blocking(self):
         """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
@@ -445,7 +456,7 @@ class Regression:
         """The runs that judge the regression: every first attempt; a diagnostic rerun never replaces it."""
         return [r for r in self.records if not r.wave and r.kind == "test"]
 
-    def write_regression(self, finished):
+    def write_regression(self, finished, simulators=None):
         settings = {key: {"value": value, "from": source} for key, (value, source) in self.settings.values.items()}
         record = {"schema": "kirimasim-regress.regression/1", "tool": __version__,
                   "python": platform.python_version(), "system": f"{platform.system()} {platform.release()}",
@@ -455,7 +466,7 @@ class Regression:
                                 "priority": self.options.priority, "not_selected": len(self.unselected),
                                 "random_seeds": self.options.random_seeds},
                   "jobs": self.options.jobs, "settings": settings,
-                  "simulators": {name: adapter.version() for name, adapter in self.adapters.items() if adapter},
+                  "simulators": simulators or {},
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
@@ -463,17 +474,21 @@ class Regression:
             record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
         if self.options.provenance:
             record["provenance"] = self.options.provenance
+        if self.options.coverage:
+            record["log_coverage"] = True
         write_atomic(self.options.out / "regression.json", json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
     def item_verdicts(self):
         verdicts = {}
+        unmet = log_coverage.blocked_items(self.coverage)
         for item in self.model["item"]:
             runs = [r for r in self.latest() if r.item == item["id"]]
             if not runs:
                 verdicts[item["id"]] = "not run"
             else:
                 found = [k for k in ORDER if any(r.klass == k for r in runs)]
-                verdicts[item["id"]] = found[0] if found else "pass"
+                coverage_verdict = "fail" if item["id"] in unmet else "pass"
+                verdicts[item["id"]] = found[0] if found else coverage_verdict
         return verdicts
 
     def write_summary(self):
@@ -489,7 +504,7 @@ class Regression:
         if known:
             lines += [f"{len(known)} of the failures are known failures; they are counted apart and never as passes.",
                       ""]
-        if any("coverage" in item for item in self.model["item"]):
+        if self.coverage is None and any("coverage" in item for item in self.model["item"]):
             lines += ["Coverage was not collected, so the coverage goals were not checked.", ""]
         lines += ["| Class | Runs |", "| --- | --- |"] + [f"| {k} | {n} |" for k, n in counts.items()]
         lines += ["", "| Item | Verdict |", "| --- | --- |"]
@@ -502,6 +517,21 @@ class Regression:
                 lines.append(f"- {r.klass}{known} {r.label} ({r.item}): {r.first_error or r.reason}")
                 if r.command:
                     lines.append(f"  `{shlex.join(r.command)}`")
+        if self.coverage is not None:
+            counts_ = log_coverage.goal_counts(self.coverage)
+            lines += ["", "## Named goals from logs", "",
+                      f"{sum(counts_.values())} required goals. {counts_['reached']} reached, "
+                      f"{counts_['not reached']} not reached, {counts_['not measured']} not measured.", ""]
+            for goal in self.coverage["goals"]:
+                if goal["status"] != "reached":
+                    scope = " / ".join(str(goal[key]) for key in ("configuration", "test", "seed")
+                                       if goal[key] is not None)
+                    suffix = f" ({scope})" if scope else ""
+                    lines.append(f"- {goal['item']} / {goal['goal']}{suffix} — "
+                                 f"{goal['status']}, {goal['counted']} of {goal['required']} hits")
+            for _, row, error in log_coverage.errors(self.coverage):
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+            lines += ["", f"[Saved log coverage]({log_coverage.FILE})"]
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
     def write_junit(self):

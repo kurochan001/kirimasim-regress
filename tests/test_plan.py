@@ -372,7 +372,7 @@ class CheckTests(unittest.TestCase):
             (TOML.replace('input_arg = "+{name}={path}"\n', ""), "the settings files REGFILE have no rule"),
             (TOML.replace('timeout = "90s"', 'timeout = "90s"\n  skip = "no licence"\n  known_issue = "#12"'),
              "the test has both skip and known_issue; skip wins"),
-            (TOML.replace('priority = 1', 'priority = 1\ncoverage = { goals = [] }'), "coverage is read from M3"),
+            (TOML.replace('priority = 1', 'priority = 1\ncoverage = { goals = [] }'), "coverage has no named log goals"),
         ]
         for text, message in cases:
             with self.subTest(message=message):

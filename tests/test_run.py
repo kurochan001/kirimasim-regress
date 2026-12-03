@@ -203,11 +203,11 @@ id = "HANG"
                 tool = subprocess.Popen([sys.executable, "-m", "kirimasim_regress", "run", str(plan), "--out",
                                          str(out), "-j", "1"], env=env, cwd=self.root, stdout=subprocess.PIPE,
                                         stderr=subprocess.PIPE, text=True)
-                for _ in range(100):
-                    if (out / "runs/hang/unseeded/attempt-1/output.log").exists():
+                log = out / "runs/hang/unseeded/attempt-1/output.log"
+                for _ in range(200):
+                    if log.is_file() and log.stat().st_size:
                         break
                     time.sleep(0.05)
-                time.sleep(0.5)
                 tool.send_signal(sig)
                 stdout, stderr = tool.communicate(timeout=30)
                 self.assertEqual(tool.returncode, 130, stdout + stderr)

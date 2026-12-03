@@ -80,8 +80,8 @@ def check_model(plan, problems, named_paths=None, root=None):
             ids[item["id"].casefold()] = item
         if not item.get("test"):
             problems.warning(place("item", i), f"item {item.get('id', i + 1)}: the item has no test")
-        if "coverage" in item:
-            problems.warning(place("item", i), f"item {item.get('id', i + 1)}: coverage is read from M3")
+        if "coverage" in item and not item["coverage"].get("goals"):
+            problems.warning(place("item", i), f"item {item.get('id', i + 1)}: coverage has no named log goals")
     for i, j, item, test in tests(model):
         here = place("item", i, "test", j)
         label = f"item {item.get('id', i + 1)}, test {test.get('name', j + 1)}"
@@ -96,6 +96,8 @@ def check_model(plan, problems, named_paths=None, root=None):
         elif "build" in test and test["build"].casefold() not in builds:
             problems.error(here, f"{label}: the build {test['build']} is not defined")
         merged = effective(test, model["defaults"])
+        if "log_coverage" in test and "script" not in test:
+            problems.error(here, f"{label}: log_coverage is for runner scripts")
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:
@@ -193,6 +195,8 @@ def normalize(model):
     out = {"schema": SCHEMA, "plan": ordered(tables(dict(model["plan"])), L.PLAN_ORDER)}
     if defaults:
         out["defaults"] = ordered(defaults, L.DEFAULT_ORDER)
+    if model.get("coverage"):
+        out["coverage"] = dict(sorted(model["coverage"].items()))
     if model["build"]:
         out["build"] = [ordered(build, L.BUILD_ORDER) for build in model["build"]]
     out["item"] = [ordered({**item, "test": [test_form(test) for test in item.get("test", [])]}, L.ITEM_ORDER)

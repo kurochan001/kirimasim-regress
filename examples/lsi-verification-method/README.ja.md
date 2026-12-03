@@ -58,4 +58,13 @@ gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<
 - 2026-12-01 に、`--examples spice` の 7 件のテストが、同じ例について `tools/run_regression.py --list` が出すジョブと一致する。smoke のプロファイルと、題材の夜間のジョブのオプションの両方で確かめた。`2a9aa2f` での 2026-11-30 の夜間の実行では、7 件とも合格している（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)）。ここでは実行していない。
 - 単体テスト：`python3 -m unittest discover -s tests`。
 
-kirimasim-regress 自体はまだ実装していないので、ここには計画を実行するものはありません。これは、M1 を受け入れるときの入力です。
+## 保存済みログから名前付き目標を照合する
+
+固定した題材で保存した Icarus Verilog の回帰を使います。`plan.json`、`results.jsonl` と試行のディレクトリを持つ場所を指定します。本リポジトリで kirimasim-regress をインストールしてから実行します。
+
+```sh
+.venv/bin/python examples/lsi-verification-method/check_log_goals.py \
+    --regression out/l2/regression --corpus ../lsi-verification-method
+```
+
+保存済みのケース記録を変換し、合格した機能テストのログを読みます。到達・未達の目標をランナーが保存した集計と構成ごとに比べます。結果は JSON で出力し、差分または未対応のソースがあれば終了コード 1 を返します。[M3a の検証記録](../../docs/PLAN.ja.md#レビューの記録)

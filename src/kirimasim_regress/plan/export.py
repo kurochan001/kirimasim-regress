@@ -12,6 +12,7 @@ import re
 import shlex
 
 from kirimasim_regress.plan import layout as L
+from kirimasim_regress.plan.log_goals import goal_specs
 from kirimasim_regress.plan.model import digest, normalize
 
 BARE_KEY = re.compile(r"[A-Za-z0-9_-]+")
@@ -58,6 +59,8 @@ def to_toml(model, workbook_name):
              "", "[plan]"] + toml_lines(plan["plan"])
     if plan.get("defaults"):
         lines += ["", "[defaults]"] + toml_lines(plan["defaults"])
+    if plan.get("coverage"):
+        lines += ["", "[coverage]"] + toml_lines(plan["coverage"])
     for build in plan.get("build", []):
         lines += ["", "[[build]]"] + toml_lines(build)
     for item in plan["item"]:
@@ -96,6 +99,8 @@ def dump(model):
     lines = ["plan " + " ".join(dump_fields(plan["plan"]))]
     if plan.get("defaults"):
         lines.append("defaults " + " ".join(dump_fields(plan["defaults"])))
+    if plan.get("coverage"):
+        lines.append("coverage " + " ".join(dump_fields(plan["coverage"])))
     for build in sorted(plan.get("build", []), key=lambda b: b.get("name", "")):
         rest = {k: v for k, v in build.items() if k != "name"}
         lines.append(" ".join(["build", dump_value("name", build.get("name", ""))] + dump_fields(rest)))
@@ -120,6 +125,13 @@ def cell_list(values):
 
 def cell(key, value):
     field = key.split(".")[-1]
+    if key == "log_coverage":
+        if "manifest" not in value:
+            return "stdout"
+        name = value["manifest"]
+        return f"./{name}" if name.casefold() == "stdout" else name
+    if key == "coverage.goals" and isinstance(value, list):
+        return json.dumps(value, ensure_ascii=False)
     if field in WORD_LISTS:
         return shlex.join(value)
     if key == "seeds" and isinstance(value, list):
@@ -144,8 +156,13 @@ def workbook_rows(model, headings="en"):
                                  "give it in the defaults")
     for item in plan["item"]:
         coverage = item.get("coverage")
-        if coverage is not None and (set(coverage) != {"goals"} or not isinstance(coverage["goals"], str)):
-            raise ValueError(f"item {item['id']}: its coverage cannot stand in a cell before M3")
+        if coverage is not None and (set(coverage) != {"goals"} or not isinstance(coverage["goals"], (str, list))):
+            raise ValueError(f"item {item['id']}: its coverage cannot stand in a named goal cell")
+        if coverage and isinstance(coverage["goals"], list):
+            try:
+                goal_specs(coverage["goals"])
+            except ValueError as error:
+                raise ValueError(f"item {item['id']}: its coverage cannot stand in a named goal cell: {error}") from None
     item_fields = [f for f in ("id", "title", "priority", "refs", "coverage.goals", "owner", "notes")
                    if f == "id" or any((item.get("coverage") or {}).get("goals") if f == "coverage.goals" else f in item
                                        for item in plan["item"])]
@@ -198,6 +215,7 @@ def workbook_rows(model, headings="en"):
                              for b in plan.get("build", [])]
     about = [pairs, ["name", plan["plan"].get("name")]]
     about += [[f"source.{k}", v] for k, v in plan["plan"].get("source", {}).items()]
+    about += [[f"coverage.{k}", v] for k, v in plan.get("coverage", {}).items()]
     sheets = {"plan": rows, "defaults": defaults, "about": about}
     if plan.get("build"):
         sheets["builds"] = builds

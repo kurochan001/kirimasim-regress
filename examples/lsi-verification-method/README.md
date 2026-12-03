@@ -58,4 +58,13 @@ gh workflow run kirimasim.yml -R kurochan001/lsi-verification-method -f commit=<
 - On 2026-12-01, with `--examples spice`, the 7 tests are identical to the jobs that `tools/run_regression.py --list` gives for the same examples, with the smoke profile and with the options of the corpus's nightly job. The nightly run of 2026-11-30 at `2a9aa2f` passed all seven ([run](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)). They were not run here.
 - The unit tests: `python3 -m unittest discover -s tests`.
 
-kirimasim-regress itself is not implemented yet, so nothing here runs the plan; it is the input M1 will be accepted on.
+## Compare named goals from saved logs
+
+Use a saved Icarus Verilog regression from the pinned corpus. Give the directory with `plan.json`, `results.jsonl` and the attempt directories. Run the command from this repository with kirimasim-regress installed.
+
+```sh
+.venv/bin/python examples/lsi-verification-method/check_log_goals.py \
+    --regression out/l2/regression --corpus ../lsi-verification-method
+```
+
+The command translates the saved case records and scans the logs of passing functional cases. It compares reached and missing goals with the runner's saved summaries by configuration. It prints the result as JSON and gives exit 1 when there are discrepancies or unsupported sources. [M3a verification record](../../docs/PLAN.md#review-record)

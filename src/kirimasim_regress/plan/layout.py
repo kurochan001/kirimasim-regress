@@ -10,6 +10,7 @@ team's own layout (docs/notes/m1a-proposal.md, "A workbook in a team's own layou
 """
 
 from kirimasim_regress.plan import values as v
+from kirimasim_regress.plan.log_goals import goal_cell, log_source
 
 # The fields of a test, with the reader of each. A dotted field "params.X" is one
 # entry of a table field; pass.* are the pass rules.
@@ -44,6 +45,7 @@ TEST_FIELDS = {
     "path": v.text_list,
     "cwd": v.text,
     "interpreter": v.text,
+    "log_coverage": log_source,
 }
 TABLE_FIELDS = {"inputs": v.text, "params": v.scalar, "input_copy": v.text, "env": v.text}
 ITEM_FIELDS = {
@@ -53,11 +55,12 @@ ITEM_FIELDS = {
     "refs": v.text_list,
     "owner": v.text,
     "notes": v.text,
-    "coverage.goals": v.text,
+    "coverage.goals": goal_cell,
 }
 BUILD_FIELDS = {"name": v.name, "simulator": v.text, "files": v.words, "top": v.text, "options": v.words,
                 "fail_on_error": v.boolean}
-DEFAULT_FIELDS = {key: read for key, read in TEST_FIELDS.items() if key not in ("name", "build", "script")}
+DEFAULT_FIELDS = {key: read for key, read in TEST_FIELDS.items()
+                  if key not in ("name", "build", "script", "log_coverage")}
 DEFAULT_FIELDS["first_seed"] = lambda x: v.whole(x, 0)
 WORKBOOK_DEFAULTS = {"param_columns": v.text_list, "input_columns": v.text_list}
 
@@ -67,7 +70,7 @@ BUILD_ORDER = list(BUILD_FIELDS)
 ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "test"]
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
               "tags", "cpus", "skip", "known_issue", "known_error", "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
-              "input_arg", "input_copy", "param_arg", "wave_arg", "env", "path", "cwd", "interpreter"]
+              "input_arg", "input_copy", "param_arg", "wave_arg", "env", "path", "cwd", "interpreter", "log_coverage"]
 DEFAULT_ORDER = ["first_seed"] + [key for key in TEST_ORDER if key not in ("name", "build", "script")]
 PASS_ORDER = ["exit_codes", "require", "forbid"]
 
@@ -76,12 +79,13 @@ PLAN_HEADINGS = {
     "en": {"ID": "id", "Title": "title", "Priority": "priority", "Refs": "refs", "Coverage goals": "coverage.goals",
            "Owner": "owner", "Notes": "notes", "Test": "name", "Build": "build", "Script": "script", "Args": "args",
            "Seeds": "seeds", "Timeout": "timeout", "Pass exit codes": "pass.exit_codes", "Require": "pass.require",
-           "Forbid": "pass.forbid", "Tags": "tags", "CPUs": "cpus", "Skip": "skip", "Known issue": "known_issue"},
+           "Forbid": "pass.forbid", "Tags": "tags", "CPUs": "cpus", "Skip": "skip", "Known issue": "known_issue",
+           "Log coverage": "log_coverage"},
     "ja": {"ID": "id", "項目": "title", "優先度": "priority", "参照": "refs", "カバレッジの目標": "coverage.goals",
            "担当": "owner", "備考": "notes", "テスト": "name", "ビルド": "build", "スクリプト": "script", "引数": "args",
            "種": "seeds", "時間の上限": "timeout", "合格の終了コード": "pass.exit_codes", "必要なパターン": "pass.require",
            "禁止するパターン": "pass.forbid", "タグ": "tags", "CPU 数": "cpus", "スキップ": "skip",
-           "既知の問題": "known_issue"},
+           "既知の問題": "known_issue", "ログカバレッジ": "log_coverage"},
 }
 BUILD_HEADINGS = {"en": {"Name": "name", "Simulator": "simulator", "Files": "files", "Top": "top", "Options": "options"},
                   "ja": {"名前": "name", "シミュレータ": "simulator", "ファイル": "files", "トップ": "top",
