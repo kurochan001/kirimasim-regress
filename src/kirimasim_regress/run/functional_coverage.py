@@ -11,19 +11,21 @@ import re
 from kirimasim_regress.plan.log_goals import goal_specs, relative_path
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.run.log_coverage import STATES, VERDICTS, file_inside, scopes
+from kirimasim_regress.run.rtl_counters import code_points
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge, functional_points
 
 SCHEMA = "kirimasim-regress.functional-coverage/1"
 MANIFEST_SCHEMA = "kirimasim-regress.functional-cases/1"
+CODE_MANIFEST_SCHEMA = "kirimasim-regress.code-cases/1"
 FILE = "coverage/functional.json"
 
 
-def read_manifest(path):
+def read_manifest(path, schema):
     data = json.loads(path.read_text(encoding="utf-8"))
-    if (not isinstance(data, dict) or data.get("schema") != MANIFEST_SCHEMA or data.get("simulator") != "verilator"
+    if (not isinstance(data, dict) or data.get("schema") != schema or data.get("simulator") != "verilator"
         or not isinstance(data.get("version"), str) or not data["version"].strip()
         or not isinstance(data.get("cases"), list) or not data["cases"]):
-        raise ValueError(f"expected a {MANIFEST_SCHEMA} manifest with a Verilator version and cases")
+        raise ValueError(f"expected a {schema} manifest with a Verilator version and cases")
     keys = ("configuration", "case", "kind", "result", "database", "fingerprint")
     cases, identities, files = [], set(), set()
     for number, case in enumerate(data["cases"], 1):
@@ -38,7 +40,7 @@ def read_manifest(path):
         identities.add(identity)
         files.add(file_key)
         cases.append({key: case[key] for key in keys})
-    return data["version"], cases
+    return data, cases
 
 
 def point_rows(points):
@@ -51,23 +53,32 @@ def observation(run, configuration=None, version=None):
             "version": version, "cases": [], "errors": [], "incomplete": False}
 
 
-def observe(run, directory):
-    waiting = observation(run)
+def observe(run, directory, *, code=False):
+    source = run.spec.get("code_coverage" if code else "functional_coverage")
+    declared = source.get("builds", []) if code and source else []
+    if code and not declared and "build" in run.spec:
+        declared = [run.build["name"] if run.build else run.spec["build"]]
+    waiting = [(observation(run, build), {}) for build in (declared or [None])]
     if run.start is None or run.directory is None:
-        return [(waiting, {})]
-    source = run.spec.get("functional_coverage")
+        return waiting
+    kind = "code" if code else "functional"
     try:
         if source is None:
-            raise ValueError("the test has no functional coverage manifest")
+            raise ValueError(f"the test has no {kind} coverage manifest")
         attempt = run.directory.resolve()
         out = (attempt / "out").resolve()
         if not attempt.is_relative_to(directory) or not out.is_relative_to(attempt):
             raise ValueError("attempt output is outside the regression")
-        version, cases = read_manifest(file_inside(out, source["manifest"]))
+        manifest, cases = read_manifest(file_inside(out, source["manifest"]), CODE_MANIFEST_SCHEMA if code else MANIFEST_SCHEMA)
+        version = manifest["version"]
+        source_root = manifest.get("source_root")
+        if code and (not isinstance(source_root, str) or any(case["configuration"] not in declared for case in cases)):
+            raise ValueError("the code manifest needs source_root and declared configurations")
     except (OSError, ValueError, RuntimeError) as error:
-        waiting["errors"].append(str(error))
-        waiting["incomplete"] = not run.wave and run.klass == "pass"
-        return [(waiting, {})]
+        for row, _ in waiting:
+            row["errors"].append(str(error))
+            row["incomplete"] = not run.wave and run.klass == "pass"
+        return waiting
 
     configurations, seen = {}, defaultdict(set)
     for case in cases:
@@ -75,6 +86,8 @@ def observe(run, directory):
         if configuration not in configurations:
             configurations[configuration] = (observation(run, configuration, version), {})
         row, sources = configurations[configuration]
+        if code:
+            row["source_root"] = source_root
         credited = not run.wave and run.klass == case["result"] == "pass" and case["kind"] == "functional"
         entry = {**case, "path": None, "points": [], "eligible": credited}
         row["cases"].append(entry)
@@ -84,7 +97,7 @@ def observe(run, directory):
                 raise ValueError("duplicate resolved database in configuration")
             seen[configuration].add(path)
             entry["path"] = path.relative_to(directory).as_posix()
-            points = functional_points(path, version)
+            points = code_points(path, version, source_root) if code else functional_points(path, version)
         except (OSError, ValueError) as error:
             row["errors"].append(f"{case['case']}: {error}")
             row["incomplete"] |= credited
@@ -92,6 +105,12 @@ def observe(run, directory):
             entry["points"] = point_rows(points)
             if credited:
                 sources[path] = (case["fingerprint"], points)
+    for build in declared:
+        if build not in configurations:
+            row = observation(run, build, version)
+            row["errors"].append("no case is present for this declared build")
+            row["incomplete"] = not run.wave and run.klass == "pass"
+            configurations[build] = (row, {})
     return list(configurations.values())
 
 
@@ -107,7 +126,7 @@ def evaluate(points, selector, name, required):
     return ("reached" if covered * 100 >= total * required else "not reached"), covered, total
 
 
-def measure(merger, groups, sources, version):
+def measure(groups, sources, merge):
     primary = {path: entry for index, _ in groups for path, entry in sources[index].items()}
     if any(row["incomplete"] for _, row in groups) or not primary:
         return {}, None, None
@@ -118,7 +137,7 @@ def measure(merger, groups, sources, version):
         return {}, None, "different design or instrumentation fingerprints in the scope"
     fingerprint = next(iter(fingerprints))
     try:
-        points = merger.merge({path: value[1] for path, value in primary.items()}, version)
+        points = merge({path: value[1] for path, value in primary.items()})
     except (OSError, ValueError) as error:
         return {}, fingerprint, str(error)
     return points, fingerprint, None
@@ -148,7 +167,7 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
                 continue
             for group, primary, diagnostics in scopes(by_item[item], over):
                 _, configuration, simulator, version, test, seed = group
-                points, fingerprint, error = measure(merger, primary, sources, version)
+                points, fingerprint, error = measure(primary, sources, lambda files: merger.merge(files, version))
                 scope = {"item": item, "over": over, "configuration": configuration, "simulator": simulator,
                          "version": version, "test": test, "seed": seed}
                 data["measurements"].append({**scope, "fingerprint": fingerprint, "points": point_rows(points),

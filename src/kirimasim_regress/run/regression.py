@@ -32,7 +32,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import functional_coverage, log_coverage
+from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 
 ORDER = ("fail", "error", "timeout", "not run")
@@ -163,6 +163,7 @@ class Regression:
         self.adapters, self.p10 = {}, {}
         self.coverage = None
         self.functional_coverage = None
+        self.code_coverage = None
 
     def adapter(self, simulator):
         if simulator not in self.adapters:
@@ -394,18 +395,19 @@ class Regression:
                 self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                                      bool(self.unselected), self.interrupted)
                 functional_goals = functional_coverage.requirements_for(self.model)
+                merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
                 if functional_goals:
                     self.functional_coverage = functional_coverage.collect(
-                        self.model, functional_goals, self.records, options.out, bool(self.unselected), self.interrupted,
-                        self.settings.get("simulator.verilator.coverage_command", "verilator_coverage"))
-                self.coverage["interrupted"] = self.interrupted
-                path = options.out / log_coverage.FILE
-                path.parent.mkdir()
-                write_atomic(path, json.dumps(self.coverage, ensure_ascii=False, indent=2) + "\n")
-                if self.functional_coverage is not None:
-                    self.functional_coverage["interrupted"] = self.interrupted
-                    write_atomic(options.out / functional_coverage.FILE,
-                                 json.dumps(self.functional_coverage, ensure_ascii=False, indent=2) + "\n")
+                        self.model, functional_goals, self.records, options.out, bool(self.unselected), self.interrupted, merge_tool)
+                if self.model.get("coverage", {}).get("code"):
+                    self.code_coverage = code_coverage.collect(
+                        self.model, self.records, options.out, bool(self.unselected), self.interrupted, merge_tool)
+                (options.out / "coverage").mkdir()
+                for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
+                                       (code_coverage.FILE, self.code_coverage)):
+                    if evidence is not None:
+                        evidence["interrupted"] = self.interrupted
+                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -414,7 +416,8 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
-        return int(bool(self.blocking() or self.cleanup_failed or self.coverage_failures()))
+        return int(bool(self.blocking() or self.cleanup_failed or self.coverage_failures()
+                        or code_coverage.has_blocking_goal(self.code_coverage)))
 
     def blocking(self):
         """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
@@ -488,10 +491,13 @@ class Regression:
             record["log_coverage"] = True
         if self.functional_coverage is not None:
             record["functional_coverage"] = True
+        if self.code_coverage is not None:
+            record["code_coverage"] = True
         write_atomic(self.options.out / "regression.json", json.dumps(record, indent=2, ensure_ascii=False) + "\n")
 
     def coverage_failures(self):
-        return log_coverage.blocked_items(self.coverage) | log_coverage.blocked_items(self.functional_coverage)
+        return (log_coverage.blocked_items(self.coverage) | log_coverage.blocked_items(self.functional_coverage)
+                | code_coverage.blocked_items(self.code_coverage))
 
     def item_verdicts(self):
         verdicts = {}
@@ -571,6 +577,22 @@ class Regression:
             for _, row, error in log_coverage.errors(evidence):
                 lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]
+        if self.code_coverage is not None:
+            evidence = self.code_coverage
+            lines += ["", "## RTL coverage", ""]
+            for goal in evidence["goals"]:
+                lines.append(f"- {goal['build']} / {goal['scope']} / {goal['kind']} — {goal['status']}, "
+                             f"{goal['counted']}/{goal['total']} applicable, {goal['raw_counted']}/{goal['raw_total']} raw")
+                for identifier in goal["missed"]:
+                    lines.append(f"  - Unreached point `{identifier}`")
+            if evidence["unselected_builds"]:
+                lines.append(f"Unselected builds — {', '.join(evidence['unselected_builds'])}")
+            for measurement in evidence["measurements"]:
+                if measurement["error"]:
+                    lines.append(f"- {measurement['build']} — {measurement['error']}")
+            for _, row, error in log_coverage.errors(evidence):
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+            lines += ["", f"[Saved RTL coverage]({code_coverage.FILE})"]
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
     def write_junit(self):

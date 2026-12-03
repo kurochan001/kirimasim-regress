@@ -82,7 +82,7 @@ def parser():
                      help="rerun each failed attempt once with waveforms, as its next attempt")
     run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
     run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
-    run.add_argument("--coverage", action="store_true", help="collect and check required named goals from saved logs")
+    run.add_argument("--coverage", action="store_true", help="collect and check required log, functional and RTL coverage goals")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     run.add_argument("--ci-commit", help="the original CI Git commit SHA; requires --ci-run")
     run.add_argument("--ci-run", help="the original CI run identifier; requires --ci-commit")

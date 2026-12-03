@@ -10,9 +10,8 @@ import json
 from pathlib import PurePosixPath
 import re
 
+from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.run.verilator_coverage import records, release
-
-KINDS = ("line", "branch", "expr", "toggle", "fsm_state", "fsm_arc")
 
 
 @dataclass(frozen=True, order=True)

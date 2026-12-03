@@ -16,6 +16,7 @@ from pathlib import Path
 from kirimasim_regress.plan import layout as L
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.read import SCHEMA
+from kirimasim_regress.plan.rtl_goals import KINDS
 
 # Where each reserved name in braces is filled by the tool (docs/notes/m1a-proposal.md, "Names in braces").
 TEMPLATES = {"input_arg": {"name", "path"}, "param_arg": {"name", "value"}, "seed_arg": {"seed"}}
@@ -100,6 +101,8 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(here, f"{label}: log_coverage is for runner scripts")
         if "functional_coverage" in test and "script" not in test:
             problems.error(here, f"{label}: functional_coverage is for runner scripts")
+        if "code_coverage" in test and "script" not in test:
+            problems.error(here, f"{label}: code_coverage is for runner scripts")
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:
@@ -118,6 +121,23 @@ def check_model(plan, problems, named_paths=None, root=None):
                 filled = fill_paths(path, named_paths)
                 if filled is not None and not (Path(root) / filled).exists():
                     problems.warning(here, f"{label}: the settings file {kind} ({filled}) does not exist yet")
+    coverage = model.get("coverage", {})
+    if coverage.get("code") or coverage.get("exclude"):
+        declared = {build["name"] for build in builds.values()}
+        declared.update(name for _, _, _, test in tests(model) for name in test.get("code_coverage", {}).get("builds", []))
+        for key, fields in (("code", KINDS), ("exclude", ("point",))):
+            seen = set()
+            for index, row in enumerate(coverage.get(key, [])):
+                here = place("coverage", key, index)
+                if row["build"] not in declared:
+                    problems.error(here, f"coverage.{key}: unknown coverage build {row['build']}")
+                for field in fields:
+                    if field not in row:
+                        continue
+                    identity = (row["build"], row["scope"], field) if key == "code" else (row["build"], row["point"])
+                    if identity in seen:
+                        problems.error(here, f"coverage.{key}: duplicate {' / '.join(identity)}")
+                    seen.add(identity)
 
 
 def check_braces(value, label, allowed, place, problems, named_paths):

@@ -15,9 +15,9 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と M3b の Verilator 対応は実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M3c から M6 は計画段階で、M5 は Slurm を選定済み。](docs/images/development-progress.ja.svg)
+![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M4 から M6 は計画段階で、M5 は Slurm を選定済み。](docs/images/development-progress.ja.svg)
 
-[検証記録](docs/PLAN.ja.md#レビューの記録) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md)
+[検証記録](docs/PLAN.ja.md#レビューの記録) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md)
 
 ## 回帰テストが必要な理由
 
@@ -260,7 +260,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | M1 | Excel のブックとテキストからの計画の読み込み、計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合。計画の読み込みと検査の M1a、ランナースクリプトのテストを実行する M1b、判定と Icarus Verilog と kirimasim のアダプターの M1c、ブックの TOML の写しの M1d は 2026-12-01 に実装。M1e の受入の実行は、題材の比較元のランナーとジョブごとに一致した（[記録](docs/notes/m1e-acceptance.ja.md)）。2026-12-01 に保守者が M1 を受け入れた。kirimasim 自身のスイート kirimasim-tests も、その 22,773 のテストごとに 1 つのジョブで実行し、どのテストも夜間の実行と同じ結果になった（[記録](docs/notes/m1e-kirimasim-tests.ja.md)）。[M1a](docs/notes/m1a-proposal.ja.md) · [M1b](docs/notes/m1b-proposal.ja.md) · [M1c](docs/notes/m1c-proposal.ja.md) · [M1d](docs/notes/m1d-proposal.ja.md) |
 | L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | Excel 報告書と保存済み結果からの再生成を実装。GitLab は完了した回帰の報告書を成果物として保存でき、マウント先を指定すると公開する。[M2 の提案](docs/notes/m2-proposal.ja.md) |
-| M3 | `run --coverage` が名前付きログ目標（M3a）と Verilator 5.052・5.054 の機能カバレッジ（M3b）を集計する。kirimasim の機能カバレッジと RTL のコードカバレッジは今後扱う。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
+| M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator の機能カバレッジ（M3b）、Verilator 5.052 の RTL コードカバレッジ（M3c）を集計する。kirimasim の機能カバレッジは計測ファイルの仕様待ち。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
 | M4 | 回帰結果の比較と失敗したテストの再実行。ランダム検証では記録したシードでの再現や、未達の目標に向けたシードの探索も行う |
 | M5 | Linux でのクラスタ回帰に Slurm を採用。バックエンドの計画は M4 の後。[選定理由](docs/notes/m5-workload-manager-proposal.ja.md) |
 | M6 | 波形（失敗の位置でビューア Surfer で開く）、チェックポイント、実行間の比較を使った失敗の原因調査 |

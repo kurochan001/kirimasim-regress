@@ -11,6 +11,7 @@ team's own layout (docs/notes/m1a-proposal.md, "A workbook in a team's own layou
 
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.log_goals import functional_source, goal_cell, log_source
+from kirimasim_regress.plan.rtl_goals import CODE_FIELDS, EXCLUSION_FIELDS, code_source
 
 # The fields of a test, with the reader of each. A dotted field "params.X" is one
 # entry of a table field; pass.* are the pass rules.
@@ -47,6 +48,7 @@ TEST_FIELDS = {
     "interpreter": v.text,
     "log_coverage": log_source,
     "functional_coverage": functional_source,
+    "code_coverage": code_source,
 }
 TABLE_FIELDS = {"inputs": v.text, "params": v.scalar, "input_copy": v.text, "env": v.text}
 ITEM_FIELDS = {
@@ -61,7 +63,7 @@ ITEM_FIELDS = {
 BUILD_FIELDS = {"name": v.name, "simulator": v.text, "files": v.words, "top": v.text, "options": v.words,
                 "fail_on_error": v.boolean}
 DEFAULT_FIELDS = {key: read for key, read in TEST_FIELDS.items()
-                  if key not in ("name", "build", "script", "log_coverage", "functional_coverage")}
+                  if key not in ("name", "build", "script", "log_coverage", "functional_coverage", "code_coverage")}
 DEFAULT_FIELDS["first_seed"] = lambda x: v.whole(x, 0)
 WORKBOOK_DEFAULTS = {"param_columns": v.text_list, "input_columns": v.text_list}
 
@@ -72,7 +74,7 @@ ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
               "tags", "cpus", "skip", "known_issue", "known_error", "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
               "input_arg", "input_copy", "param_arg", "wave_arg", "env", "path", "cwd", "interpreter", "log_coverage",
-              "functional_coverage"]
+              "functional_coverage", "code_coverage"]
 DEFAULT_ORDER = ["first_seed"] + [key for key in TEST_ORDER if key not in ("name", "build", "script")]
 PASS_ORDER = ["exit_codes", "require", "forbid"]
 
@@ -82,18 +84,27 @@ PLAN_HEADINGS = {
            "Owner": "owner", "Notes": "notes", "Test": "name", "Build": "build", "Script": "script", "Args": "args",
            "Seeds": "seeds", "Timeout": "timeout", "Pass exit codes": "pass.exit_codes", "Require": "pass.require",
            "Forbid": "pass.forbid", "Tags": "tags", "CPUs": "cpus", "Skip": "skip", "Known issue": "known_issue",
-           "Log coverage": "log_coverage", "Functional coverage": "functional_coverage"},
+           "Log coverage": "log_coverage", "Functional coverage": "functional_coverage", "Code coverage": "code_coverage"},
     "ja": {"ID": "id", "項目": "title", "優先度": "priority", "参照": "refs", "カバレッジの目標": "coverage.goals",
            "担当": "owner", "備考": "notes", "テスト": "name", "ビルド": "build", "スクリプト": "script", "引数": "args",
            "種": "seeds", "時間の上限": "timeout", "合格の終了コード": "pass.exit_codes", "必要なパターン": "pass.require",
            "禁止するパターン": "pass.forbid", "タグ": "tags", "CPU 数": "cpus", "スキップ": "skip",
-           "既知の問題": "known_issue", "ログカバレッジ": "log_coverage", "機能カバレッジ": "functional_coverage"},
+           "既知の問題": "known_issue", "ログカバレッジ": "log_coverage", "機能カバレッジ": "functional_coverage",
+           "コードカバレッジ": "code_coverage"},
 }
 BUILD_HEADINGS = {"en": {"Name": "name", "Simulator": "simulator", "Files": "files", "Top": "top", "Options": "options"},
                   "ja": {"名前": "name", "シミュレータ": "simulator", "ファイル": "files", "トップ": "top",
                          "オプション": "options"}}
 PAIR_HEADINGS = {"en": {"Field": "field", "Value": "value"}, "ja": {"フィールド": "field", "値": "value"}}
-SHEETS = ("plan", "builds", "defaults", "about")
+CODE_HEADINGS = {
+    "en": dict(zip(("Build", "Scope", "Line", "Branch", "Expression", "Toggle", "FSM state", "FSM arc"), CODE_FIELDS)),
+    "ja": dict(zip(("ビルド", "範囲", "行", "分岐", "式", "トグル", "FSM 状態", "FSM 遷移"), CODE_FIELDS)),
+}
+EXCLUSION_HEADINGS = {
+    "en": dict(zip(("Build", "Kind", "Point", "Reason", "Evidence", "Approved by"), EXCLUSION_FIELDS)),
+    "ja": dict(zip(("ビルド", "種類", "ポイント", "理由", "証跡", "承認者"), EXCLUSION_FIELDS)),
+}
+SHEETS = ("plan", "builds", "defaults", "about", "coverage", "exclusions")
 PLAN_SHEET_FIELDS = set(ITEM_FIELDS) | {key for key in TEST_FIELDS if key not in TABLE_FIELDS}
 
 
@@ -125,7 +136,7 @@ def read_mapping(data):
             raise ValueError(f"the mapping names the column of {field!r}, which is not a field of the sheet plan")
         mapping["columns"][field] = v.text(heading)
     for sheet, name in dict(data.get("sheets", {})).items():
-        if sheet not in ("builds", "defaults", "about"):
+        if sheet not in ("builds", "defaults", "about", "coverage", "exclusions"):
             raise ValueError(f"the mapping names the sheet {sheet!r}; it may name builds, defaults and about")
         mapping["sheets"][sheet] = v.text(name)
     return mapping

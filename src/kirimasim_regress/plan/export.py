@@ -132,6 +132,8 @@ def cell(key, value):
         return f"./{name}" if name.casefold() == "stdout" else name
     if key == "functional_coverage":
         return value["manifest"]
+    if key == "code_coverage":
+        return json.dumps(value, ensure_ascii=False)
     if key == "coverage.goals" and isinstance(value, list):
         return json.dumps(value, ensure_ascii=False)
     if field in WORD_LISTS:
@@ -217,10 +219,17 @@ def workbook_rows(model, headings="en"):
                              for b in plan.get("build", [])]
     about = [pairs, ["name", plan["plan"].get("name")]]
     about += [[f"source.{k}", v] for k, v in plan["plan"].get("source", {}).items()]
-    about += [[f"coverage.{k}", v] for k, v in plan.get("coverage", {}).items()]
+    coverage = plan.get("coverage", {})
+    if "log_goal" in coverage:
+        about.append(["coverage.log_goal", coverage["log_goal"]])
     sheets = {"plan": rows, "defaults": defaults, "about": about}
     if plan.get("build"):
         sheets["builds"] = builds
+    for key, name, headings_by_language in (("code", "coverage", L.CODE_HEADINGS),
+                                             ("exclude", "exclusions", L.EXCLUSION_HEADINGS)):
+        if coverage.get(key):
+            columns = headings_by_language[headings]
+            sheets[name] = [list(columns)] + [[entry.get(field) for field in columns.values()] for entry in coverage[key]]
     return sheets
 
 
@@ -231,7 +240,7 @@ def to_xlsx(model, path, headings="en"):
     sheets = workbook_rows(model, headings)
     book = openpyxl.Workbook()
     book.remove(book.active)
-    for title in ("plan", "builds", "defaults", "about"):
+    for title in L.SHEETS:
         if title not in sheets:
             continue
         sheet = book.create_sheet(title)

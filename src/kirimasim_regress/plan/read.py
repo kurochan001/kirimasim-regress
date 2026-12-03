@@ -20,6 +20,7 @@ from kirimasim_regress.plan import layout as L
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.check import Place
 from kirimasim_regress.plan.log_goals import log_pattern
+from kirimasim_regress.plan.rtl_goals import CODE_FIELDS, EXCLUSION_FIELDS, code_goal, exclusion
 
 SCHEMA = "kirimasim-regress.plan/1"
 FORMATS = (".xlsx", ".csv", ".toml", ".json")
@@ -167,7 +168,11 @@ def read_document(plan, data, problems, kind, source):
         else:
             if "log_goal" in coverage:
                 put(problems, here, plan.model, "coverage.log_goal", coverage["log_goal"], log_pattern)
-            for key in sorted(coverage.keys() - {"log_goal"}):
+            for key, reader in (("code", code_goal), ("exclude", exclusion)):
+                if key in coverage:
+                    for row in as_list(coverage[key], problems, here, f"coverage.{key}"):
+                        add_rtl_row(plan, key, row, reader, here, problems)
+            for key in sorted(coverage.keys() - {"log_goal", "code", "exclude"}):
                 problems.warning(here, f"coverage: the key {key} is not known")
     for i, build in enumerate(as_list(data.get("build", []), problems, place("top"), "build")):
         target = {}
@@ -314,6 +319,42 @@ def read_builds(plan, rows, sheet, problems):
                 put(problems, place, target, field, raw, L.BUILD_FIELDS[field])
 
 
+def add_rtl_row(plan, kind, raw, reader, place, problems):
+    try:
+        row = reader(raw)
+    except ValueError as error:
+        problems.error(place, f"coverage.{kind}: {error}")
+    else:
+        rows = plan.model.setdefault("coverage", {}).setdefault(kind, [])
+        plan.places[("coverage", kind, len(rows))] = place
+        rows.append(row)
+
+
+def read_rtl_rows(plan, rows, sheet, kind, reader, fields, headings, problems):
+    if not rows:
+        return
+    head = [L.heading_field(cell.value, headings, fields) if cell.value is not None else None for cell in rows[0]]
+    used = set()
+    for cell, field in zip(rows[0], head):
+        place = Place(plan.path.name, f"{sheet}!{cell.address}")
+        if field is None and cell.value not in (None, ""):
+            problems.warning(place, f"the column {cell.value!r} of the sheet {sheet} is not known")
+        elif field in used:
+            problems.error(place, f"duplicate {field} column")
+        if field is not None:
+            used.add(field)
+    for row in rows[1:]:
+        if not row or all(cell.value in (None, "") for cell in row):
+            continue
+        values = {}
+        for field, cell in zip(head, row):
+            if field is not None:
+                raw = cell_value(cell, Place(plan.path.name, f"{sheet}!{cell.address}"), problems, field)
+                if raw not in (EMPTY, ERROR):
+                    values[field] = raw
+        add_rtl_row(plan, kind, values, reader, Place(plan.path.name, f"{sheet}!{row[0].address}"), problems)
+
+
 def read_plan_rows(plan, rows, sheet, problems, mapping):
     header_row = mapping["header_row"]
     if len(rows) < header_row:
@@ -394,7 +435,7 @@ def read_plan_rows(plan, rows, sheet, problems, mapping):
 
 def read_rows(plan, sheets, problems, mapping):
     """A plan from its sheets: about, defaults (with the declared columns), builds, then plan."""
-    names = {"builds": "builds", "defaults": "defaults", "about": "about"}
+    names = {"builds": "builds", "defaults": "defaults", "about": "about", "coverage": "coverage", "exclusions": "exclusions"}
     names.update(mapping["sheets"])
     for sheet in list(mapping["sheets"].values()) + [mapping["sheet"]]:
         if sheet not in sheets:
@@ -404,6 +445,10 @@ def read_rows(plan, sheets, problems, mapping):
     read_defaults(plan, read_pairs(plan, sheets.get(names["defaults"], []), names["defaults"], problems, "defaults"),
                   problems)
     read_builds(plan, sheets.get(names["builds"], []), names["builds"], problems)
+    for name, kind, reader, fields, headings in (("coverage", "code", code_goal, CODE_FIELDS, L.CODE_HEADINGS),
+                                                 ("exclusions", "exclude", exclusion, EXCLUSION_FIELDS, L.EXCLUSION_HEADINGS)):
+        sheet = names[name]
+        read_rtl_rows(plan, sheets.get(sheet, []), sheet, kind, reader, fields, headings, problems)
     if mapping["sheet"] in sheets:
         read_plan_rows(plan, sheets[mapping["sheet"]], mapping["sheet"], problems, mapping)
 
@@ -431,7 +476,7 @@ def workbook_sheets(path, content, problems):
 def csv_sheets(path, content, problems, encoding):
     sheets = {}
     for sheet, name in (("plan", path.name), ("builds", "builds.csv"), ("defaults", "defaults.csv"),
-                        ("about", "about.csv")):
+                        ("about", "about.csv"), ("coverage", "coverage.csv"), ("exclusions", "exclusions.csv")):
         file = path if sheet == "plan" else path.with_name(name)
         if not file.exists():
             continue
