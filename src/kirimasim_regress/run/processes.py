@@ -49,10 +49,19 @@ def marked_pids(mark):
 
 def send(pids, group, sig):
     if group is not None:
+        in_group = set()
+        for pid in pids:
+            try:
+                if os.getpgid(pid) == group:
+                    in_group.add(pid)
+            except (ProcessLookupError, PermissionError):
+                pass
         try:
             os.killpg(group, sig)
         except (ProcessLookupError, PermissionError):
             pass
+        else:
+            pids = [pid for pid in pids if pid not in in_group]
     for pid in pids:
         try:
             os.kill(pid, sig)

@@ -22,6 +22,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -30,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from kirimasim_regress import cli  # noqa: E402
+from kirimasim_regress.run.processes import send  # noqa: E402
 from kirimasim_regress.run.regression import derive_seed  # noqa: E402
 
 SCRIPTS = {
@@ -49,17 +51,17 @@ SCRIPTS = {
         print("checked", a.seed)
         sys.exit(0 if ok else 1)
     """,
-    # Hangs; its stop handler starts a child in a new session and exits at once. The child records its
-    # PID and ignores SIGINT.
+    # Hangs; its stop handler starts a child in a new session, records it and exits. The child inherits
+    # the ignored SIGINT disposition.
     "stray.py": """
         import os, signal, subprocess, sys, time, pathlib
         if sys.argv[1] == "child":
-            signal.signal(signal.SIGINT, signal.SIG_IGN)
-            pathlib.Path(sys.argv[2]).write_text(str(os.getpid()))
             time.sleep(120)
             sys.exit()
         def handler(signum, frame):
-            subprocess.Popen([sys.executable, __file__, "child", sys.argv[1]], start_new_session=True)
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            child = subprocess.Popen([sys.executable, __file__, "child"], start_new_session=True)
+            pathlib.Path(sys.argv[1]).write_text(str(child.pid))
             os._exit(0)
         signal.signal(signal.SIGINT, handler)
         print("hanging", flush=True)
@@ -174,6 +176,13 @@ class RunTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(pids.exists(), "the stop handler did not start its child")
         self.assertFalse(alive(int(pids.read_text())), "the child in a new session outlived its job")
+
+    def test_stop_signals_group_members_once_and_also_signals_escaped_children(self):
+        with (patch("os.getpgid", side_effect=[10, 10, 30]), patch("os.killpg") as kill_group,
+              patch("os.kill") as kill):
+            send([10, 20, 30], 10, signal.SIGINT)
+        kill_group.assert_called_once_with(10, signal.SIGINT)
+        kill.assert_called_once_with(30, signal.SIGINT)
 
     def test_an_interrupt_and_sigterm_end_every_job_and_exit_with_130(self):
         for sig in (signal.SIGINT, signal.SIGTERM):
