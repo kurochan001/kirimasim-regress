@@ -4,6 +4,8 @@
 
 This proposal covers the Verilator part of [M3b](../PLAN.md#milestones). The separate kirimasim adapter needs P5.5 and P10 M2b. At kirimasim `d9d77154`, the coverage model and JSON format are still unwritten. [kirimasim coverage specification](https://github.com/kurochan001/kirimasim/blob/d9d771544d5579a976824dc7eb6d4f119ba50a24/docs/spec/ASSERTION_COVERAGE_SPEC.md)
 
+The maintainer authorized the recommended choices for the work on 2026-12-04. This approval applies to the recommendation in `66f1a94`.
+
 ## Choices
 
 - Use the runner's reported percentages. This is simple, but the same percentages can hide different missing bins, and it gives no counters to check a merge.

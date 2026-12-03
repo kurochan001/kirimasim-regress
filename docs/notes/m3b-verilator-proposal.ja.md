@@ -4,6 +4,8 @@
 
 この提案は [M3b](../PLAN.ja.md#マイルストーン) の Verilator 対応を扱います。kirimasim のアダプターには P5.5 と P10 M2b が要ります。kirimasim の `d9d77154` では、カバレッジのモデルと JSON の形式は未記入です。[kirimasim のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/d9d771544d5579a976824dc7eb6d4f119ba50a24/docs/spec/ASSERTION_COVERAGE_SPEC.ja.md)
 
+保守者は 2026-12-04 の作業で推奨案を採用することを事前に承認しました。その承認を `66f1a94` の推奨案に適用します。
+
 ## 選択肢
 
 - ランナーが報告した率を使う。実装は簡単ですが、同じ率でも未達の bin が異なることがあり、統合を確かめるカウンターがありません。
