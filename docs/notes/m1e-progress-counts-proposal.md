@@ -13,8 +13,12 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 
 ## Recommended change
 
-Update the counts when a row is written to `results.jsonl`. The progress totals include builds, original attempts, and diagnostic attempts. Final summaries continue to derive their verdicts from the saved primary results.
+Update the counts when a row is written to `results.jsonl`. The progress totals include builds, original attempts, and diagnostic attempts. Final summaries derive their verdicts from the saved primary results.
 
 ## Acceptance
 
 - Check the progress counts on the passing diagnostic fixture and the parallel timeout fixture. Compare the final totals of the two counting methods on 22,773 rows.
+
+## Acceptance record
+
+The passing diagnostic and parallel timeout fixtures showed the expected progress counts and final verdicts. The regression recorder wrote and formatted 22,773 synthetic rows across all five result classes in 2.447 seconds on the Mac. The progress totals agreed with the class counts in the saved `results.jsonl`.

@@ -157,6 +157,7 @@ class RunTests(unittest.TestCase):
                 self.assertTrue((out / "runs/fifo_order/2/attempt-2/output.log").is_file())
                 self.assertIn("| FIFO-001 | fail |", (out / "summary.md").read_text(encoding="utf-8"))
                 self.assertIn("fail fifo_order/2/attempt-1: c: seed failed", stdout)
+                self.assertIn("pass 2  fail 1  error 0  timeout 0", stdout)
 
     def test_runner_error_pattern_selects_a_diagnostic_and_preserves_fallbacks(self):
         script = self.root / "scripts" / "messages.py"
@@ -236,6 +237,7 @@ first_error_pattern = "^different line$"
         rows = {r["test"]: r for r in self.results(out)}
         self.assertEqual((rows["hang"]["class"], rows["fifo_order"]["class"]), ("timeout", "pass"), stdout)
         self.assertEqual(code, 1)
+        self.assertIn("pass 1  fail 0  error 0  timeout 1", stdout)
         self.assertTrue(pids.exists(), "the stop handler did not start its child")
         self.assertFalse(alive(int(pids.read_text())), "the child in a new session outlived its job")
 

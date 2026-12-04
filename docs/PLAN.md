@@ -1305,3 +1305,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 The optional `first_error_pattern` selected `CHECK_FAIL TRIAGE_COMPARE` for both native Verilator runner failures and gave them a shared symptom in the saved results and Excel. Both retained their failing exit code 1. [Runner error acceptance](notes/m1e-runner-error-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `6d63032`. Maintain the progress counts as each result is written. [Progress count proposal](notes/m1e-progress-counts-proposal.md)
+
+The regression recorder counted each completed result as it wrote the row. The diagnostic and parallel timeout checks passed, and the progress totals agreed with the file totals for 22,773 synthetic rows. [Progress count acceptance](notes/m1e-progress-counts-proposal.md#acceptance-record)

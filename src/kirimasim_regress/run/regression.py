@@ -23,7 +23,7 @@ import sys
 import time
 import uuid
 import xml.etree.ElementTree as ET
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -163,6 +163,7 @@ class Regression:
         self.exploration = Exploration(self.model["coverage"], self.master) if options.until_goals else None
         self.id = uuid.uuid4().hex[:12]
         self.records, self.unselected = [], []
+        self.progress_counts = Counter()
         self.interrupted = self.cleanup_failed = False
         self.started = self.ended = None
         self.attempts = {}
@@ -407,7 +408,8 @@ class Regression:
                 self.experiment_notes.append((run.label, detail))
         with open(self.options.out / "results.jsonl", "a", encoding="utf-8") as handle:
             handle.write(json.dumps({"schema": "kirimasim-regress.results/1", **row}, ensure_ascii=False) + "\n")
-        counts = {k: sum(1 for r in self.records if r.klass == k) for k in ("pass", "fail", "error", "timeout")}
+        counts = self.progress_counts
+        counts[run.klass] += 1
         elapsed = int(time.monotonic() - self.clock)
         detail = f": {run.first_error or run.reason}" if run.klass != "pass" else ""
         self.say(f"[{len(self.records):4}/{self.total}  pass {counts['pass']}  fail {counts['fail']}  "
