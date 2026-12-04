@@ -729,10 +729,10 @@ Excel の FIFO の例では、結果の列は計画の列の右に並びます�
 | `seeds <ディレクトリ> [--json]` | 最初の試行の不合格を一覧にし、合格した試行を保存済みカバレッジへの寄与で順位づけする。証跡がそろえば短い回帰の候補を出す。 | M4 |
 | `run <計画> --backend slurm --out <出力先>` | Linux の投入ホストから、ビルドと試行を Slurm の配列として投入する。ツールの判定、カバレッジ、報告書の規則を使う。 | M5b |
 | `triage <出力先> [--earlier <出力先>] [--json]` | 最初の試行の失敗を症状でまとめ、代表試行と指定した回帰の中で最初の発生を示す。 | M6a |
-| `wave-diff <以前.vcd> <後.vcd> [--signal <信号のパス>] [--json]` | VCD のデジタル信号値で最初に観測した差を見つけ、観測不足を報告する。 | M6b |
+| `wave-diff <以前> <後> [--signal <信号のパス>] [--json]` | VCD または FST のデジタル信号値で最初に観測した差を見つけ、観測不足を報告する。FST はオプションの `fst2vcd` を使う。 | M6b、M6f |
 | `view <ディレクトリ> <テスト>/<種>[/attempt-<n>]` | 保存済みの波形を WCP でローカルの Surfer に開く。最初のエラーの時刻があれば、その位置を表示する。 | M6c |
 | `bisect <計画> --repo <チェックアウト> --good <コミット> --bad <コミット> --failed <回帰> --test <テスト> --out <出力先>` | 分離した作業ツリーで保存済みの失敗の組を再実行し、最初に失敗するコミット、または残った候補を記録する。 | M6d |
-| `wave-diff <前.vcd> <後.vcd> --view <前のポート> <後のポート>` | 比較した二つの波形をローカルの Surfer で開き、表現できれば最初に差を観測した時刻に合わせる。 | M6e |
+| `wave-diff <前> <後> --view <前のポート> <後のポート>` | 比較した二つの波形をローカルの Surfer で開き、表現できれば最初に差を観測した時刻に合わせる。 | M6e |
 
 ## マイルストーン
 
@@ -1283,3 +1283,7 @@ M6d は実機の Icarus でシード 7 の回帰を二分探索し、最初に�
 M6e は精度が 1 ns と 1 ps の Icarus の実際の VCD を、二つの Surfer 0.7.0 で開きました。両方が値の違うバスとそのミラー、マーカーを表示し、5 ns のカーソルと表示位置の要求に応答しました。[M6e の受け入れ](notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録)
 
 2026-12-04 の推奨案への保守者の事前承認を `47f4ba4` に適用します。M6f はオプションの GTKWave デコーダを使って保存済みの FST を比較します。[M6f の提案](notes/m6f-fst-comparison-proposal.ja.md)
+
+M6f は Icarus と Verilator の実際の FST で 5 ns の差を求め、ダンプが止まった区間を観測不足として記録し、Icarus の元の FST を別々の Surfer 0.7.0 で開きました。[M6f の受け入れ](notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録)
+
+kirimasim の `90d23767` の仕様には `kirimasim.coverage/1` の初期モデルとマージ規則が入りました。公開出力コマンドと最終的なファイルの詳細は今後決まります。UVM スイートは、31 件をシード 2 種と実行階層 2 通りで実行した 124 試行を公開しました。kirimasim UVM の最初の統合確認に比較元として使えます。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage) · [UVM の比較元](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)

@@ -729,10 +729,10 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `seeds <directory> [--json]` | Lists failed primary attempts, ranks passing attempts by their saved coverage and suggests a short regression when the evidence supports it. | M4 |
 | `run <plan> --backend slurm --out <directory>` | Submits builds and attempts as Slurm arrays from a Linux host. The tool retains its own verdict, coverage and report rules. | M5b |
 | `triage <directory> [--earlier <directory>] [--json]` | Groups symptoms from saved primary failures and shows their representative attempts and earliest supplied occurrences. | M6a |
-| `wave-diff <earlier.vcd> <later.vcd> [--signal <path>] [--json]` | Locates the first observed difference in VCD digital values and reports incomplete observations. | M6b |
+| `wave-diff <earlier> <later> [--signal <path>] [--json]` | Locates the first observed difference in VCD or FST digital values and reports incomplete observations. FST uses the optional `fst2vcd` command. | M6b, M6f |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens a saved waveform in a local Surfer viewer through WCP and positions it at the recorded first error when the time is available. | M6c |
 | `bisect <plan> --repo <checkout> --good <revision> --bad <revision> --failed <regression> --test <test> --out <directory>` | Replays a saved failing pair using detached worktrees and records the first failing commit or remaining candidates. | M6d |
-| `wave-diff <earlier.vcd> <later.vcd> --view <earlier-port> <later-port>` | Opens both compared waveforms in local Surfer viewers at the first observed difference when representable. | M6e |
+| `wave-diff <earlier> <later> --view <earlier-port> <later-port>` | Opens both compared waveforms in local Surfer viewers at the first observed difference when representable. | M6e |
 
 ## Milestones
 
@@ -1283,3 +1283,7 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M6e opened actual Icarus VCD files with 1 ns and 1 ps precision in two Surfer 0.7.0 viewers. Both displayed the changed bus and its mirror with a marker and acknowledged cursor and viewport requests at 5 ns. [M6e acceptance](notes/m6e-paired-surfer-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `47f4ba4`. M6f compares saved FST through the optional GTKWave decoder. [M6f proposal](notes/m6f-fst-comparison-proposal.md)
+
+M6f found a 5 ns difference in native Icarus and Verilator FST, retained dump-gap evidence, and opened the original Icarus FST files in separate Surfer 0.7.0 viewers. [M6f acceptance](notes/m6f-fst-comparison-proposal.md#acceptance-record)
+
+The upstream specifications at kirimasim `90d23767` describe an initial `kirimasim.coverage/1` model and a merge rule. The public writer option and final file details remain pending. The UVM suite now publishes 124 trials across a 31-test short set, with two seeds and two tiers. This gives the first reproducible comparison target for a kirimasim UVM integration check. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage) · [UVM reference](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)

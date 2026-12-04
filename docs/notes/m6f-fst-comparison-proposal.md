@@ -25,3 +25,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - FST output of current kirimasim builds and non-digital values. Conversion takes temporary disk space proportional to the expanded VCD. Comparisons use the time and declarations emitted by the installed decoder.
+
+## Acceptance record
+
+On 2026-12-04 the `fst2vcd` binary from GTKWave 3.3.116 on Ubuntu 24.04 decoded actual FST from Icarus Verilog 14.0 devel and Verilator 5.054. A change to `tb.bus` and `tb.mirror` was first observed at 5 ns. An Icarus FST with a dump gap gave incomplete evidence through 10 ns. The original Icarus VCD and FST agreed over the same extent.
+
+Two Surfer 0.7.0 viewers on macOS opened the original Icarus FST files. Each displayed the bus, mirror and first difference marker, and acknowledged positioning at 5 ns. The automated checks cover mixed formats, native time scales, absent decoders and rejecting partial output after a decoder failure. The JSON output includes both effective time scales in `timescales_fs`.

@@ -106,6 +106,46 @@ class WaveformTests(unittest.TestCase):
         self.assertEqual(status, 2)
         self.assertIn("timestamps go backwards", error)
 
+    def decoder(self):
+        command = self.root / "test decoder"
+        command.write_text(f"#!{sys.executable}\n" + """
+import sys
+from pathlib import Path
+assert sys.argv[1] == "-f" and len(sys.argv) == 3
+data = Path(sys.argv[2]).read_bytes()
+assert data.startswith(b"fst-fixture\\x00")
+sys.stdout.buffer.write(data.removeprefix(b"fst-fixture\\x00"))
+if Path(sys.argv[2]).name == "broken.fst":
+    print("decoder could not complete the file", file=sys.stderr)
+    sys.exit(9)
+""", encoding="utf-8")
+        command.chmod(0o755)
+        return command
+
+    def test_fst_uses_native_precision_and_preserves_the_input_paths(self):
+        earlier = self.trace("earlier.vcd", "#0 b0 ! 0#\n#5 b100 !\n#10\n")
+        later = self.trace("later.FST", "#0 b0 ! 0#\n#5000 b101 !\n#10000\n", "1ps")
+        later.write_bytes(b"fst-fixture\0" + later.read_bytes())
+        saved = self.comparison(earlier, later, "--fst2vcd", self.decoder())
+        self.assertEqual((saved["earlier"], saved["later"]), (str(earlier), str(later)))
+        self.assertEqual(saved["timescales_fs"], {"earlier": 1_000_000, "later": 1_000})
+        self.assertEqual(saved["first_difference"]["time_fs"], 5_000_000)
+        self.assertEqual(self.comparison(later, later, "--fst2vcd", self.decoder())["status"], "equal")
+
+    def test_fst_decoder_failure_does_not_use_its_partial_output(self):
+        earlier = self.trace("earlier.vcd", "#0 b0 ! 0#\n#10\n")
+        broken = self.root / "broken.fst"
+        broken.write_bytes(b"fst-fixture\0" + earlier.read_bytes())
+        status, out, error = self.invoke(earlier, broken, "--fst2vcd", self.decoder())
+        self.assertEqual((status, out), (2, ""))
+        self.assertIn("FST conversion failed (exit 9)", error)
+        self.assertIn("decoder could not complete the file", error)
+        missing = self.root / "missing decoder"
+        status, out, error = self.invoke(earlier, broken, "--fst2vcd", missing)
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("FST decoder", error)
+        self.assertEqual(self.comparison(earlier, earlier, "--fst2vcd", missing)["status"], "equal")
+
 
 if __name__ == "__main__":
     unittest.main()

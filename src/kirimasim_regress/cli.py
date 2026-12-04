@@ -120,13 +120,14 @@ def parser():
     triage.add_argument("directory", type=Path)
     triage.add_argument("--earlier", type=Path, action="append", default=[], help="also look for the first occurrence here")
     triage.add_argument("--json", action="store_true", help="write structured failure groups")
-    wave_diff = commands.add_parser("wave-diff", help="find the first observed difference in two VCD waveforms")
+    wave_diff = commands.add_parser("wave-diff", help="find the first observed difference in two VCD or FST waveforms")
     wave_diff.add_argument("earlier", type=Path)
     wave_diff.add_argument("later", type=Path)
     wave_diff.add_argument("--signal", action="append", default=[], help="compare this hierarchical signal; may be repeated")
     wave_diff.add_argument("--json", action="store_true", help="write the structured waveform comparison")
     wave_diff.add_argument("--view", nargs=2, type=int, metavar=("EARLIER_PORT", "LATER_PORT"),
                            help="open the compared waveforms in two local Surfer viewers")
+    wave_diff.add_argument("--fst2vcd", default="fst2vcd", metavar="COMMAND", help="decoder to use for FST inputs")
     view = commands.add_parser("view", help="open the waveform of a saved attempt in local Surfer")
     view.add_argument("directory", type=Path)
     view.add_argument("selection", help="<test>/<seed>[/attempt-<n>]")
@@ -457,7 +458,7 @@ def wave_diff(args):
     try:
         if args.view and (args.view[0] == args.view[1] or any(not 1 <= port <= 65535 for port in args.view)):
             raise ValueError("--view needs two distinct local ports from 1 to 65535")
-        found = waveforms.compare(args.earlier, args.later, args.signal)
+        found = waveforms.compare(args.earlier, args.later, args.signal, args.fst2vcd)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -480,7 +481,7 @@ def view_comparison(found, paths, ports, selected):
     status = 0
     for side, path, port in zip(("Earlier", "Later"), paths, ports):
         endpoint = f"Surfer WCP on 127.0.0.1:{port}"
-        wave = viewer.SavedWave(path.resolve(), signals, None, time_fs, viewer.vcd_scale(path))
+        wave = viewer.SavedWave(path.resolve(), signals, None, time_fs, found["timescales_fs"][side.lower()])
         try:
             note = viewer.open_wave(wave, port, marker_name="First observed difference")
         except (OSError, viewer.WcpError) as error:

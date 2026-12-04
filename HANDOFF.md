@@ -29,6 +29,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6c | `view` opened an Icarus diagnostic VCD and positioned it at the failure in Surfer 0.7.0 | [Surfer acceptance](docs/notes/m6c-surfer-view-proposal.md#acceptance-record) |
 | M6d | `bisect` found the first failing commit for a saved Icarus test and seed, with a build error skipped | [Bisection acceptance](docs/notes/m6d-bisect-proposal.md#acceptance-record) |
 | M6e | `wave-diff --view` opened two Icarus VCD files at the same 5 ns in separate Surfer 0.7.0 views | [Paired views acceptance](docs/notes/m6e-paired-surfer-proposal.md#acceptance-record) |
+| M6f | `wave-diff` compared native Icarus and Verilator FST and opened the original files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
 
 - At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
@@ -48,7 +49,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 149 tests with `unittest` |
+| `tests/` | 151 tests with `unittest` |
 
 ## Set up and check
 
@@ -75,10 +76,10 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Propose comparing saved FST waveforms as well as VCD. [Triage](docs/PLAN.md#triage)
+1. Rehearse restoring the local GitLab backup to a separate instance of the same version. Verify a saved regression artifact. [Local CI proposal](docs/notes/local-gitlab-ci-proposal.md)
 2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
-4. Waiting on others: kirimasim-uvm-tests, until it publishes results for kirimasim; the additional check with UVM, which needs Verilator 5.052; and a comparison at the newest main of kirimasim, once the corpus has a run there.
+4. Use the published 31-test kirimasim UVM short set as a reference for the first integration check. The full-suite comparisons need matching reference runs. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
 
 ## Not confirmed
 

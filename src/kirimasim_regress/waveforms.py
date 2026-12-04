@@ -1,11 +1,14 @@
 # Copyright (c) 2026 The kirimasim-regress Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Read VCD traces and locate the first observed settled-value difference."""
+"""Locate the first observed settled-value difference in VCD or decoded FST."""
 
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import dataclass
 import re
+import subprocess
+from tempfile import TemporaryFile
 
 SCHEMA = "kirimasim-regress.wave-diff/1"
 UNIT_FS = {"fs": 1, "ps": 10**3, "ns": 10**6, "us": 10**9, "ms": 10**12, "s": 10**15}
@@ -230,12 +233,32 @@ def compare_slots(traces, signals, unsupported):
             "signals_without_joint_values": sorted(gaps if through is not None else signals)}
 
 
-def compare(earlier, later, names=()):
-    with earlier.open(encoding="utf-8") as left, later.open(encoding="utf-8") as right:
+@contextmanager
+def trace_stream(path, decoder):
+    if path.suffix.lower() != ".fst":
+        with path.open(encoding="utf-8") as stream:
+            yield stream
+        return
+    with TemporaryFile(mode="w+", encoding="utf-8") as stream:
+        try:
+            process = subprocess.run([decoder, "-f", str(path.resolve())], stdout=stream, stderr=subprocess.PIPE,
+                                     text=True, errors="replace", check=False)
+        except FileNotFoundError:
+            raise FileNotFoundError(f"{path}: FST decoder {decoder!r} not found; install fst2vcd or use --fst2vcd") from None
+        if process.returncode:
+            detail = process.stderr.strip()[-1000:]
+            raise ValueError(f"{path}: FST conversion failed (exit {process.returncode})" + (f": {detail}" if detail else ""))
+        stream.seek(0)
+        yield stream
+
+
+def compare(earlier, later, names=(), decoder="fst2vcd"):
+    with trace_stream(earlier, decoder) as left, trace_stream(later, decoder) as right:
         traces = (Trace(earlier, left), Trace(later, right))
         signals, unsupported = selected_signals(traces, names)
         result = compare_slots(traces, signals, unsupported)
     return {"schema": SCHEMA, "earlier": str(earlier), "later": str(later), "signals": signals,
+            "timescales_fs": {"earlier": traces[0].scale, "later": traces[1].scale},
             "unsupported_signals": unsupported, **result}
 
 
