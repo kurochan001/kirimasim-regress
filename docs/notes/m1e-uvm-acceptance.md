@@ -31,4 +31,4 @@ The published checkpoint includes four factory-inventory replays with the runtim
 
 After the Mac's full IEEE 1800 run finished, the six-place UVM run saved its first 159 records and ended on SIGINT with code 130 and successful cleanup. The remaining 841 inputs were selected from the same plan for a ten-place run.
 
-At the next checkpoint, all 255 completed inputs matched the reference by hash and verdict. With the four separately verified factory replays, the results comprised 197 runtime matches, four expected compiler rejections, 47 failures and seven unsupported cases. There were no coordinator errors or timeouts.
+At the halfway checkpoint, all 506 completed inputs matched the reference by hash and verdict. With the four separately verified factory replays, the results comprised 389 runtime matches, 12 expected compiler rejections, 79 failures and 26 unsupported cases. There were no coordinator errors or timeouts.
