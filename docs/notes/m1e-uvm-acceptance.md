@@ -22,3 +22,9 @@
 On macOS arm64, kirimasim-regress ran the 31 representative inputs of kirimasim-uvm-tests `2e7f084d` from source with seeds 1 and 73, both `vm` and `native`, and four parallel places per build. The suite used its pinned Accellera UVM 2020.3.1 at `78c06547`, with DPI disabled and a 1 ns / 1 ps timescale. After the initial 120 s regression cap cut off compilation, both runs used a 330 s cap around the suite runner's 300 s limit.
 
 The Release builds of kirimasim `d9d77154` and `90d23767` each passed 124 of 124 trials. Every verdict and input SHA-256 matched the previous same-input suite record for `d9d77154`. All verdicts also agreed with the published short set at `82056b45`. Each JUnit file listed 124 passes. Each Excel report grouped the two passing seeds on 62 test-and-tier rows. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
+
+## Source comparison checkpoint
+
+The comparison at `90d23767` uses the same 1,000 test identities and input SHA-256 values as the suite's published `d9d77154` checkpoint. It runs from source at suite `2fee0671` with the verified UVM 2020.3.1 library and the same 900 s simulator limit. The first 102 completed records matched the reference by verdict and input hash. They comprise 79 runtime matches, three expected compiler rejections and 20 failures. [Published source checkpoint](https://github.com/kurochan001/kirimasim-uvm-tests/blob/5779c6a5/docs/kirimasim-stages.md#december-4-source-runs)
+
+The published checkpoint includes four factory-inventory replays with the runtime diagnostic check reading standard output followed by standard error. Replays of those four inputs at `90d23767` with the same correction also passed. [Runner correction](https://github.com/kurochan001/kirimasim-uvm-tests/commit/4f314994)

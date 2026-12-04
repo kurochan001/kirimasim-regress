@@ -56,3 +56,7 @@ On 2026-12-04 the same Ubuntu 24.04 arm64 VM built kirimasim `90d23767` with GNU
 The follow-up had 18,163 passes, 4,391 unsupported cases and 243 failures. Of the published verdicts, 22,629 were unchanged. There were 52 failures and 85 unsupported cases that became passes. All previous passes remained passes. Another 31 cases from chapter 18 moved from unsupported to fail. The runner reported 23 output differences, five output differences with simulator exit 2 and three accepted designs that the suite expected to reject.
 
 There were no regression errors, timeouts or cleanup errors. The failing verdicts gave the regression exit code 1. JUnit and Excel each retained all 22,797 records.
+
+### macOS replay of the 168 changed verdicts
+
+Both macOS Release builds used AppleClang 21 and the same suite `2400911`. At `90d23767`, all 168 verdicts matched the Linux follow-up for those cases. At `f4010fe9`, all 137 passing verdicts remained passes. Another 16 chapter 18 cases passed, leaving 15 failures in this selection. Both runs kept 168 JUnit and Excel records with zero timeouts or errors.
