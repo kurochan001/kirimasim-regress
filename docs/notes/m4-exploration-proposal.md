@@ -35,3 +35,5 @@ GitLab's macOS jobs 274 and 284 timed out in `test_interrupt_stops_after_the_sch
 - Use a simulated scheduler for the check. That would move coverage to the scheduler rules alone.
 
 On macOS, delay the test's process-list calls with a temporary wrapper and exercise the same CLI test. Run the regular local checks too.
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e518e56`.
