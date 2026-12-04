@@ -507,7 +507,7 @@ What the tool does not do for analog simulations:
 - Waveforms. Whether Surfer reads the output files of SPICE simulators is not confirmed, so `view` is not promised for them.
 - Mixed-signal simulation in one simulator. The corpus couples RTL and SPICE inside its runners, and the tool runs those runners like any other.
 
-Measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance, are candidates for a later milestone. On 2026-12-01 the maintainer approved proposing them. The milestone, and the forms of the values and of the rules, are decided in that proposal.
+Measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance, are proposed for M7. On 2026-12-01 the maintainer approved proposing them. [M7 measurements proposal](notes/m7-measurements-proposal.md)
 
 The corpus has seven examples that run ngspice. `local-spice-regression` judges an RC filter, the delay of an inverter and a ring oscillator by their measured values against formulas and recorded ranges, over corners and Monte Carlo runs; the other six couple ngspice with Icarus Verilog or Verilator. `make_plan.py --examples spice` writes their plan. They are not part of the acceptance of M1.
 
@@ -1313,3 +1313,5 @@ An Ubuntu 24.04 arm64 VM ran all 22,773 tests through kirimasim-regress `d079260
 With kirimasim `90d23767`, M6f found the first difference between two native FST files at 5 ns and opened both files at that time in Surfer 0.7.0. The earlier FST also agreed with kirimasim's VCD on the same digital design. [kirimasim FST acceptance](notes/m6f-fst-comparison-proposal.md#kirimasim-fst)
 
 The kirimasim UVM short set passed on both `d9d77154` and `90d23767` with 124 source trials per build. The two seeds and two tiers agreed with the reference by verdict and input hash. The generated JUnit files recorded all 124 passes and Excel displayed both successful seeds per test and tier. [kirimasim UVM acceptance](notes/m1e-uvm-acceptance.md#kirimasim-short-set)
+
+M7 proposes a generic runner measurement manifest with unit-checked decimal ranges and tolerances and a report from saved evidence. [M7 measurements proposal](notes/m7-measurements-proposal.md)
