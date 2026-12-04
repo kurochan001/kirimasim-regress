@@ -4,6 +4,8 @@
 
 M5a verified the transport on the reference Linux VM. This step connects it to the regression scheduler. [M5a acceptance](m5a-slurm-proposal.md#acceptance-record)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `c19c046`.
+
 ## Choices
 
 - Put the whole regression on a single Slurm node and run its local pool there. Tests in one regression would be limited to that node.

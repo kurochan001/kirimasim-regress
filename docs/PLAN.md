@@ -1252,3 +1252,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `27149d8`. M5a uses Ubuntu 24.04's Slurm packages in a dedicated Linux VM and checks the CLI transport before integrating it with the regression. [M5a proposal](notes/m5a-slurm-proposal.md)
 
 M5a exercised Slurm 23.11.4 on the dedicated VM. The CLI transport verified successful, nonzero and cancelled array elements, a 128 MiB memory request, and serial execution under a single synthetic licence token. It preserves both grouped accounting evidence and cancellation without an element index. [M5a acceptance](notes/m5a-slurm-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `c19c046`. M5b connects the regression coordinator to optional Slurm arrays. [M5b proposal](notes/m5b-slurm-backend-proposal.md)

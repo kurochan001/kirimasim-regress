@@ -1252,3 +1252,5 @@ M3c では `2a9aa2f` の `local-code-coverage` の保存済み証跡を読みま
 2026-12-04 の推奨案への保守者の事前承認を `27149d8` に適用します。M5a は専用の Linux VM 上で Ubuntu 24.04 の Slurm パッケージを使い、回帰への統合前に CLI の呼び出しを検査します。[M5a の提案](notes/m5a-slurm-proposal.ja.md)
 
 M5a は専用 VM の Slurm 23.11.4 で、配列要素の正常終了、非ゼロ終了、取り消し、128 MiB のメモリ要求、模擬ライセンス枠 1 による直列実行を検査しました。範囲で返ったアカウンティングと、要素番号のない取り消しの証跡をそれぞれ保持します。[M5a の受け入れ](notes/m5a-slurm-proposal.ja.md#受け入れの記録)
+
+2026-12-04 の推奨案への保守者の事前承認を `c19c046` に適用します。M5b は回帰の投入先に Slurm の配列を選べるようにします。[M5b の提案](notes/m5b-slurm-backend-proposal.ja.md)
