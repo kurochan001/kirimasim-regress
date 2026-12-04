@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="768" height="546" viewBox="0 0 768 546">
   <title id="title">Development progress</title>
-  <desc id="desc">Status on 2026-12-04. M0 is implemented and completion approval is unrecorded. M1 is accepted. L1 and L2 met their exit criteria. Excel reports in M2 were verified on a temporary share. M3a named goals and Verilator functional and RTL coverage are implemented. The kirimasim part of M3b awaits a coverage file format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. Slurm is selected for M5. M6 is planned.</desc>
+  <desc id="desc">Status on 2026-12-04. M0 is implemented and completion approval is unrecorded. M1 is accepted. L1 and L2 met their exit criteria. Excel reports in M2 were verified on a temporary share. M3a named goals and Verilator functional and RTL coverage are implemented. The kirimasim part of M3b awaits a coverage file format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5a verified the command interface on Slurm 23.11.4. M6 is planned.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
     .section { font-size: 20px; }
@@ -73,7 +73,7 @@
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M5</text>
     <text x="90" y="24" class="label">Cluster regressions</text>
-    <text x="90" y="45" class="state">Slurm selected</text>
+    <text x="90" y="45" class="state">Slurm 23.11.4 CLI checked</text>
   </g>
   <g transform="translate(392 220)" class="future">
     <rect width="354" height="60" rx="8"/>

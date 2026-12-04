@@ -15,7 +15,7 @@ The `kirimasim-regress` command checks a verification plan (`plan validate`), wr
 
 ## Development progress
 
-![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. Slurm is selected for M5.](docs/images/development-progress.svg)
+![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5a verified the command interface on Slurm 23.11.4.](docs/images/development-progress.svg)
 
 [Verification record](docs/PLAN.md#review-record) · [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md)
 
@@ -262,7 +262,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
 | M3 | `run --coverage` collects named log goals (M3a), Verilator functional coverage (M3b) and Verilator 5.052 RTL code coverage (M3c). The kirimasim functional adapter awaits its coverage format. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
 | M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
-| M5 | Slurm selected for cluster regressions on Linux. Backend planning follows M4. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) |
+| M5 | M5a verified the command interface on Slurm 23.11.4. The regression backend follows in M5b. [Scheduler decision](docs/notes/m5-workload-manager-proposal.md) · [M5a acceptance](docs/notes/m5a-slurm-proposal.md#acceptance-record) |
 | M6 | Investigate failures with waveforms, opened in the Surfer viewer at the failure, and with checkpoints and comparisons between runs |
 
 The design plan gives the acceptance criteria for each milestone. openpyxl is required from M1a to read Excel plans, and M2 also uses it for Excel reports. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)

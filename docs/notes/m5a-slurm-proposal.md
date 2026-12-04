@@ -26,3 +26,11 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 
 - Multi-node shared storage, the 26.11 series, and account or partition policies of an operational cluster. Test the exact configuration when it is available.
 - Full regression verdict parity, cancellation of descendants and node-loss recovery. Those belong to the M5b acceptance workload, after the command interface and reference environment are ready.
+
+## Acceptance record
+
+On 2026-12-04, an Ubuntu 24.04.5 arm64 VM ran Slurm client, controller, compute node and SlurmDBD packages `23.11.4-1.2ubuntu5`, Munge `0.5.15-4ubuntu0.1` and MariaDB `10.11.14`. The four-CPU node used `select/cons_tres`, `CR_Core_Memory`, `proctrack/cgroup` and cgroup v2. The accounting service and scheduler were active.
+
+The transport submitted two one-CPU elements with an array cap of two, 128 MiB per element and a single synthetic licence token. One waited while the other ran. Their execution intervals did not overlap. Accounting recorded `COMPLETED 0:0` and `FAILED 7:0`. The worker ran inside a Slurm cgroup. Both an element awaiting a token and an element already running reached `CANCELLED` after the corresponding exact cancellation calls. [Submission](https://slurm.schedmd.com/sbatch.html) · [Accounting](https://slurm.schedmd.com/sacct.html)
+
+On this release, cancelling pending elements can leave an allocation-free row with the base job ID or a grouped row such as `[0-1,3%2]`. A separately removed index can be absent from the grouped row. The transport keeps the unindexed record separate, exposes only the indexed evidence that it has, and retains the accounting exit and signal values, which can both be zero on cancellation.
