@@ -39,7 +39,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 - The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
 - The kirimasim UVM short set matched its reference for 124 source trials per build at `d9d77154` and `90d23767`. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
-- In the 1,000-input kirimasim UVM source comparison, the first 506 completed records matched by verdict and input hash. [UVM source checkpoint](docs/notes/m1e-uvm-acceptance.md#source-comparison-checkpoint)
+- In the 1,000-input kirimasim UVM source comparison, the first 751 completed records matched by verdict and input hash. [UVM source checkpoint](docs/notes/m1e-uvm-acceptance.md#source-comparison-checkpoint)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
 - The 0.4.1 development build `10d5be86` matched that corpus on all 166 verdicts and passed the direct adapter classification check. [0.4.1 development check](docs/notes/m1e-corpus-seed-proposal.md#kirimasim-041-development-check)
 - The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
