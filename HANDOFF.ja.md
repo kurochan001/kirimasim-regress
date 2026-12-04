@@ -36,6 +36,7 @@
 - M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - M3b の Verilator 対応は `8b51e22` で回帰コマンドにつなぎました。M3c の照合では、2 つのビルドの 159・239 ポイントが保存済みカウンターと一致しました。統合した検査ではレビュー済みの除外 4 件を適用し、12 目標すべての到達と報告書の再生成を確かめました。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
+- UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
 
 ## コード
 
@@ -71,22 +72,22 @@ python3 -m venv .venv
 - L2 のパイプライン 6〜9 は `-j 1` と `-j 4` で 166 構成を検査し、すべて固定版の比較元と一致しました。Icarus Verilog は 166 件合格です。`4f29ce63` の kirimasim は 165 件合格で、`local-cordic` の不合格について終了コード 1、最初のエラー、ログを保存しました。パイプライン 5 は M1b の 3 試行を表示し、タイムアウト時の後片付けも通りました。パイプライン 12 と 13 は `2ae6769` でキャンセルと通常の Icarus 実行を確認しました。
 - M2 のパイプライン 16 と 17 は `b857738` で両方の Excel 報告書を確認しました。一時共有フォルダに公開した報告書は GitLab の成果物内のブックと一致し、古い報告書を再公開しても `latest.xlsx` は後の実行を指し続けました。ジョブ ID と結果は `a603c6e` のレビュー記録にあります。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - GitLab の L2 成果物は 30 日保持します。1 成果物のアップロード上限は 2 GiB、受入記録の保管上限は 10 GiB です。約 623 MiB をコミット SHA とパイプライン ID で保管しました。パイプライン 6 の ZIP は再取得して保存済み ZIP と一致しました。日曜 03:00（ローカル時刻）に GitLab のデータと設定を VM の外へバックアップします。初回のバックアップは読み取りを確認しました。 [L2 の実行方法](docs/notes/local-gitlab-ci-proposal.ja.md#l2-の実行)
+- 2026-12-04 のバックアップを分離した GitLab EE 19.6.2 の VM に復元しました。成果物 308 件の整合性検査が通り、ジョブ 39 の ZIP は別途保管していたものと一致しました。[バックアップ復元のリハーサル](docs/notes/local-gitlab-ci-proposal.ja.md#バックアップ復元のリハーサル)
 
 ## 次にすること
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. ローカル GitLab のバックアップを同じ版の別インスタンスに復元し、保存済みの回帰成果物を確認します。[ローカル CI の提案](docs/notes/local-gitlab-ci-proposal.ja.md)
+1. 公開結果と同じ二つのシードと実行階層で、kirimasim の UVM 短縮セット 31 件を照合します。[短縮セットの公開結果](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
 2. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 3. docs/PLAN.md の M1e の未決の点。題材の計画は `args` でシードを渡すので、ツールはその実行をシードなしと見ます。
-4. kirimasim の UVM の 31 件の公開結果を最初の統合確認の比較元に使います。全件の照合には条件の一致する比較元が要ります。kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[短縮セットの公開結果](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
+4. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - このツールを通した kirimasim-tests 全件の Linux 実行。L2 の Linux 検査では M1e の題材を使いました。必要になったら、比較元と同じシミュレータとスイートのコミットで Linux 上の全件を実行します。
 - いちばん新しい main の kirimasim。実行には `4f29ce63` と `5ae30099` を使いました。
-- GitLab のバックアップの復元。同じ版とエディションの別 VM で復元を確認できます。
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方

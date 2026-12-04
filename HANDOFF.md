@@ -36,6 +36,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
+- The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
 
 ## The code
 
@@ -71,22 +72,22 @@ python3 -m venv .venv
 - L2 pipelines 6 through 9 checked 166 configurations at `-j 1` and `-j 4`. All verdicts matched the pinned references. Icarus Verilog passed all 166. kirimasim at `4f29ce63` passed 165 and kept `local-cordic` as a failure with exit status 1, its first error and its logs. Pipeline 5 displayed the three M1b attempts and passed the timeout cleanup check. Pipelines 12 and 13 checked cancellation and a normal Icarus run at `2ae6769`.
 - M2 pipelines 16 and 17 verified both Excel reports at `b857738`. Each report matched the workbook in its GitLab artifact, and republishing the older report left `latest.xlsx` on the second run. The review record at `a603c6e` gives the job IDs and results. [Review record](docs/PLAN.md#review-record)
 - GitLab keeps L2 artifacts for 30 days. The upload cap is 2 GiB per artifact and the acceptance archive has a 10 GiB quota. About 623 MiB was saved by commit SHA and pipeline ID. Pipeline 6's ZIP matched its saved copy when retrieved again. A Sunday 03:00 local-time backup exports GitLab data and settings outside the VM. The first backup was readable. [Running L2](docs/notes/local-gitlab-ci-proposal.md#running-l2)
+- The 2026-12-04 backup restored in an isolated GitLab EE 19.6.2 VM. All 308 artifact records passed integrity checks, and job 39's ZIP matched the independently retained copy. [Backup restore rehearsal](docs/notes/local-gitlab-ci-proposal.md#backup-restore-rehearsal)
 
 ## What comes next
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Rehearse restoring the local GitLab backup to a separate instance of the same version. Verify a saved regression artifact. [Local CI proposal](docs/notes/local-gitlab-ci-proposal.md)
+1. Compare the 31-test kirimasim UVM short set at the published two seeds and two tiers. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
 2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
-4. Use the published 31-test kirimasim UVM short set as a reference for the first integration check. The full-suite comparisons need matching reference runs. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
+4. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
 - The full kirimasim-tests run through the tool on Linux. The L2 Linux checks used the M1e corpus. Repeat the full suite on Linux at the matching simulator and suite commits if needed.
 - kirimasim at its newest main. The runs used `4f29ce63` and `5ae30099`.
-- GitLab backup restore. Rehearse it in a separate VM running the same GitLab version and edition.
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done

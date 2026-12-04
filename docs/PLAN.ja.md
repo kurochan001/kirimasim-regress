@@ -829,6 +829,8 @@ M1e の後に、題材の UVM の例を追加の確認として回します。�
 
 2026-11-30 に、この 8 件を、その計画の形のまま手で実行しました。macOS（arm64）、Python 3.14.7、Verilator 5.054、UVM 1800.2-2020.3.2 です。6 件は、終了コード 0 で終わり、失敗のない `junit.xml` を書きました。2 件は終了コード 1 で終わりました。`local-uvm-coordination`（19 ケースのうち 4）と `local-uvm-reg-sequences`（26 ケースのうち 11）です。どちらの失敗も、カバーグループのビンが食い違うというものです。この 2 件は、もう一度実行しても同じケースが失敗しました。失敗したケースは、Verilator のカバレッジのファイルにある名前を、例に固定で書いてある名前と比べています。Verilator 5.054 は、クラスの中のカバーグループのビンを `coord_pkg::edge_scoreboard::measured.cp_gain.zero` と書きましたが、例は `__vlAnonCG_measured.cp_gain.zero` を期待しています。また、ビンの名前をキー `B` に書きましたが、もう 1 つの例はキー `bin` を読みます。ビンとそのヒットは、そろっていました。1 つ目の例の 23 個のビンは、すべてヒットしています。Verilator 5.054 の変更履歴には、実行時の登録の仕組みなど、カバーグループについての変更が並んでいます。つまり、2 件の失敗は、カウントではなく、カバレッジのファイルの形から来ています。題材が指定する Verilator 5.052 では、同じマシンで 8 件すべてが合格し、カバレッジのファイルには、この 2 件が期待する名前とキー（`__vlAnonCG_measured.cp_gain.zero`、`bin`）がありました。題材の `2a9aa2f` での夜間のジョブは、2026-11-28 には環境の準備の段階で止まりました（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46203008468)）。次の 2026-11-30 の実行は合格しました（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)）。夜間のプロファイル、種 17、UVM のライブラリ 1800.2-2020.3.2、固定のコミットからビルドして 5.052 と確かめた Verilator で、8 件が合格しています。`local-uvm` は、まとめの登録 `local-workflow-regression` の中で実行されました。この実行は、同じ版で照合するときの比較元になります。
 
+2026-12-04 に Verilator 5.052 で 8 件を kirimasim-regress から直列・2 並列で実行し、すべて題材のランナーと一致しました。UVM のパスがなければ計画検査でエラーになりました。[UVM の追加確認](notes/m1e-uvm-acceptance.ja.md)
+
 ## このツールが kirimasim に求めるもの
 
 | 必要なもの | kirimasim | 状態 | 使い始める時期 | それまでの方法 |
@@ -1287,3 +1289,7 @@ M6e は精度が 1 ns と 1 ps の Icarus の実際の VCD を、二つの Surfe
 M6f は Icarus と Verilator の実際の FST で 5 ns の差を求め、ダンプが止まった区間を観測不足として記録し、Icarus の元の FST を別々の Surfer 0.7.0 で開きました。[M6f の受け入れ](notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録)
 
 kirimasim の `90d23767` の仕様には `kirimasim.coverage/1` の初期モデルとマージ規則が入りました。公開出力コマンドと最終的なファイルの詳細は今後決まります。UVM スイートは、31 件をシード 2 種と実行階層 2 通りで実行した 124 試行を公開しました。kirimasim UVM の最初の統合確認に比較元として使えます。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage) · [UVM の比較元](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
+
+GitLab の復元リハーサルでバックアップ時点のコミットを復元し、分離した GitLab EE 19.6.2 の VM からバイト単位で一致する L2 の回帰成果物を取得しました。[バックアップ復元のリハーサル](notes/local-gitlab-ci-proposal.ja.md#バックアップ復元のリハーサル)
+
+Verilator のトリアージ題材では 14 判定が通りました。RTL の変異と参照値の誤りは同じ失敗症状になり、`wave-diff` は RTL の最初の観測差を 45 ns と報告しました。[トリアージ題材の受け入れ](notes/m6a-failure-signatures-proposal.ja.md#題材の受け入れ)

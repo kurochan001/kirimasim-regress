@@ -26,3 +26,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - A symptom's cause without inspection of the stored evidence. Use the grouped attempts as the set to investigate.
+
+## Corpus acceptance
+
+On 2026-12-04 Verilator 5.052 ran lsi-verification-method's `local-failure-triage` at `2a9aa2f`, smoke profile and seed 17. The corpus passed all 14 checks. Three recorded executions were replayed through a regression plan. `triage` and Excel grouped both `CHECK_FAIL TRIAGE_COMPARE` failures together and kept the timed-out attempt as a separate group.
+
+For the RTL mutation and the bad reference value, the failure and corrected runs used byte-identical vectors. Against the corrected RTL run, `wave-diff` first found `TOP.top.pend` changing from 1 to 0 at 45 ns. In the bad-reference run the selected pending and expected signals agreed through the comparison extent at 45 ns, and the report recorded incomplete observations. The original log and the corpus's independent oracle identified the reference error.

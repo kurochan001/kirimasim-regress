@@ -1,0 +1,18 @@
+# M1e 後の UVM 追加確認
+
+[English](m1e-uvm-acceptance.md) · [計画](../PLAN.ja.md#uvm-での追加の確認)
+
+## 入力
+
+- lsi-verification-method の `2a9aa2f08957180e40279b2d0c47845e77c9c3f2` の UVM シミュレーション例 8 件を、nightly プロファイルとランナーのシード 17 で実行しました。計画の生成では、比較元と同じジョブ 10800 秒、コマンド 60 秒、子ジョブ 7200 秒、ビルド 600 秒の上限を指定しました。
+- macOS arm64、Python 3.14.7、Verilator 5.052（`vUNKNOWN-built20261118-ea338be`）を使いました。計画は固定版の Verilator をランナーの検索パスの先頭に置きました。題材の `setup_uvm.py` が SHA-256 を照合し、Accellera UVM 1800.2-2020.3.2 をチェックアウトの外に配置しました。
+
+## 2026-12-04 の結果
+
+- 題材の `tools/run_regression.py` は同じ 8 件を 2 並列で実行し、それぞれの実行、JUnit、構成、ソースのハッシュを検査して `Repository regression: PASS` を返しました。公開済みの nightly の結果とも一致しました。[公開ワークフロー](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)
+- `kirimasim-regress run` は `-j 2`、`-j 1` のどちらも 8 件すべて合格しました。例の名前と判定が題材のランナーと一致しました。どちらの JUnit もテスト 8 件、不合格・エラー・スキップは 0 件でした。両方の Excel 報告書を再生成し、8 件を確認しました。
+- 設定から `uvm_home` だけを外すと、8 件すべてが設定エラーになりました。コマンドは終了コード 2 を返し、回帰の出力先を作りませんでした。
+
+## 未確認
+
+- この確認は macOS で行いました。Linux での照合、複数のツールを使う追加例、新しい版の Verilator は別の検査です。二つの並列数での実行は同じコンパイラーキャッシュを使って順に行ったため、時間は並列化による速度の測定には使いません。

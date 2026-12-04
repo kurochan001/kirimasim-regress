@@ -101,6 +101,12 @@ The maintainer approved the following four requests on 2026-11-29. [Approval rec
 - Run a pipeline on the default branch with `L2_SIMULATOR` set to `icarus` or `kirimasim` and `L2_JOBS` set to the CPU budget. Use `1` and the chosen parallel budget in separate pipelines. Each publishes its JUnit file and the full result directory, including `comparison.json`. The job keeps the regression's exit status. A mismatch makes an otherwise passing job fail.
 - In a regular pipeline on the default branch, start `l2-junit` to check the three M1b attempts and timeout cleanup. The JUnit report uses the parallel run. The downloadable archive holds the serial and parallel results.
 
+## Backup restore rehearsal
+
+On 2026-12-04 the on-demand backup `20261204T014449Z` was restored into a fresh Ubuntu 24.04 arm64 Lima VM. Its GitLab EE 19.6.2 package hash matched the source VM. The restore instance used the backed-up GitLab secrets with its own loopback endpoint and guest firewall. The application, database and decryption checks completed, and the artifact integrity check reported zero failures across 308 records. [GitLab restore procedure][restore]
+
+The restored `main` was `9aebdf3`, the revision at the backup. Pipeline 6 job 39 returned the saved 128,256,977-byte regression archive through the GitLab API. Its SHA-256 matched the independently retained archive. ZIP integrity, `junit.xml` and `results.jsonl` were checked. The short-lived restore token was revoked after retrieval.
+
 ## Sources checked
 
 Checked on 2026-11-29. GitLab feature and administration links below use the 19.6.2 EE tag. Runner links use 19.6.1. The low-memory guide uses the matching Linux package tag. The public edition and pricing pages have no release number.
