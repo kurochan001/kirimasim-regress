@@ -41,6 +41,7 @@
 - kirimasim の UVM 短縮セットは `d9d77154` と `90d23767` の両方で、ソースから実行した各 124 試行が比較元と一致しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
 - Linux で kirimasim `5ae30099` の kirimasim-tests を実行し、22,773 件すべてが夜間の判定と一致しました。JUnit と Excel の両方に全件を記録しました。[Linux での受け入れ](docs/notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
+- Linux で kirimasim `90d23767` の kirimasim-tests 全 22,797 件を実行し、公開結果の合格を全件維持し、合格が 137 件増えました。[Linux での追加確認](docs/notes/m1e-kirimasim-tests.ja.md#kirimasim-040-の-linux-での追加確認)
 - ランナーが計画外の終了コードを返した場合、計画の `first_error_pattern` でログから症状の行を選べます。[ランナーのエラーの受け入れ](docs/notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
 
 ## コード
@@ -89,7 +90,7 @@ python3 -m venv .venv
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
-- kirimasim `90d23767` でのテスト集全件。そのコミットでは題材 166 件を確認し、kirimasim-tests の前回の全件照合は `5ae30099` で行いました。
+- kirimasim `90d23767` での kirimasim-uvm-tests 全件。代表の短縮セットは受け入れに記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方
@@ -120,7 +121,7 @@ python3 -m venv .venv
 | --- | --- | --- |
 | [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099` |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | 受入用の題材 | `2a9aa2f` |
-| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` |
+| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` と `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d` |
 | Icarus Verilog | M1 のもう 1 つのシミュレータ | `ca6b8d376`、14.0 (devel) |
 

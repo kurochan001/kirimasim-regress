@@ -41,6 +41,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The kirimasim UVM short set matched its reference for 124 source trials per build at `d9d77154` and `90d23767`. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
 - The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
+- The Linux follow-up at `90d23767` kept all published passes and added 137 passes in the full 22,797-test kirimasim-tests suite. [Linux follow-up](docs/notes/m1e-kirimasim-tests.md#linux-follow-up-on-kirimasim-040)
 - A plan's `first_error_pattern` can select the symptom from a runner's log when it exits with an unexpected code. [Runner error acceptance](docs/notes/m1e-runner-error-proposal.md#acceptance-record)
 
 ## The code
@@ -89,7 +90,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
-- The full suites against kirimasim `90d23767`. The 166-case corpus comparison used that commit, and the prior full kirimasim-tests comparison used `5ae30099`.
+- The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The representative short set is recorded in the UVM acceptance. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done
@@ -120,7 +121,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 | --- | --- | --- |
 | [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | The acceptance corpus | `2a9aa2f` |
-| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` |
+| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` and `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set |
 | Icarus Verilog | The other simulator of M1 | `ca6b8d376`, 14.0 (devel) |
 

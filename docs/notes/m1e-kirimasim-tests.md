@@ -48,3 +48,11 @@ On 2026-12-04, kirimasim-regress `d079260` ran the same suite on an Ubuntu 24.04
 The run used `-j 4` and took 13 min 2 s. The 17,151 passes, 5,425 unsupported cases and 197 failures each matched the nightly verdict by test name. There were no tool errors or timeouts. The failing simulator verdicts gave the regression exit code 1. The saved JUnit and the Excel Tests sheet each contained 22,773 test records. [Nightly reference](https://github.com/kurochan001/kirimasim-tests/actions/runs/46612025542)
 
 The nightly elapsed time on GitHub's runner was not measured here. The UVM checks have their own record. [UVM acceptance](m1e-uvm-acceptance.md)
+
+## Linux follow-up on kirimasim 0.4.0
+
+On 2026-12-04 the same Ubuntu 24.04 arm64 VM built kirimasim `90d23767` with GNU 13.3.0 and ran suite `2400911` through kirimasim-regress `0577f0c`. The four-place run took 16 min 26 s. The 22,797 test identities matched the published overnight run of kirimasim `5ff8a0ed` with the same suite and compiler version. [Published comparison run](https://github.com/kurochan001/kirimasim-tests/actions/runs/46917455636)
+
+The follow-up had 18,163 passes, 4,391 unsupported cases and 243 failures. Of the published verdicts, 22,629 were unchanged. There were 52 failures and 85 unsupported cases that became passes. All previous passes remained passes. Another 31 cases from chapter 18 moved from unsupported to fail. The runner reported 23 output differences, five output differences with simulator exit 2 and three accepted designs that the suite expected to reject.
+
+There were no regression errors, timeouts or cleanup errors. The failing verdicts gave the regression exit code 1. JUnit and Excel each retained all 22,797 records.
