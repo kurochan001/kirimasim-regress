@@ -15,7 +15,7 @@ The `kirimasim-regress` command checks a verification plan (`plan validate`), wr
 
 ## Development progress
 
-![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 has regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5 has a Slurm backend verified on one Linux node. M6a groups failure symptoms.](docs/images/development-progress.svg)
+![As of 2026-12-04, M0 is implemented, M1 is accepted, L1 and L2 met their exit criteria, and M2 Excel reports were verified on a temporary share. M3a and Verilator's functional and RTL coverage are implemented. The kirimasim part of M3b awaits its coverage format. M4 has regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5 has a Slurm backend verified on one Linux node. M6 groups failure symptoms and compares VCD waveforms.](docs/images/development-progress.svg)
 
 [Verification record](docs/PLAN.md#review-record) · [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md)
 
@@ -263,7 +263,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M3 | `run --coverage` collects named log goals (M3a), Verilator functional coverage (M3b) and Verilator 5.052 RTL code coverage (M3c). The kirimasim functional adapter awaits its coverage format. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
 | M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` runs builds and tests in Slurm arrays. Local parity, resource limits and interruption were verified on one Linux node with Slurm 23.11.4. [M5a command transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
-| M6 | `triage` and Excel reports group failure symptoms in saved regressions. Waveform comparisons, viewer integration and checkpoint work follow. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) |
+| M6 | `triage` groups failure symptoms and `wave-diff` locates the first observed difference between VCD waveforms. Surfer integration and checkpoint work follow. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) · [M6b VCD comparison](docs/notes/m6b-wave-diff-proposal.md) |
 
 The design plan gives the acceptance criteria for each milestone. openpyxl is required from M1a to read Excel plans, and M2 also uses it for Excel reports. The plan's "Approvals this plan needs" lists pending decisions, including contributor rules. [Milestone criteria](docs/PLAN.md#milestones) · [Approvals](docs/PLAN.md#approvals-this-plan-needs)
 

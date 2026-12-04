@@ -21,6 +21,7 @@ from kirimasim_regress import config
 from kirimasim_regress import failure_signatures
 from kirimasim_regress import history
 from kirimasim_regress import seed_advice
+from kirimasim_regress import waveforms
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.layout import EXPLORATION_FIELDS
@@ -116,6 +117,11 @@ def parser():
     triage.add_argument("directory", type=Path)
     triage.add_argument("--earlier", type=Path, action="append", default=[], help="also look for the first occurrence here")
     triage.add_argument("--json", action="store_true", help="write structured failure groups")
+    wave_diff = commands.add_parser("wave-diff", help="find the first observed difference in two VCD waveforms")
+    wave_diff.add_argument("earlier", type=Path)
+    wave_diff.add_argument("later", type=Path)
+    wave_diff.add_argument("--signal", action="append", default=[], help="compare this hierarchical signal; may be repeated")
+    wave_diff.add_argument("--json", action="store_true", help="write the structured waveform comparison")
     return p
 
 
@@ -426,6 +432,22 @@ def triage(args):
     return 0
 
 
+def wave_diff(args):
+    try:
+        found = waveforms.compare(args.earlier, args.later, args.signal)
+    except ValueError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(waveforms.describe(found)))
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -448,5 +470,7 @@ def main(argv=None):
         return seeds(args)
     if args.command == "triage":
         return triage(args)
+    if args.command == "wave-diff":
+        return wave_diff(args)
     p.print_help(sys.stderr)
     return 2

@@ -729,6 +729,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `seeds <directory> [--json]` | Lists failed primary attempts, ranks passing attempts by their saved coverage and suggests a short regression when the evidence supports it. | M4 |
 | `run <plan> --backend slurm --out <directory>` | Submits builds and attempts as Slurm arrays from a Linux host. The tool retains its own verdict, coverage and report rules. | M5b |
 | `triage <directory> [--earlier <directory>] [--json]` | Groups symptoms from saved primary failures and shows their representative attempts and earliest supplied occurrences. | M6a |
+| `wave-diff <earlier.vcd> <later.vcd> [--signal <path>] [--json]` | Locates the first observed difference in VCD digital values and reports incomplete observations. | M6b |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
 
 ## Milestones
@@ -1264,3 +1265,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M6a grouped three native Icarus Verilog failures into two symptoms and regenerated an Excel report with the same groups. The fixture tests also checked plan rule export, an earlier archived occurrence, a distinct known issue, a passing diagnostic, and one group for a failed build. [Failure signatures](notes/m6a-failure-signatures-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `0a42552`. M6b compares the first observed difference between saved VCD waveforms. [M6b proposal](notes/m6b-wave-diff-proposal.md)
+
+M6b compared native Icarus Verilog dumps at 1 ns and 1 ps resolution. The equivalent pair matched through 10 ns, and both the changed Icarus trace and a native Verilator 5.054 pair showed their first difference at 5 ns. A dump-off interval gave incomplete evidence. Fixture tests checked aliases, same-slot changes, shorter traces and invalid declarations or timestamps. [VCD comparison](notes/m6b-wave-diff-proposal.md)
