@@ -163,7 +163,8 @@ class ExplorationTests(unittest.TestCase):
                     time.sleep(0.05)
                 self.assertTrue((self.root / "started").exists())
                 process.send_signal(signal.SIGINT)
-                _, error = process.communicate(timeout=15)
+                # The macOS process-list scan can be slow on a busy runner.
+                _, error = process.communicate(timeout=60)
                 self.assertEqual(process.returncode, 130, error.decode())
             finally:
                 if process.poll() is None:

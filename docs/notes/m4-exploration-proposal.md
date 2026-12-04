@@ -37,3 +37,5 @@ GitLab's macOS jobs 274 and 284 timed out in `test_interrupt_stops_after_the_sch
 On macOS, delay the test's process-list calls with a temporary wrapper and exercise the same CLI test. Run the regular local checks too.
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e518e56`.
+
+With a five-second delay before each macOS process-list query, the original test reproduced the 15 s watchdog timeout. The updated test passed in 26 s and checked exit 130, one scheduled round, the interrupted stop reason and Excel regeneration.
