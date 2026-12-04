@@ -23,7 +23,7 @@
 | M2 | Excel 報告書を実装済み。GitLab CI で、合格・不合格の回帰の報告書を一時共有フォルダに公開した | [M2 の提案](docs/notes/m2-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
 | M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 の機能カバレッジと、5.052 の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。M3b の kirimasim 対応は P5.5 と P10 M2b 待ち | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
 | M4 | 保存済み回帰の比較、実験の証跡、不合格シードの再実行、予算内でのシード探索、短い回帰の候補表示を実装済み | [比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [実験の識別情報](docs/notes/m4-identity-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
-| M5 | Ubuntu 24.04 arm64 の 1 ノードで、Slurm 23.11.4 の `run --backend slurm`、ローカルとの判定の一致、シード探索、資源制限、中断とノード障害時の報告を検証済み | [M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
+| M5 | Ubuntu 24.04 arm64 と Slurm 23.11.4 で `run --backend slurm` を検証済み。NFS を共有する 2 ノードで判定の一致、ワーカーの障害と復旧を確認した | [M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 | M6a | `triage` と Excel が保存済みの失敗を症状ごとにまとめ、代表試行を示す | [失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) |
 | M6b | `wave-diff` が保存済み VCD のデジタル信号値で最初に観測した差の時刻を示す | [VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) |
 | M6c | `view` で Icarus の診断 VCD を Surfer 0.7.0 で開き、失敗の時刻を表示した | [Surfer の受け入れ](docs/notes/m6c-surfer-view-proposal.ja.md#受け入れの記録) |

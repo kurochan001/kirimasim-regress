@@ -1293,3 +1293,5 @@ The upstream specifications at kirimasim `90d23767` describe an initial `kirimas
 The GitLab backup rehearsal restored the exact backed-up revision and retrieved a byte-identical L2 regression artifact from an isolated GitLab EE 19.6.2 VM. [Backup restore rehearsal](notes/local-gitlab-ci-proposal.md#backup-restore-rehearsal)
 
 The native Verilator triage corpus passed 14 checks. Its RTL mutation and reference-error examples shared one failure symptom, while `wave-diff` reported the first observed RTL difference at 45 ns. [Triage corpus acceptance](notes/m6a-failure-signatures-proposal.md#corpus-acceptance)
+
+M5b used two Linux guests sharing NFSv4.2. Both executed an Icarus build produced on one node. The eight verdicts matched local execution. A stopped worker VM produced `NODE_FAIL` and an incomplete report while the other two attempts passed. A new job completed on the restarted peer. [Two-node acceptance](notes/m5b-slurm-backend-proposal.md#two-node-shared-storage)

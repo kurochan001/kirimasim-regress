@@ -26,7 +26,7 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 
 ## Not confirmed
 
-- Real multi-node shared storage and abrupt coordinator death. Keep the array names and IDs available for cleanup. Verify failure handling and node recovery in an operational cluster before relying on it.
+- Abrupt coordinator death and deployment on the operational cluster. Keep the array names and IDs available for cleanup. The two-node acceptance used isolated Linux guests on the same Mac.
 
 ## Acceptance record
 
@@ -35,3 +35,9 @@ On 2026-12-04, one Ubuntu 24.04.5 arm64 node with Slurm 23.11.4 ran the same fix
 Local `-j 2` and Slurm `-j 4` chose the same four exploring seeds in two rounds and stopped at the same reached goal. Slurm allocated one and two CPUs as requested. At `-j 3`, two consecutive two-CPU jobs did not overlap. A separate run held the only synthetic licence token and let three queued elements reach a one-second queue timeout. All three recorded the queue error without starting a worker.
 
 SIGINT cancelled two pending elements and stopped a running simulator stub and its descendant in a separate session. The child recorded SIGINT and was no longer running. The regression returned 130, preserved all three outcomes and verified cleanup. Cancellation from outside the regression produced an error with the scheduler state `CANCELLED`. Marking the dedicated compute node `DOWN` during a separate run produced `NODE_FAIL`, an incomplete regression and a readable report. The node returned to idle through its configured recovery policy and the fixture descendant disappeared.
+
+### Two-node shared storage
+
+Two Ubuntu 24.04 arm64 guests used Slurm 23.11.4 on an isolated Lima network. The controller node had four CPUs, the peer two. The submitter and workers used identical paths for the NFSv4.2 export. A native Icarus Verilog 12.0 run built once on the peer, then executed the shared result on both nodes. The local and Slurm runs at `-j 6` agreed on eight records, including the original failing seed and its passing diagnostic. Accounting recorded one CPU for the build and two for each of the seven test attempts. Both reports and diagnostic VCDs were available. [Lima guest networking](https://lima-vm.io/docs/config/network/user-v2/)
+
+In a separate run, the peer VM stopped during one running array element. `sacct` reported `NODE_FAIL` for that element, the two controller elements passed, and the report regenerated with the regression marked incomplete. When the peer restarted and remounted NFS, a fresh job ran on it and completed. The peer was stopped after the check and the controller returned to its original single-node configuration.

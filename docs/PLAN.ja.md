@@ -1293,3 +1293,5 @@ kirimasim の `90d23767` の仕様には `kirimasim.coverage/1` の初期モデ�
 GitLab の復元リハーサルでバックアップ時点のコミットを復元し、分離した GitLab EE 19.6.2 の VM からバイト単位で一致する L2 の回帰成果物を取得しました。[バックアップ復元のリハーサル](notes/local-gitlab-ci-proposal.ja.md#バックアップ復元のリハーサル)
 
 Verilator のトリアージ題材では 14 判定が通りました。RTL の変異と参照値の誤りは同じ失敗症状になり、`wave-diff` は RTL の最初の観測差を 45 ns と報告しました。[トリアージ題材の受け入れ](notes/m6a-failure-signatures-proposal.ja.md#題材の受け入れ)
+
+M5b では NFSv4.2 を共有する二つの Linux VM を使いました。片方でビルドした Icarus の実行イメージを両側で使い、8 件の判定はローカル実行と一致しました。ワーカーの VM を停止した試験では `NODE_FAIL` と未完了の報告を保存し、残り 2 件は合格しました。再起動したノードでも新たなジョブが完了しました。[2 ノードの受け入れ](notes/m5b-slurm-backend-proposal.ja.md#2-ノードの共有ストレージ)
