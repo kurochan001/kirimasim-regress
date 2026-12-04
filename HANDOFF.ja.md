@@ -28,6 +28,7 @@
 | M6b | `wave-diff` が保存済み VCD のデジタル信号値で最初に観測した差の時刻を示す | [VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) |
 | M6c | `view` で Icarus の診断 VCD を Surfer 0.7.0 で開き、失敗の時刻を表示した | [Surfer の受け入れ](docs/notes/m6c-surfer-view-proposal.ja.md#受け入れの記録) |
 | M6d | `bisect` がビルドエラーを飛ばし、保存済みの Icarus のテストとシードで最初に失敗するコミットを特定した | [二分探索の受け入れ](docs/notes/m6d-bisect-proposal.ja.md#受け入れの記録) |
+| M6e | `wave-diff --view` で Icarus の二つの VCD を別々の Surfer 0.7.0 で開き、同じ 5 ns に合わせた | [2 波形表示の受け入れ](docs/notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録) |
 
 - 2026-12-03 の 23:16（JST）時点で、GitHub とローカル GitLab の `main` は `051599f` で一致しています。GitHub と GitLab のパイプライン 21 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
@@ -47,7 +48,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 146 件 |
+| `tests/` | `unittest` のテスト 149 件 |
 
 ## 準備と検査
 
@@ -74,7 +75,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 比較した二つの波形を、最初に差を観測した時刻に合わせて Surfer で開く方法を提案します。[トリアージ](docs/PLAN.ja.md#トリアージ)
+1. VCD に加えて保存済みの FST 波形を比較する方法を提案します。[トリアージ](docs/PLAN.ja.md#トリアージ)
 2. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 3. docs/PLAN.md の M1e の未決の点。題材の計画は `args` でシードを渡すので、ツールはその実行をシードなしと見ます。
 4. 他を待つもの。kirimasim-uvm-tests は、kirimasim の結果を公開するまで。UVM での追加の確認は、Verilator 5.052 が要ります。kirimasim のいちばん新しい main での照合は、題材の実行がそこでできてから。

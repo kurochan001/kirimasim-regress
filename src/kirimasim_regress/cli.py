@@ -125,6 +125,8 @@ def parser():
     wave_diff.add_argument("later", type=Path)
     wave_diff.add_argument("--signal", action="append", default=[], help="compare this hierarchical signal; may be repeated")
     wave_diff.add_argument("--json", action="store_true", help="write the structured waveform comparison")
+    wave_diff.add_argument("--view", nargs=2, type=int, metavar=("EARLIER_PORT", "LATER_PORT"),
+                           help="open the compared waveforms in two local Surfer viewers")
     view = commands.add_parser("view", help="open the waveform of a saved attempt in local Surfer")
     view.add_argument("directory", type=Path)
     view.add_argument("selection", help="<test>/<seed>[/attempt-<n>]")
@@ -453,6 +455,8 @@ def triage(args):
 
 def wave_diff(args):
     try:
+        if args.view and (args.view[0] == args.view[1] or any(not 1 <= port <= 65535 for port in args.view)):
+            raise ValueError("--view needs two distinct local ports from 1 to 65535")
         found = waveforms.compare(args.earlier, args.later, args.signal)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
@@ -464,7 +468,30 @@ def wave_diff(args):
         print(json.dumps(found, ensure_ascii=False, indent=2))
     else:
         print("\n".join(waveforms.describe(found)))
+    if args.view:
+        return view_comparison(found, (args.earlier, args.later), args.view, args.signal)
     return 0
+
+
+def view_comparison(found, paths, ports, selected):
+    first = found["first_difference"]
+    time_fs = first["time_fs"] if first else None
+    signals = [row["signal"] for row in first["signals"]] if first else list(dict.fromkeys(selected))
+    status = 0
+    for side, path, port in zip(("Earlier", "Later"), paths, ports):
+        endpoint = f"Surfer WCP on 127.0.0.1:{port}"
+        wave = viewer.SavedWave(path.resolve(), signals, None, time_fs, viewer.vcd_scale(path))
+        try:
+            note = viewer.open_wave(wave, port, marker_name="First observed difference")
+        except (OSError, viewer.WcpError) as error:
+            print(f"error: {side} waveform in {endpoint}: {error}", file=sys.stderr)
+            status = 1
+            continue
+        position = f" at {time_fs} fs" if time_fs is not None and note is None else ""
+        print(f"{side} waveform opened in {endpoint}{position}", file=sys.stderr)
+        if note is not None:
+            print(f"{side} waveform at {time_fs} fs: {note}", file=sys.stderr)
+    return status
 
 
 def view(args):

@@ -26,3 +26,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - Viewer versions other than Surfer 0.7.0. Positioning remains a one-time operation. Each viewer can then be navigated independently.
+
+## Acceptance record
+
+On 2026-12-04 two instances of Surfer 0.7.0 on macOS loaded distinct native Icarus 14.0 development VCD files. At the first observed difference, 5 ns, the earlier file used tick 5 and the later file used tick 5000. Both WCP servers acknowledged positioning requests, and the displayed items in each were the differing bus, its mirror and the `First observed difference` marker.
+
+The automated checks cover exact timestamp conversion, a time unrepresentable in one view, equality without positioning, invalid ports and failure of one endpoint with the other view and JSON comparison still available.

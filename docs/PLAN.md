@@ -732,6 +732,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `wave-diff <earlier.vcd> <later.vcd> [--signal <path>] [--json]` | Locates the first observed difference in VCD digital values and reports incomplete observations. | M6b |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens a saved waveform in a local Surfer viewer through WCP and positions it at the recorded first error when the time is available. | M6c |
 | `bisect <plan> --repo <checkout> --good <revision> --bad <revision> --failed <regression> --test <test> --out <directory>` | Replays a saved failing pair using detached worktrees and records the first failing commit or remaining candidates. | M6d |
+| `wave-diff <earlier.vcd> <later.vcd> --view <earlier-port> <later-port>` | Opens both compared waveforms in local Surfer viewers at the first observed difference when representable. | M6e |
 
 ## Milestones
 
@@ -1278,3 +1279,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M6d found the first failing commit in a native Icarus history at seed 7. It skipped a revision with a syntax error and retained the original checkout's local edits. [M6d acceptance](notes/m6d-bisect-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e5515e1`. M6e opens the compared waveforms in two local Surfer viewers at the first observed difference. [M6e proposal](notes/m6e-paired-surfer-proposal.md)
+
+M6e opened actual Icarus VCD files with 1 ns and 1 ps precision in two Surfer 0.7.0 viewers. Both displayed the changed bus and its mirror with a marker and acknowledged cursor and viewport requests at 5 ns. [M6e acceptance](notes/m6e-paired-surfer-proposal.md#acceptance-record)

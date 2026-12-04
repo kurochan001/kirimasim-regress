@@ -115,14 +115,14 @@ class Wcp:
         elif signals or scope:
             raise WcpError("the viewer cannot add the requested signals")
 
-    def position(self, ticks):
+    def position(self, ticks, name):
         legacy = "cursor_set" in self.commands and "set_cursor" not in self.commands
         if "add_markers" not in self.commands or "set_viewport_to" not in self.commands or not (
             legacy or "set_cursor" in self.commands
         ):
             raise WcpError("the viewer does not support the cursor, marker and viewport operations")
         self.command("set_cursor", timestamp=ticks)
-        marker = {"name": "First error", "move_focus": True}
+        marker = {"name": name, "move_focus": True}
         if legacy:
             self.command("add_markers", markers=[{**marker, "time": ticks}])
         else:
@@ -229,7 +229,7 @@ def prepare(directory, selector, waveform=None, signals=None, time_fs=None):
     return SavedWave(path, configured, scope, time_fs if time_fs is not None else recorded, scale)
 
 
-def open_wave(wave, port):
+def open_wave(wave, port, marker_name="First error"):
     with socket.create_connection(("127.0.0.1", port), timeout=COMMAND_TIMEOUT) as stream:
         client = Wcp(stream)
         client.greet()
@@ -239,5 +239,5 @@ def open_wave(wave, port):
             return None
         if not wave.scale or wave.time_fs % wave.scale:
             return "The waveform precision is unavailable or cannot represent the requested position."
-        client.position(wave.time_fs // wave.scale)
+        client.position(wave.time_fs // wave.scale, marker_name)
     return None

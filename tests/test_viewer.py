@@ -12,6 +12,7 @@ import socket
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from openpyxl import load_workbook
 
@@ -155,6 +156,76 @@ class ViewerTests(unittest.TestCase):
             self.assertIsNone(open_wave(SavedWave(path, [], None, None, 1000), listener.getsockname()[1]))
             _, requests = future.result(timeout=6)
         self.assertEqual(requests, [{"type": "command", "command": "load", "source": str(path)}])
+
+    def compare_in_viewers(self, earlier, later, counts, *options):
+        with (socket.create_server(("127.0.0.1", 0)) as left, socket.create_server(("127.0.0.1", 0)) as right,
+              ThreadPoolExecutor(max_workers=2) as pool):
+            ports = [listener.getsockname()[1] for listener in (left, right)]
+            commands = ["load", "add_variables", "cursor_set", "add_markers", "set_viewport_to"]
+            calls = []
+            for listener, count in zip((left, right), counts):
+                listener.settimeout(5)
+                calls.append(pool.submit(fake_viewer, listener, count, commands))
+            result = self.invoke("wave-diff", earlier, later, "--view", *ports, "--json", *options)
+            return result, [call.result(timeout=6)[1] for call in calls]
+
+    def test_wave_diff_shows_the_first_difference_in_each_viewer(self):
+        earlier, later = self.root / "earlier.vcd", self.root / "later.vcd"
+        earlier.write_text(TRACE.replace("1ps", "1ns").replace("#5000 1!", "#5 0!") + "#10\n", encoding="utf-8")
+        later.write_text(TRACE + "#10000\n", encoding="utf-8")
+        (code, out, err), requests = self.compare_in_viewers(earlier, later, (5, 5))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["first_difference"]["time_fs"], 5_000_000)
+        for path, ticks, side in zip((earlier, later), (5, 5000), requests):
+            self.assertEqual([frame["command"] for frame in side],
+                             ["load", "add_variables", "set_cursor", "add_markers", "set_viewport_to"])
+            self.assertEqual(side[0]["source"], str(path))
+            self.assertEqual(side[1]["variables"], ["tb.a"])
+            self.assertEqual(side[2]["timestamp"], ticks)
+            self.assertEqual(side[3]["markers"][0],
+                             {"name": "First observed difference", "move_focus": True, "time": ticks})
+            self.assertEqual(side[4]["timestamp"], ticks)
+
+    def test_wave_diff_opens_views_when_position_is_unavailable(self):
+        earlier, later = self.root / "earlier.vcd", self.root / "later.vcd"
+        earlier.write_text(TRACE.replace("1ps", "1ns").replace("#5000", "#6") + "#10\n", encoding="utf-8")
+        later.write_text(TRACE.replace("#5000", "#5500") + "#10000\n", encoding="utf-8")
+        (code, out, err), (left, right) = self.compare_in_viewers(earlier, later, (2, 5))
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["first_difference"]["time_fs"], 5_500_000)
+        self.assertIn("Earlier waveform at 5500000 fs", err)
+        self.assertEqual([frame["command"] for frame in left], ["load", "add_variables"])
+        self.assertEqual(right[2]["timestamp"], 5500)
+
+        (code, out, err), requests = self.compare_in_viewers(earlier, earlier, (2, 2), "--signal", "tb.b")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["status"], "equal")
+        self.assertTrue(all(side[1]["variables"] == ["tb.b"] for side in requests))
+
+    def test_wave_diff_retains_the_report_and_tries_both_viewers_after_an_error(self):
+        path = self.root / "sample.vcd"
+        path.write_text(TRACE, encoding="utf-8")
+        with socket.create_server(("127.0.0.1", 0)) as available, ThreadPoolExecutor(max_workers=1) as pool:
+            available.settimeout(5)
+            first, second = 1, available.getsockname()[1]
+            code, _, err = self.invoke("wave-diff", path, path, "--view", first, first)
+            self.assertEqual(code, 2)
+            self.assertIn("two distinct local ports", err)
+            call = pool.submit(fake_viewer, available, 1, ["load"])
+            connect = socket.create_connection
+
+            def connect_one(endpoint, **options):
+                if endpoint == ("127.0.0.1", first):
+                    raise ConnectionRefusedError("test viewer unavailable")
+                return connect(endpoint, **options)
+
+            with patch("kirimasim_regress.viewer.socket.create_connection", side_effect=connect_one):
+                code, out, err = self.invoke("wave-diff", path, path, "--view", first, second, "--json")
+            self.assertEqual(code, 1, err)
+            self.assertEqual(json.loads(out)["status"], "equal")
+            self.assertIn("error: Earlier waveform", err)
+            self.assertIn("Later waveform opened", err)
+            self.assertEqual(call.result(timeout=6)[1][0]["source"], str(path))
 
     def test_kirimasim_position_uses_steps_and_precision(self):
         path = self.root / "recorded.fst"

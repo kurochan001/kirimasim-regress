@@ -263,7 +263,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator の機能カバレッジ（M3b）、Verilator 5.052 の RTL コードカバレッジ（M3c）を集計する。kirimasim の機能カバレッジは計測ファイルの仕様待ち。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
 | M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` が予算内でシードを探索し、`seeds` が保存済みカバレッジから短い回帰の候補を示す。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
 | M5 | `run --backend slurm` がビルドとテストを配列で実行する。Slurm 23.11.4 の Linux 1 ノードで、ローカルとの一致、資源制限、中断を検証済み。[M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
-| M6 | `triage` は失敗を症状ごとにまとめ、`wave-diff` は VCD の最初の観測差を示し、`view` は失敗の波形を Surfer で開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) |
+| M6 | `triage` は失敗を症状ごとにまとめる。`wave-diff` は VCD の最初の観測差を求め、その時刻に合わせて二つのファイルを Surfer で開ける。`view` は失敗の波形を開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) · [M6e の 2 波形表示](docs/notes/m6e-paired-surfer-proposal.ja.md) |
 
 設計計画には各マイルストーンの受入条件があります。openpyxl は、Excel の計画を読むために M1a から必須で、M2 では Excel の報告書を書くのにも使います。開発ルールなど、承認待ちの事項は、設計計画の「この計画に必要な承認」にあります。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [必要な承認](docs/PLAN.ja.md#この計画に必要な承認)
 
