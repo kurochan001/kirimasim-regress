@@ -30,6 +30,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6d | `bisect` found the first failing commit for a saved Icarus test and seed, with a build error skipped | [Bisection acceptance](docs/notes/m6d-bisect-proposal.md#acceptance-record) |
 | M6e | `wave-diff --view` opened two Icarus VCD files at the same 5 ns in separate Surfer 0.7.0 views | [Paired views acceptance](docs/notes/m6e-paired-surfer-proposal.md#acceptance-record) |
 | M6f | `wave-diff` compared native Icarus, Verilator and kirimasim FST, and opened original Icarus and kirimasim files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
+| M7 | Runner measurements appeared in Excel with their unit and decimal limits. A real ngspice regression verified the pass, failure and evidence-error paths | [Measurement acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
 
 - At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)

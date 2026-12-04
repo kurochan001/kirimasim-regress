@@ -20,6 +20,12 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 - A rule names a value and a unit. It supplies one or two inclusive bounds, `min` and `max`, or supplies both `target` and a nonnegative absolute `tolerance`. Each value may have one rule. Compare the decimal values directly. The plan can express a relative tolerance by calculating its absolute limit for the given target.
 - For a completed runner, keep the values, checks and diagnostic in its result row. If the runner passed, an out-of-range value fails the attempt. Missing or invalid required evidence gives an error. A runner's own failure, timeout or interruption keeps its classification. JUnit and the Excel report show the numeric verdict, and `report` reads the saved result rows to regenerate a Measurements sheet with attempt and seed provenance.
 
+For example, put the following in a runner test and write the `t50` value in seconds. A decimal string may contain up to 128 characters and the scientific exponent after normalization is limited to ±10,000.
+
+```toml
+measurements = { manifest = "measurements.json", rules = [{ name = "t50", unit = "s", target = "6.931471805599453e-5", tolerance = "6.932e-8" }] }
+```
+
 ## Acceptance
 
 - Round-trip the opt-in through JSON, TOML and Excel plans. Check equal bounds, a value on the tolerance boundary, a value below or above a limit, missing and mislabelled units, invalid evidence, and a runner failure with valid evidence.
@@ -28,3 +34,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Open follow-ups
 
 - Unit conversion, aggregation across draws, mixed-signal waveforms and a SPICE-specific adapter can be proposed separately if a workflow asks for them.
+
+## Acceptance record
+
+On 2026-12-04 the regression ran the pinned ngspice 47 corpus with its smoke profile and seed 17. Three attempts each passed all 32 checks of the original runner. The plan accepted the RC delay and inverter fall delay in the control, failed an intentionally tighter RC tolerance, and reported an evidence error for a mismatched RC unit. The raw RC delay was `6.931444484815207e-5` s and the inverter fall delay was `5.8172188671238004e-11` s.
+
+The regression returned 1. JUnit recorded one pass, one failure and one error. Excel listed the six measurements and their checks. Automated tests covered exact decimal boundaries, missing or nonfinite evidence, runner error precedence, JSON, TOML, CSV and both workbook languages. The saved rows still regenerated the report after removing an original measurement manifest from the test fixture.

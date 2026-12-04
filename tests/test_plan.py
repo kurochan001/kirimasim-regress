@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from kirimasim_regress import cli, config  # noqa: E402
 from kirimasim_regress.plan import values as v  # noqa: E402
 from kirimasim_regress.plan.check import Problems  # noqa: E402
+from kirimasim_regress.plan.export import to_toml, to_xlsx, workbook_rows  # noqa: E402
 from kirimasim_regress.plan.model import check_model, seed_list, to_json  # noqa: E402
 from kirimasim_regress.plan.read import read_plan  # noqa: E402
 
@@ -282,6 +283,30 @@ class FormTests(unittest.TestCase):
                 plan, problems = read(path, mapping=self.root / "mapping.toml" if name == "mapping file" else None)
                 self.assertEqual(messages(problems, "error"), [])
                 self.assertEqual(to_json(plan.model), expected)
+
+    @needs_openpyxl
+    def test_measurement_rules_round_trip_in_each_plan_format(self):
+        declaration = ('measurements = { manifest = "results/measured.json", rules = ['
+                       '{ name = "rise", unit = "s", min = "1.2e-8", max = "1.2e-8" }, '
+                       '{ name = "delay", unit = "ns", target = "2.6", tolerance = "0.01" }] }\n')
+        plan, problems = read(self.toml(TOML + declaration))
+        self.assertEqual(messages(problems), [])
+        model = plan.model
+        self.assertEqual(model["item"][1]["test"][0]["measurements"]["rules"][0]["min"], "1.2e-8")
+        paths = [self.toml(to_toml(model, "master.xlsx"), "copy.toml")]
+        json_path = self.root / "plan.json"
+        json_path.write_text(to_json(model), encoding="utf-8")
+        paths.append(json_path)
+        for language in ("en", "ja"):
+            path = self.root / f"measurements-{language}.xlsx"
+            to_xlsx(model, path, headings=language)
+            paths.append(path)
+        paths.append(self.write_csv(workbook_rows(model)))
+        for path in paths:
+            with self.subTest(path=path.name):
+                loaded, issues = read(path)
+                self.assertEqual(messages(issues), [])
+                self.assertEqual(to_json(loaded.model), to_json(model))
 
     @needs_openpyxl
     def test_cells_by_the_rules_of_the_plan(self):

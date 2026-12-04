@@ -15,6 +15,7 @@ import tomllib
 from kirimasim_regress import failure_signatures
 from kirimasim_regress.wave_artifacts import report_command
 from kirimasim_regress.plan.check import Problems
+from kirimasim_regress.plan.measurement_rules import LIMIT_FIELDS
 from kirimasim_regress.plan.model import check_model, digest, effective, seed_list, tests
 from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMARY, FAILURE, REFERENCES,
@@ -465,6 +466,35 @@ def code_goal_rows(coverage):
     return rows
 
 
+def measurement_rows(records):
+    rows = [("Item", "Test", "Seed", "Attempt", "Result", "Measurement", "Value", "Unit",
+             "Expected unit", "Minimum", "Maximum", "Target", "Tolerance", "Status", "Detail", "Evidence")]
+    for attempt in records:
+        if "measurements" not in attempt:
+            continue
+        evidence = attempt["measurements"]
+        try:
+            prefix = (attempt["item"], attempt["test"], seed_text(attempt["seed"]),
+                      attempt["attempt"], result_label(attempt))
+            directory = relative_file(attempt["directory"])
+            manifest = relative_file(evidence["manifest"])
+            path = f"{directory}/out/{manifest}" if directory and manifest else None
+            observations = evidence["observations"]
+            if not isinstance(observations, list) or not isinstance(evidence["error"], str) or not manifest:
+                raise ValueError("invalid evidence fields")
+            if not observations:
+                detail = evidence["error"]
+                rows.append((*prefix, *(None,) * 8, "error" if detail else "no values", detail, path))
+            for entry in observations:
+                rule = entry["rule"] or {}
+                options = (rule.get("unit"), *(rule.get(field) for field in LIMIT_FIELDS))
+                rows.append((*prefix, entry["name"], entry["value"], entry["unit"], *options,
+                             entry["status"], entry["detail"], path))
+        except (TypeError, KeyError, AttributeError, ValueError) as error:
+            raise ValueError(f"{attempt['test']}: invalid saved measurements: {error}") from None
+    return rows if len(rows) > 1 else None
+
+
 def create_report(directory, out=None, source=None, mapping=None, generic=False, template=None, report_map=None):
     """Generate a new workbook and return its path."""
     if bool(template) != bool(report_map) or (generic and template):
@@ -501,6 +531,8 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
         sheets["Functional coverage"] = functional_goal_rows(functional)
     if code is not None:
         sheets["RTL coverage"] = code_goal_rows(code)
+    if measured := measurement_rows(records):
+        sheets["Measurements"] = measured
     with TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as temporary:
         workbook = Path(temporary) / "report.xlsx"
         if copying or template is not None:

@@ -340,7 +340,7 @@ Many verification repositories already have one runner script per test, which bu
 - The environment. `env` sets variables and `path` puts directories at the front of `PATH`, for one test or in the plan's defaults. Nothing else of the environment is changed.
 - JUnit. `junit` names the file, relative to the output directory. The test passes only when the file is there, holds at least one test case, and reports no failure and no error. A skipped case fails the test unless the test sets `junit_skipped = "allow"`. A file that is missing or cannot be read gives the class error.
 - Waveforms. `wave_arg` gives the arguments that a diagnostic rerun adds, such as `--wave` (M1b). A test without it is rerun unchanged.
-- What the tool sees. For a runner script the tool sees one exit code and one JUnit file, not each simulation inside the script. Seeds, first errors and coverage inside the script stay the script's own; the report gives the numbers of the JUnit file's cases.
+- What the tool sees. A runner script has one verdict per attempt based on its exit code and any declared evidence. With `measurements`, a runner can save named numeric values and have the plan judge limits. [Measurement format](notes/m7-measurements-proposal.md#recommended-interface)
 
 Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1e uses that repository's commands as they are, written by `tools/kirimasim_shims.py` ([M1e proposal](notes/m1e-proposal.md)).
 
@@ -500,14 +500,13 @@ No adapter of this tool runs SPICE, and kirimasim does not simulate analog circu
 - Analyses that do not end. A transient analysis that does not converge, or does not end, meets the test's `timeout`, and the tool ends it with every process it started.
 - The simulator. A SPICE simulator is found on `PATH`, like any command of a runner script. Commercial SPICE simulators are not run in this repository (principle 2); a team runs them through its own scripts or a local adapter.
 
-What the tool does not do for analog simulations:
+M7 can save and independently judge measured values. Declare `measurements` on a runner test and write a versioned JSON manifest under the attempt's `out/`. The plan can specify an inclusive lower or upper bound, or a target with an absolute tolerance. The feature applies to any runner that writes the manifest. [Measurement format and ngspice acceptance](notes/m7-measurements-proposal.md)
 
-- Judge a measured value. The script compares values with their ranges or tolerances, and the tool sees its verdict. The report gives the numbers of the JUnit file's cases, not the values.
+- A completed runner's own verdict takes precedence. For an otherwise passing attempt, a value outside its limits is a failure. Missing or invalid evidence, including a unit that differs from the plan, gives an error.
+- The report records original decimal strings and units in the Measurements sheet with the item, test, seed, attempt and each rule's status.
 - Coverage. The three kinds of coverage of this plan are those of digital designs.
 - Waveforms. Whether Surfer reads the output files of SPICE simulators is not confirmed, so `view` is not promised for them.
 - Mixed-signal simulation in one simulator. The corpus couples RTL and SPICE inside its runners, and the tool runs those runners like any other.
-
-Measured values in the results and the report, and rules of the plan that judge a value against a range or a tolerance, are proposed for M7. On 2026-12-01 the maintainer approved proposing them. [M7 measurements proposal](notes/m7-measurements-proposal.md)
 
 The corpus has seven examples that run ngspice. `local-spice-regression` judges an RC filter, the delay of an inverter and a ring oscillator by their measured values against formulas and recorded ranges, over corners and Monte Carlo runs; the other six couple ngspice with Icarus Verilog or Verilator. `make_plan.py --examples spice` writes their plan. They are not part of the acceptance of M1.
 
@@ -638,6 +637,8 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `coverage/` | `coverage.json` records named log goals, `functional.json` records functional coverage and `code.json` records RTL coverage. Each keeps a plan digest and evidence. |
 | `seeds.toml` | From M4: the seeds that failed, in the form of the plan, each with the command that runs it again |
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
+
+For a runner that declares `measurements`, the result row also keeps the relative manifest path, original values, applied rules, statuses and diagnostics. The Excel report regenerates the Measurements sheet from those rows.
 
 As a tree, with the milestone that adds a part where it is not M1:
 
@@ -773,6 +774,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M4 · Exploring seeds | Run seeds in rounds until goals are met or the budget is spent. List failed seeds and rank runs by the coverage they add. | With the same master seed, fixed round or seed budget and repeatable outcomes, compare `-j 1` and `-j N` without a binding time limit. The full seed lists and stopping round agree. With a binding wall-clock budget, compare seeds for the rounds both completed. For the fixed-budget example, check the stopping round, ranking and smallest set against a hand calculation. |
 | M5 | Slurm for cluster regressions on Linux. M5a verifies the command transport. M5b integrates regression jobs and verifies verdict parity and cleanup. [Selection](notes/m5-workload-manager-proposal.md) · [M5a](notes/m5a-slurm-proposal.md) | Verify arrays, resource limits, accounting, interruption and node-loss reporting against the local backend. |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, opening a failure in the Surfer waveform viewer, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P9 or P11 wait for them, the others can come after M4 |
+| M7 | Named measurements from runner scripts, unit checks, decimal limits and an Excel sheet | Compare real ngspice RC and inverter measurements with their references. Preserve passing, out-of-range and evidence-error cases in JUnit and regenerated Excel. [M7 acceptance](notes/m7-measurements-proposal.md#acceptance-record) |
 
 ## Triage
 
@@ -1317,3 +1319,5 @@ The kirimasim UVM short set passed on both `d9d77154` and `90d23767` with 124 so
 M7 proposes a generic runner measurement manifest with unit-checked decimal ranges and tolerances and a report from saved evidence. [M7 measurements proposal](notes/m7-measurements-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `b970b26`. M7 will judge optional runner measurements using the versioned manifest and decimal limits. [M7 measurements proposal](notes/m7-measurements-proposal.md)
+
+M7 recorded `t50` and `tphl` from the pinned ngspice runner. Nominal limits passed, a tightened tolerance failed, and mismatched units gave an error. Excel kept all six observations and JUnit kept the three attempt verdicts. [M7 acceptance](notes/m7-measurements-proposal.md#acceptance-record)

@@ -221,6 +221,77 @@ first_error_pattern = "^different line$"
         self.assertEqual(code, 2)
         self.assertIn("first_error_pattern", stdout + err)
 
+    def test_decimal_measurements_judge_the_attempt_and_survive_report_regeneration(self):
+        from openpyxl import load_workbook
+
+        script = self.root / "scripts" / "measure.py"
+        script.write_text(textwrap.dedent('''
+            import argparse
+            import json
+            from pathlib import Path
+            parser = argparse.ArgumentParser()
+            parser.add_argument("--out", type=Path)
+            parser.add_argument("value")
+            parser.add_argument("unit")
+            parser.add_argument("exit", type=int)
+            args = parser.parse_args()
+            args.out.mkdir()
+            if args.value != "absent":
+                (args.out / "values.json").write_text(json.dumps({
+                    "schema": "kirimasim-regress.measurements/1",
+                    "values": [{"name": "gain", "unit": args.unit, "value": args.value}],
+                }))
+            if args.exit:
+                print("runner failed independently")
+            raise SystemExit(args.exit)
+        '''), encoding="utf-8")
+        edge = "1.00000000000000000000000000001"
+        outside = "1.00000000000000000000000000002"
+        tolerance = {"name": "gain", "unit": "1", "target": "1", "tolerance": "1e-29"}
+        exact = {"name": "gain", "unit": "1", "min": edge, "max": edge}
+        cases = {
+            "boundary": (edge, "1", 0, tolerance, "pass"),
+            "exact": (edge, "1", 0, exact, "pass"),
+            "too-high": (outside, "1", 0, tolerance, "fail"),
+            "wrong-unit": (edge, "V", 0, tolerance, "error"),
+            "absent": ("absent", "1", 0, tolerance, "error"),
+            "nonfinite": ("NaN", "1", 0, tolerance, "error"),
+            "runner-fails": (outside, "1", 7, tolerance, "fail"),
+            "observe": (outside, "1", 0, None, "pass"),
+        }
+        tests = [{"name": name, "script": "scripts/measure.py", "args": [value, unit, str(exit_code)],
+                  "measurements": {"manifest": "values.json", "rules": [rule] if rule else []}}
+                 for name, (value, unit, exit_code, rule, _) in cases.items()]
+        plan = self.root / "measurements.json"
+        plan.write_text(json.dumps({"plan": {"name": "gain"}, "defaults": {"out_arg": "--out", "timeout": "15s"},
+                                    "item": [{"id": "numeric", "test": tests}]}), encoding="utf-8")
+        out = self.root / "out"
+        code, stdout, error = self.run_cli("run", plan, "--out", out, "-j", 2)
+        self.assertEqual(code, 1, stdout + error)
+        results = {row["test"]: row for row in self.results(out)}
+        self.assertEqual({name: row["class"] for name, row in results.items()},
+                         {name: definition[-1] for name, definition in cases.items()})
+        self.assertEqual(results["runner-fails"]["first_error"], "runner failed independently")
+        self.assertEqual(results["runner-fails"]["measurements"]["observations"][0]["status"], "fail")
+        self.assertEqual(results["observe"]["measurements"]["observations"][0]["status"], "observed")
+        junit = ET.parse(out / "junit.xml").getroot()
+        self.assertEqual((junit.get("tests"), junit.get("failures"), junit.get("errors")), ("8", "2", "3"))
+
+        manifest = out / results["boundary"]["directory"] / "out" / "values.json"
+        manifest.rename(manifest.with_suffix(".unused"))
+        code, _, error = self.run_cli("report", out)
+        self.assertEqual(code, 0, error)
+        with (out / "report.xlsx").open("rb") as stream:
+            workbook = load_workbook(stream, read_only=True)
+            headings, *rows = workbook["Measurements"].values
+            by_test = {row[1]: dict(zip(headings, row)) for row in rows}
+            self.assertEqual(by_test["boundary"]["Value"], edge)
+            self.assertEqual(by_test["boundary"]["Status"], "pass")
+            self.assertEqual(by_test["wrong-unit"]["Expected unit"], "1")
+            self.assertEqual(by_test["wrong-unit"]["Unit"], "V")
+            self.assertIn("missing file", by_test["absent"]["Detail"])
+            workbook.close()
+
     def test_a_timeout_ends_a_stray_child_while_a_parallel_job_passes(self):
         pids = self.root / "child.pid"
         plan = self.plan(PLAN.replace('seeds = [1, 2]', 'seeds = [1]\n  args = ["--sleep", "3"]').replace(

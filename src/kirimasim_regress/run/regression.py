@@ -34,7 +34,7 @@ from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage
+from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage, measurements
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
@@ -96,6 +96,7 @@ class Run:
     timeout: object = None
     known: bool = False
     scheduler: dict = field(default_factory=dict)
+    measurements: dict | None = None
 
     @property
     def seed_name(self):
@@ -376,6 +377,10 @@ class Regression:
                     run.exit_code, log, run.spec.get("pass", {}), junit, run.spec.get("junit_skipped") == "allow",
                     first_error_pattern=run.spec.get("first_error_pattern"))
                 run.first_error = follow_see(run.first_error, run.directory / "out")
+                if "measurements" in run.spec:
+                    run.measurements = measurements.collect(run.directory, self.options.out, run.spec["measurements"])
+                    if run.klass == "pass" and (measurement_verdict := measurements.verdict(run.measurements)):
+                        run.klass, run.reason, run.first_error = measurement_verdict
         else:
             run.klass, run.reason = klass, reason
         if run.klass == "fail" and "known_issue" in run.spec:
@@ -395,6 +400,8 @@ class Regression:
                           for kind, found in run.inputs.items()}}
         if run.scheduler:
             row["scheduler"] = run.scheduler
+        if run.measurements is not None:
+            row["measurements"] = run.measurements
         if run.wave and run.directory:
             waveform = run.directory / "wave.vcd"
             if f"--wave={waveform}" in run.command and waveform.is_file():

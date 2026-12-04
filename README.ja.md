@@ -15,7 +15,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は公開出力機能待ち。M4 は回帰の比較・再実行、予算内でのシード探索、短い回帰の候補表示に対応。M5 の Slurm バックエンドは NFS を共有する Linux の 2 ノードで検証済み。M6 は失敗の分類、VCD・FST の比較と Surfer 表示、Git の二分探索に対応。](docs/images/development-progress.ja.svg)
+![2026-12-04 時点で M0 は実装済み、M1 は受け入れ済み、L1・L2 は終了条件を達成。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は公開出力機能待ち。M4 は回帰の比較・再実行、予算内でのシード探索、短い回帰の候補表示に対応。M5 の Slurm バックエンドは NFS を共有する Linux の 2 ノードで検証済み。M6 は失敗の分類、VCD・FST の比較と Surfer 表示、Git の二分探索に対応。M7 はランナーの測定値を記録し、十進数の限界を判定。](docs/images/development-progress.ja.svg)
 
 [検証記録](docs/PLAN.ja.md#レビューの記録) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md)
 
@@ -264,6 +264,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` が予算内でシードを探索し、`seeds` が保存済みカバレッジから短い回帰の候補を示す。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
 | M5 | `run --backend slurm` がビルドとテストを配列で実行する。NFS を共有する Linux の 2 ノードで Slurm 23.11.4 を使い、ローカルとの判定の一致、ワーカーの障害と復旧を検証済み。[M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 | M6 | `triage` は失敗を症状ごとにまとめる。`wave-diff` は VCD または FST の最初の観測差を求め、その時刻に合わせて二つのファイルを Surfer で開ける。`view` は失敗の波形を開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) · [M6e の 2 波形表示](docs/notes/m6e-paired-surfer-proposal.ja.md) · [M6f の FST 比較](docs/notes/m6f-fst-comparison-proposal.ja.md) |
+| M7 | ランナーの測定値に、単位、十進数の範囲、絶対許容差を指定できる。JUnit に判定を、Excel に測定値と規則を記録する。[ngspice の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 
 設計計画には各マイルストーンの受入条件があります。openpyxl は、Excel の計画を読むために M1a から必須で、M2 では Excel の報告書を書くのにも使います。開発ルールなど、承認待ちの事項は、設計計画の「この計画に必要な承認」にあります。[マイルストーンの受入条件](docs/PLAN.ja.md#マイルストーン) · [必要な承認](docs/PLAN.ja.md#この計画に必要な承認)
 

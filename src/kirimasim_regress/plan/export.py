@@ -137,7 +137,7 @@ def cell(key, value):
         return f"./{name}" if name.casefold() == "stdout" else name
     if key == "functional_coverage":
         return value["manifest"]
-    if key == "code_coverage":
+    if key in ("code_coverage", "measurements"):
         return json.dumps(value, ensure_ascii=False)
     if key == "coverage.goals" and isinstance(value, list):
         return json.dumps(value, ensure_ascii=False)
