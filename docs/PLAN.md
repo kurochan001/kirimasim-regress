@@ -926,7 +926,7 @@ The review of 2026-12-01 found these points that the plan leaves open. Each is d
 - M1c. Whether the coverage goals of a run without `--coverage` are "not measured", and fail their items, or are not checked. The exit codes say "applicable required goals" without defining them. Decided on 2026-12-01: without `--coverage` the goals are not checked, the summary says so, and the exit code does not change.
 - M1c. Which element of `junit.xml` each class and a known failure take,, and how a failed build shows there. Decided on 2026-12-01: a known failure is a `failure` (with `--allow-known`, `skipped`) whose message names the issue; a failed build is a `failure` of the test case `<build>/build` and of its tests.
 - M1c. The first error of a runner-script test. The runner's output often names only a file: for `local-cordic` it says "build failed; see" a build log under `out/`. M1e asks the report for that first error. Decided on 2026-12-01: when the first message names a file with "see", the tool adds the first line with "error" from that file in the attempt's `out/`.
-- M1e. The corpus plan passes its seed in `args`, so the tool sees its runs as "unseeded". `seeds` with `seed_arg = "--seed={seed}"` would give the seed to the tool, which needs the form of a list of one seed above.
+- M1e. Decided on 2026-12-04. For a corpus plan that records the runner seed, use `make_plan.py --record-seed`. It writes a one-element `seeds` list and `seed_arg = "--seed={seed}"` for profile-aware runners. [Seed recording](notes/m1e-corpus-seed-proposal.md)
 
 ## Why it is designed this way
 
@@ -1297,3 +1297,5 @@ The native Verilator triage corpus passed 14 checks. Its RTL mutation and refere
 M5b used two Linux guests sharing NFSv4.2. Both executed an Icarus build produced on one node. The eight verdicts matched local execution. A stopped worker VM produced `NODE_FAIL` and an incomplete report while the other two attempts passed. A new job completed on the restarted peer. [Two-node acceptance](notes/m5b-slurm-backend-proposal.md#two-node-shared-storage)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `4f69d79`. The corpus example generator will offer explicit seed recording with `--record-seed`. [Seed proposal](notes/m1e-corpus-seed-proposal.md)
+
+With kirimasim `90d23767`, the corpus runner and the two generated plans matched all 166 verdicts. The explicit plan recorded seed 17 on every attempt and successfully replayed the original failing pair. [Seed acceptance](notes/m1e-corpus-seed-proposal.md#acceptance-record)

@@ -37,6 +37,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 - The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
+- The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
 
 ## The code
 
@@ -50,7 +51,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 151 tests with `unittest` |
+| `tests/` | 153 tests with `unittest` |
 
 ## Set up and check
 
@@ -80,14 +81,13 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 
 1. Compare the 31-test kirimasim UVM short set at the published two seeds and two tiers. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
 2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
-3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
-4. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+3. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
 - The full kirimasim-tests run through the tool on Linux. The L2 Linux checks used the M1e corpus. Repeat the full suite on Linux at the matching simulator and suite commits if needed.
-- kirimasim at its newest main. The runs used `4f29ce63` and `5ae30099`.
+- The full suites against kirimasim `90d23767`. The 166-case corpus comparison used that commit, and the prior full kirimasim-tests comparison used `5ae30099`.
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done

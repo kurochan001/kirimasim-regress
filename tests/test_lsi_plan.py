@@ -108,6 +108,78 @@ class MakePlanTests(unittest.TestCase):
         self.assertEqual(json.loads(make_plan.to_json(plan)), plan)
         self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
 
+    def test_record_seed_keeps_seed_zero_and_leaves_unseeded_runners_unseeded(self):
+        runner = '''import argparse
+from pathlib import Path
+parser = argparse.ArgumentParser()
+parser.add_argument("--profile")
+parser.add_argument("--seed", type=int)
+parser.add_argument("--out", type=Path)
+args = parser.parse_args()
+assert (args.profile, args.seed) in ((None, None), ("smoke", 0))
+args.out.mkdir(parents=True, exist_ok=True)
+(args.out / "junit.xml").write_text('<testsuite><testcase name="fixture"/></testsuite>')
+'''
+        entries = [dict(REGISTRY["examples"][1], profile=False, options=[]),
+                   dict(REGISTRY["examples"][0], matrix={}, options=[])]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools").mkdir()
+            (root / "tools/regressions.json").write_text(json.dumps(dict(REGISTRY, examples=entries)), encoding="utf-8")
+            for entry in entries:
+                script = root / entry["script"]
+                script.parent.mkdir(parents=True)
+                script.write_text(runner, encoding="utf-8")
+            plan_path = root / "plan.json"
+            result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", root, "--out", plan_path,
+                                     "--record-seed", "--seed", "0"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            plan = json.loads(plan_path.read_text(encoding="utf-8"))
+            self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+            plain, seeded = [item["test"][0] for item in plan["item"]]
+            self.assertNotIn("seeds", plain)
+            self.assertEqual((seeded["seeds"], seeded["seed_arg"], seeded["args"]),
+                             ([0], "--seed={seed}", ["--profile", "smoke"]))
+            config, out = root / "config.toml", root / "result"
+            config.touch()
+            env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+            result = subprocess.run([sys.executable, "-m", "kirimasim_regress", "run", plan_path,
+                                     "--root", root, "--config", config, "--out", out],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            rows = {row["test"]: row for line in (out / "results.jsonl").read_text().splitlines()
+                    if (row := json.loads(line))["kind"] == "test"}
+            self.assertIsNone(rows["a-plain"]["seed"])
+            self.assertEqual(rows["b-matrix"]["seed"], 0)
+            self.assertIn("--seed=0", rows["b-matrix"]["command"])
+
+    @needs_openpyxl
+    def test_record_seed_round_trips_from_each_workbook_heading_set(self):
+        plan, _, _ = self.plan(record_seed=True, seed=0)
+        self.assertEqual(plan["defaults"]["seeds"], [0])
+        self.assertEqual(plan["defaults"]["seed_arg"], "--seed={seed}")
+        entries = [dict(REGISTRY["examples"][1], profile=False, matrix={"depth": [1]}), REGISTRY["examples"][0]]
+        mixed, _, _ = self.plan(registry=dict(REGISTRY, examples=entries), record_seed=True, seed=0)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+
+            def read(path):
+                result = subprocess.run([sys.executable, "-m", "kirimasim_regress", "plan", "export", path, "--json"],
+                                        env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return json.loads(result.stdout)
+
+            for name, value in (("shared", plan), ("mixed", mixed)):
+                toml = root / f"{name}.toml"
+                toml.write_text(make_plan.to_toml(value), encoding="utf-8")
+                expected = read(toml)
+                for language in ("en", "ja"):
+                    with self.subTest(name=name, language=language):
+                        workbook = root / f"{name}-{language}.xlsx"
+                        workbook.write_bytes(make_plan.to_xlsx(value, language))
+                        self.assertEqual(read(workbook), expected)
+
     def test_toml_preserves_empty_arrays(self):
         plan, _, _ = self.plan()
         plan["item"][0]["test"] = []

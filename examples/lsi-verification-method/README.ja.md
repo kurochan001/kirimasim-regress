@@ -16,6 +16,8 @@ python3 examples/lsi-verification-method/make_plan.py \
 
 生成した計画のスクリプトパスは、題材のチェックアウトを基準とします。この例のように計画ファイルをチェックアウトの外に書く場合、M1 の実行コマンドには `--root ../lsi-verification-method` を指定します。
 
+`--record-seed` を付けると、プロファイルに対応する各試行にランナーのシードを記録します。`--seed 17 --record-seed` で生成した計画は `seeds = [17]` と `seed_arg = "--seed={seed}"` を使います。出力先と報告書にシード 17 が入り、`run --rerun` で保存済みの組を再実行できます。[シードの記録](../../docs/notes/m1e-corpus-seed-proposal.ja.md)
+
 ## 計画に書くもの
 
 計画の形は、[M1a の提案](../../docs/notes/m1a-proposal.ja.md#計画のモデル)のモデルに従い、`kirimasim-regress plan validate` がそれを読みます。下の表の `plan`、`defaults`、`item`、`test` は、TOML ではそれぞれ `[plan]`、`[defaults]`、`[[item]]`、`[[item.test]]` のテーブルです。ブックでは、`plan` のキーはシート `about` の行で、テストはシート `plan` の行です。列は ID、Title、Test、Script、Args です。すべてのテストで同じ値のフィールド（ここでは `timeout`、`out_arg`、`timeout_arg`、`junit`、`pass.exit_codes`。与えたときは `command_timeout` も）は、既定値に 1 回だけ書きます。`[defaults]` と、ブックのシート `defaults` です。テストによって違うフィールドは各テストに残り、ブックではその名前の列になります。そのため 3 つの形は同じ計画を持ち、`plan export --json` はどれからも同じ JSON を書きます。

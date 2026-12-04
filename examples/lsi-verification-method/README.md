@@ -16,6 +16,8 @@ An `--out` ending in `.xlsx` writes the plan as an Excel workbook. This needs op
 
 Script paths in the generated plan are relative to the corpus checkout. When the plan is written outside that checkout as above, the planned M1 run command needs `--root ../lsi-verification-method`.
 
+Add `--record-seed` to record the selected runner seed on each profile-aware attempt. A plan generated with `--seed 17 --record-seed` uses `seeds = [17]` and `seed_arg = "--seed={seed}"`. The result directory and report identify seed 17, so that `run --rerun` can replay the saved pair. [Seed recording](../../docs/notes/m1e-corpus-seed-proposal.md)
+
 ## What the plan contains
 
 The plan has the shape of the model of the [M1a proposal](../../docs/notes/m1a-proposal.md#the-model-of-a-plan), and `kirimasim-regress plan validate` reads it. In the table below, the prefixes `plan`, `defaults`, `item` and `test` are the TOML tables `[plan]`, `[defaults]`, `[[item]]` and `[[item.test]]`. In the workbook, the keys of `plan` are the rows of the sheet `about`, and the tests are the rows of the sheet `plan`, with the columns ID, Title, Test, Script and Args. A field that every test gives the same value, here `timeout`, `out_arg`, `timeout_arg`, `junit` and `pass.exit_codes`, and `command_timeout` when it is given, stands once in the defaults: in `[defaults]`, and in the sheet `defaults` of the workbook. A field that differs between tests stays with each test, and has a column of its own name in the workbook. So the three forms hold the same plan, and `plan export --json` gives the same JSON for each.

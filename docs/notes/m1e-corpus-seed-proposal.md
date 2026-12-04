@@ -21,3 +21,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 
 - Check mixed profile and unseeded runners, seed 0, and round trips through JSON, TOML and both workbook translations.
 - Regenerate the pinned corpus plan, run it against the same reference and verify the earlier verdicts and the new recorded seed identities. Check that the original generator call keeps its historical plan shape.
+
+## Acceptance record
+
+On 2026-12-04 the pinned corpus `2a9aa2f` was rerun on macOS with kirimasim `90d23767`. The corpus runner and both generated plans agreed on all 166 verdicts, with 165 passes and the existing `local-cordic` SIR verifier failure. The recorded-seed plan ran each test once and printed seed 17 on all 166 Excel rows. Replaying the saved `local-cordic` pair selected seed 17 only and reproduced the failure.
+
+The legacy TOML matched the pre-change generator byte for byte. The new JSON and TOML held the same plan, and the Excel version exported the same normalized model. The tests exercise profile-aware and unseeded runners, including a fixed seed of zero, and both workbook languages.

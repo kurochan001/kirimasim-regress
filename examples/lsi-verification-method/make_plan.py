@@ -74,9 +74,9 @@ OPTIONS = {"timeout", "uvm-home", *RUNNER_LIMITS}
 # Both languages name the same columns. Other fields keep their key as the heading.
 HEADINGS = {
     "en": {"id": "ID", "title": "Title", "test": "Test", "script": "Script", "args": "Args",
-           "pass.exit_codes": "Pass exit codes", "field": "Field", "value": "Value"},
+           "seeds": "Seeds", "pass.exit_codes": "Pass exit codes", "field": "Field", "value": "Value"},
     "ja": {"id": "ID", "title": "項目", "test": "テスト", "script": "スクリプト", "args": "引数",
-           "pass.exit_codes": "合格の終了コード", "field": "フィールド", "value": "値"},
+           "seeds": "種", "pass.exit_codes": "合格の終了コード", "field": "フィールド", "value": "値"},
 }
 
 
@@ -151,7 +151,9 @@ def test_name(entry, configuration):
 def test_args(entry, configuration, profile, seed, limits=None):
     args = []
     if entry.get("profile"):
-        args += ["--profile", profile, "--seed", str(seed)]
+        args += ["--profile", profile]
+        if seed is not None:
+            args += ["--seed", str(seed)]
     for key, value in configuration.items():
         args += [f"--{key}", str(value)]
     if "uvm-home" in entry["options"]:
@@ -186,7 +188,8 @@ def source_commit(root):
 
 
 def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="icarus",
-              job_timeout=JOB_TIMEOUT, command_timeout=None, child_timeout=None, build_timeout=None):
+              job_timeout=JOB_TIMEOUT, command_timeout=None, child_timeout=None, build_timeout=None,
+              record_seed=False):
     """The plan as a dictionary of the plan schema (the draft of docs/PLAN.md).
 
     The time limits are in seconds. job_timeout is each test's `timeout`;
@@ -209,6 +212,7 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
         if other:
             raise ValueError(f"{entry['id']} takes " + ", ".join("--" + o for o in other)
                              + ", which tools/run_regression.py can pass and make_plan.py does not write")
+    literal_seed = None if record_seed else seed
     items = []
     test_names = set()
     for entry in selected:
@@ -224,10 +228,13 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
             test = {
                 "name": name,
                 "script": entry["script"],
-                "args": test_args(entry, configuration, profile, seed, limits),
+                "args": test_args(entry, configuration, profile, literal_seed, limits),
                 "timeout": f"{job_timeout}s",
                 "out_arg": "--out",
             }
+            if record_seed and entry.get("profile"):
+                test["seeds"] = [seed]
+                test["seed_arg"] = "--seed={seed}"
             if "timeout" in entry["options"]:
                 test["timeout_arg"] = "--timeout"
                 if command_timeout is not None:
@@ -256,7 +263,7 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
 
 
 # The fields that stand once in the defaults when every test gives them the same value.
-SHARED = ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "pass")
+SHARED = ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "seeds", "seed_arg", "pass")
 
 
 def shared_defaults(items):
@@ -319,6 +326,8 @@ def toml_fields(table, indent):
         if key == "pass" and key in table:
             codes = ", ".join(str(c) for c in table["pass"]["exit_codes"])
             lines.append(f"{indent}pass.exit_codes = [{codes}]")
+        elif key == "seeds" and key in table:
+            lines.append(f"{indent}seeds = {json.dumps(table[key])}")
         elif key in table:
             lines.append(f"{indent}{key} = {toml_string(table[key])}")
     return lines
@@ -327,6 +336,14 @@ def toml_fields(table, indent):
 def exit_codes_cell(codes):
     """One code as a number; several as text separated by `;`, as in a workbook cell."""
     return codes[0] if len(codes) == 1 else "; ".join(str(c) for c in codes)
+
+
+def workbook_cell(key, value):
+    if key == "pass" and value is not None:
+        return exit_codes_cell(value["exit_codes"])
+    if key == "seeds" and value is not None:
+        return json.dumps(value)
+    return value
 
 
 def workbook_sheets(plan, headings="en"):
@@ -342,10 +359,10 @@ def workbook_sheets(plan, headings="en"):
     head, source = plan["plan"], plan["plan"]["source"]
     tests = [test for item in plan["item"] for test in item["test"]]
     fields = {("pass.exit_codes" if key == "pass" else key):
-              [exit_codes_cell(t[key]["exit_codes"]) if key == "pass" and key in t else t.get(key) for t in tests]
+              [workbook_cell(key, test.get(key)) for test in tests]
               for key in SHARED}
     shared = {("pass.exit_codes" if key == "pass" else key):
-              exit_codes_cell(value["exit_codes"]) if key == "pass" else value
+              workbook_cell(key, value)
               for key, value in plan.get("defaults", {}).items()}
     columns = [key for key, values in fields.items() if any(v is not None for v in values)]
     rows = [[names[key] for key in ("id", "title", "test", "script", "args")]
@@ -419,6 +436,7 @@ def main(argv=None):
     p.add_argument("--profile", choices=("smoke", "nightly"), default="smoke")
     p.add_argument("--seed", type=int, default=17,
                    help=f"runner seed from 0 to {MAX_SEED} (default: %(default)s)")
+    p.add_argument("--record-seed", action="store_true", help="record profile runners' seed on each saved attempt")
     p.add_argument("--out", type=Path, required=True,
                    help="the plan to write: .xlsx (a workbook; needs openpyxl), .json or .toml")
     p.add_argument("--headings", choices=tuple(HEADINGS), default="en",
@@ -449,7 +467,7 @@ def main(argv=None):
                          registry_sha256=hashlib.sha256(data).hexdigest(),
                          commit=source_commit(a.lsi), examples=a.examples,
                          job_timeout=a.job_timeout, command_timeout=a.command_timeout,
-                         child_timeout=a.child_timeout, build_timeout=a.build_timeout)
+                         child_timeout=a.child_timeout, build_timeout=a.build_timeout, record_seed=a.record_seed)
         if a.out.suffix == ".xlsx":
             rendered = to_xlsx(plan, a.headings)
         else:
