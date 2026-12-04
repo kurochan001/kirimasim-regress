@@ -39,7 +39,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 - The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
 - The kirimasim UVM short set matched its reference for 124 source trials per build at `d9d77154` and `90d23767`. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
-- In the 1,000-input kirimasim UVM source comparison, the first 751 completed records matched by verdict and input hash. [UVM source checkpoint](docs/notes/m1e-uvm-acceptance.md#source-comparison-checkpoint)
+- All 1,000 inputs in the kirimasim UVM source comparison matched the published verdicts and input hashes, including four separately verified factory replays. [UVM source comparison](docs/notes/m1e-uvm-acceptance.md#1000-input-source-comparison)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
 - The 0.4.1 development build `10d5be86` matched that corpus on all 166 verdicts and passed the direct adapter classification check. [0.4.1 development check](docs/notes/m1e-corpus-seed-proposal.md#kirimasim-041-development-check)
 - The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
@@ -93,7 +93,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
-- The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The representative short set is recorded in the UVM acceptance. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
+- The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The UVM acceptance records the short set and the published 1,000-input subset. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done
@@ -125,7 +125,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 | [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | The acceptance corpus | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` and `2400911` |
-| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set and `2fee0671` for the 1,000-input comparison |
 | Icarus Verilog | The other simulator of M1 | `ca6b8d376`, 14.0 (devel) |
 
 - Before writing about kirimasim or the corpus, fetch it, read the file again, and name the commit.

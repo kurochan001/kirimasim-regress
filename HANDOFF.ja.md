@@ -39,7 +39,7 @@
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 - UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
 - kirimasim の UVM 短縮セットは `d9d77154` と `90d23767` の両方で、ソースから実行した各 124 試行が比較元と一致しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
-- kirimasim UVM 1,000 件のソースからの照合では、先に完了した 751 件で判定と入力ハッシュが比較元と一致しました。[UVM の照合の中間結果](docs/notes/m1e-uvm-acceptance.ja.md#ソースからの照合の中間結果)
+- kirimasim UVM のソースからの照合は、別に確認したファクトリーの再実行 4 件を含め、全 1,000 件で公開結果の判定と入力ハッシュに一致しました。[UVM の照合結果](docs/notes/m1e-uvm-acceptance.ja.md#ソースからの-1000-件の照合)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
 - 0.4.1 開発版 `10d5be86` も題材の全 166 件と一致し、直接アダプターの分類の検査を通りました。[0.4.1 開発版での確認](docs/notes/m1e-corpus-seed-proposal.ja.md#kirimasim-041-開発版での確認)
 - Linux で kirimasim `5ae30099` の kirimasim-tests を実行し、22,773 件すべてが夜間の判定と一致しました。JUnit と Excel の両方に全件を記録しました。[Linux での受け入れ](docs/notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
@@ -93,7 +93,7 @@ python3 -m venv .venv
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
-- kirimasim `90d23767` での kirimasim-uvm-tests 全件。代表の短縮セットは受け入れに記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
+- kirimasim `90d23767` での kirimasim-uvm-tests 全件。受け入れには短縮セットと、公開結果がある 1,000 件の照合を記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方
@@ -125,7 +125,7 @@ python3 -m venv .venv
 | [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099` |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | 受入用の題材 | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` と `2400911` |
-| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d` |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d`、1,000 件の照合は `2fee0671` |
 | Icarus Verilog | M1 のもう 1 つのシミュレータ | `ca6b8d376`、14.0 (devel) |
 
 - kirimasim や題材について書く前に、それを取得し、ファイルを読み直し、コミットを示してください。

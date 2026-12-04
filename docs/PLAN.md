@@ -1323,3 +1323,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M7 recorded `t50` and `tphl` from the pinned ngspice runner. Nominal limits passed, a tightened tolerance failed, and mismatched units gave an error. Excel kept all six observations and JUnit kept the three attempt verdicts. [M7 acceptance](notes/m7-measurements-proposal.md#acceptance-record)
 
 On Ubuntu, kirimasim `90d23767` ran all 22,797 tests of suite `2400911`. The comparison with the public result for `5ff8a0ed` found 137 new passes, no lost passes and 31 cases from chapter 18 now classified as failures. JUnit and Excel preserved every result. [Linux follow-up](notes/m1e-kirimasim-tests.md#linux-follow-up-on-kirimasim-040)
+
+The 1,000-input UVM source run at `90d23767` matched the published verdicts and input hashes across the full selected set. This includes four factory replays with the same diagnostic runner correction used by the reference. The run evidence contained 735 runtime matches, 52 expected compiler rejections, 136 failures and 77 unsupported cases. [UVM source comparison](notes/m1e-uvm-acceptance.md#1000-input-source-comparison)

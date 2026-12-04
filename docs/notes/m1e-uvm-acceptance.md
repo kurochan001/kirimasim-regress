@@ -23,7 +23,7 @@ On macOS arm64, kirimasim-regress ran the 31 representative inputs of kirimasim-
 
 The Release builds of kirimasim `d9d77154` and `90d23767` each passed 124 of 124 trials. Every verdict and input SHA-256 matched the previous same-input suite record for `d9d77154`. All verdicts also agreed with the published short set at `82056b45`. Each JUnit file listed 124 passes. Each Excel report grouped the two passing seeds on 62 test-and-tier rows. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
 
-## Source comparison checkpoint
+## 1,000-input source comparison
 
 The comparison at `90d23767` uses the same 1,000 test identities and input SHA-256 values as the suite's published `d9d77154` checkpoint. It runs from source at suite `2fee0671` with the verified UVM 2020.3.1 library and the same 900 s simulator limit. The first 159 completed records matched the reference by verdict and input hash. They comprise 129 runtime matches, three expected compiler rejections, 25 failures and two unsupported cases. [Published source checkpoint](https://github.com/kurochan001/kirimasim-uvm-tests/blob/5779c6a5/docs/kirimasim-stages.md#december-4-source-runs)
 
@@ -31,4 +31,6 @@ The published checkpoint includes four factory-inventory replays with the runtim
 
 After the Mac's full IEEE 1800 run finished, the six-place UVM run saved its first 159 records and ended on SIGINT with code 130 and successful cleanup. The remaining 841 inputs were selected from the same plan for a ten-place run.
 
-At the 751-input checkpoint, every completed input matched the reference by hash and verdict. With the four separately verified factory replays, the results comprised 560 runtime matches, 41 expected compiler rejections, 110 failures and 40 unsupported cases. There were no coordinator errors or timeouts.
+All 1,000 inputs completed. The direct source verdicts matched the reference's original verdicts for every input. Applying the same four verified factory replays gave 735 runtime matches, 52 expected compiler rejections, 136 failures and 77 unsupported cases, the published verdict for every input. All 1,000 input hashes matched.
+
+There were no harness errors or timeouts, and both runs cleaned up successfully. JUnit and Excel agreed for the first 159 completed inputs, the remaining 841 and the four separate replays. The two primary archives retain the original source verdicts, and the replay archive records the four corrected verdicts.
