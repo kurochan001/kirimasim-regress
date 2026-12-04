@@ -29,7 +29,7 @@
 | M6c | `view` で Icarus の診断 VCD を Surfer 0.7.0 で開き、失敗の時刻を表示した | [Surfer の受け入れ](docs/notes/m6c-surfer-view-proposal.ja.md#受け入れの記録) |
 | M6d | `bisect` がビルドエラーを飛ばし、保存済みの Icarus のテストとシードで最初に失敗するコミットを特定した | [二分探索の受け入れ](docs/notes/m6d-bisect-proposal.ja.md#受け入れの記録) |
 | M6e | `wave-diff --view` で Icarus の二つの VCD を別々の Surfer 0.7.0 で開き、同じ 5 ns に合わせた | [2 波形表示の受け入れ](docs/notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録) |
-| M6f | `wave-diff` で Icarus と Verilator の実際の FST を比較し、元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
+| M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
 
 - 2026-12-03 の 23:16（JST）時点で、GitHub とローカル GitLab の `main` は `051599f` で一致しています。GitHub と GitLab のパイプライン 21 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
