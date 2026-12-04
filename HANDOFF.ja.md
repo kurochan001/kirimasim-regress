@@ -2,7 +2,7 @@
 
 [English](HANDOFF.md) · [README](README.ja.md) · [設計計画](docs/PLAN.ja.md)
 
-英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
+英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。2026-12-04 に `1301ea1` で、Claude Code（claude-opus-5-5）が Codex から作業を引き継ぎました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
 
 ## 最初に読むもの
 
@@ -32,7 +32,7 @@
 | M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
 | M7 | ランナーの測定値、単位、十進数の限界を Excel に記録した。ngspice の回帰で合格、不合格、証跡のエラーを確認した | [測定値の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 
-- 2026-12-03 の 23:16（JST）時点で、GitHub とローカル GitLab の `main` は `051599f` で一致しています。GitHub と GitLab のパイプライン 21 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
+- 2026-12-04 の時点で、GitHub の `main` は `1301ea1` で、最後に fetch した GitLab の `main` も同じでした。GitHub で最後に通った実行は `b970b26` のもので、ubuntu-24.04 と macos-26、Python 3.11〜3.15 の全 10 構成が通りました。2026-12-04 の 05:09 UTC からは、`1301ea1` のものを含め、GitHub のどの実行のジョブも待ちのままで、kirimasim の実行も待っていました。GitHub のステータスページは障害を報告していませんでした。`b970b26` の後の 13 のコミットは、M7 のものを含めてコードを変えていて、GitHub はまだそれを検査していません。Codex は、GitLab のパイプライン 67 が `1301ea1` で Linux の 5 つのジョブを通し、macOS のジョブは待っていると報告しました。GitLab の API には認証が要るので、ここでは読み直していません。[b970b26 の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
 - M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - M3b の Verilator 対応は `8b51e22` で回帰コマンドにつなぎました。M3c の照合では、2 つのビルドの 159・239 ポイントが保存済みカウンターと一致しました。統合した検査ではレビュー済みの除外 4 件を適用し、12 目標すべての到達と報告書の再生成を確かめました。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
@@ -51,7 +51,7 @@
 
 | パス | 内容 |
 | --- | --- |
-| `src/kirimasim_regress/cli.py` | コマンド。`plan validate`、`plan export`、`plan check`、`plan dump`、`run`、`report` |
+| `src/kirimasim_regress/cli.py` | コマンド。`plan`（`validate`、`export`、`check`、`dump`）、`run`、`report`、`diff`、`seeds`、`triage`、`wave-diff`、`view`、`bisect` |
 | `src/kirimasim_regress/config.py` | 環境設定のファイルと、有効な設定 |
 | `src/kirimasim_regress/plan/` | ブック、CSV、TOML、JSON からの計画の読み込み（`read.py`）、配置とマッピング（`layout.py`）、値（`values.py`）、問題（`check.py`）、計画全体の検査と正規形とダイジェスト（`model.py`）、TOML の写しとダンプとブックの書き出し（`export.py`） |
 | `src/kirimasim_regress/run/` | 回帰テストの実行（`regression.py`）、ジョブが起動したすべてのプロセスの終了（`processes.py`）、書かれた合格の規則（`judge.py`）、Icarus Verilog と kirimasim のアダプター（`adapters.py`） |
@@ -59,7 +59,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 154 件 |
+| `tests/` | `unittest` のテスト 156 件 |
 
 ## 準備と検査
 
@@ -70,7 +70,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` は、`git diff --check`、ライセンスの行、ruff、skip のない `unittest`、`tools/check_docs.py` を実行し、「result: pass」か「result: fail」で終わります。
-- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`93d6053` では Mac と Ubuntu 24.04 arm64 の VM で、各 OS の Python 5 版で直接実行しました。全構成でテスト 154 件、スキップ 0 件、文書 43 組、図 28 点が通りました。
+- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`93d6053` では Mac と Ubuntu 24.04 arm64 の VM で、各 OS の Python 5 版で直接実行しました。全構成でテスト 154 件、スキップ 0 件、文書 43 組、図 28 点が通りました。`1301ea1` では Mac の Python 3.14.7 で、テスト 156 件、スキップ 0 件、文書 44 組、図 28 点が通りました。
 - 実行時の依存は openpyxl だけで、ruff は開発のツールです。新しい依存は保守者を待ちます。
 
 ## ローカル GitLab CI
@@ -94,6 +94,7 @@ python3 -m venv .venv
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - kirimasim `90d23767` での kirimasim-uvm-tests 全件。受け入れには短縮セットと、公開結果がある 1,000 件の照合を記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
+- `1301ea1` の CI。作業を引き継いだ時点で、GitHub のジョブは 1 つも実行されておらず、Codex の報告では GitLab の macOS のジョブは待っていました。
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方

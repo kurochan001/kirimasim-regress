@@ -2,7 +2,7 @@
 
 [日本語](HANDOFF.ja.md) · [README](README.md) · [Design plan](docs/PLAN.md)
 
-The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
+The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Claude Code (claude-opus-5-5) took the work back from Codex on 2026-12-04 at `1301ea1`. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
 
 ## Read first
 
@@ -32,7 +32,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6f | `wave-diff` compared native Icarus, Verilator and kirimasim FST, and opened original Icarus and kirimasim files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
 | M7 | Runner measurements appeared in Excel with their unit and decimal limits. A real ngspice regression verified the pass, failure and evidence-error paths | [Measurement acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
 
-- At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
+- On 2026-12-04, `main` on GitHub was `1301ea1`, and so was the last fetched copy of GitLab's `main`. The last GitHub run that passed is at `b970b26`: all ten checks, ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. From 05:09 UTC on 2026-12-04, every job of the GitHub runs, those of `1301ea1` among them, stayed queued, as did the runs of kirimasim, while GitHub's status page reported no incident. The 13 commits after `b970b26` change code, that of M7 among it, which GitHub has not checked yet. Codex reported that GitLab pipeline 67 passed its five Linux jobs at `1301ea1` while its macOS job waited; GitLab's API needs credentials, so this was not read again. [GitHub CI at b970b26](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
 - M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
@@ -51,7 +51,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 
 | Path | What it holds |
 | --- | --- |
-| `src/kirimasim_regress/cli.py` | Commands include `plan validate`, `plan export`, `plan check`, `plan dump`, `run` and `report` |
+| `src/kirimasim_regress/cli.py` | The commands: `plan` (`validate`, `export`, `check`, `dump`), `run`, `report`, `diff`, `seeds`, `triage`, `wave-diff`, `view` and `bisect` |
 | `src/kirimasim_regress/config.py` | The configuration files and the settings in effect |
 | `src/kirimasim_regress/plan/` | Reading a plan from a workbook, CSV, TOML or JSON (`read.py`), the layout and mappings (`layout.py`), the values (`values.py`), the problems (`check.py`), the checks across a plan, its normal form and digest (`model.py`), and the TOML copy, the dump and the workbook writer (`export.py`) |
 | `src/kirimasim_regress/run/` | Running a regression (`regression.py`), ending a job with every process it started (`processes.py`), the written pass rules (`judge.py`), and the adapters of Icarus Verilog and kirimasim (`adapters.py`) |
@@ -59,7 +59,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 154 tests with `unittest` |
+| `tests/` | 156 tests with `unittest` |
 
 ## Set up and check
 
@@ -70,7 +70,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` runs `git diff --check`, the licence lines, ruff, `unittest` with no skipped test, and `tools/check_docs.py`, and ends with "result: pass" or "result: fail".
-- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. Direct runs for `93d6053` on the Mac and Ubuntu 24.04 arm64 VM covered those five Python versions on each platform. Each run passed 154 tests with zero skips, 43 document pairs and 28 figures.
+- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. Direct runs for `93d6053` on the Mac and Ubuntu 24.04 arm64 VM covered those five Python versions on each platform. Each run passed 154 tests with zero skips, 43 document pairs and 28 figures. At `1301ea1` on the Mac, with Python 3.14.7, it passed 156 tests with zero skips, 44 document pairs and 28 figures.
 - The dependency at run time is openpyxl only; ruff is the tool of development. A new dependency waits for the maintainer.
 
 ## Local GitLab CI
@@ -94,6 +94,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
 - The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The UVM acceptance records the short set and the published 1,000-input subset. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
+- CI at `1301ea1`. When the work was taken back, no GitHub job had run, and GitLab's macOS job waited, as Codex reported.
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done
