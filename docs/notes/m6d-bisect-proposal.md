@@ -4,6 +4,8 @@
 
 The triage plan finds where a test began to fail in Git history. Replaying the saved test and seed keeps the input comparable while each revision supplies its own sources. [M4 replay](m4-rerun-proposal.md)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `40c73e3`.
+
 ## Choices
 
 - Let Git bisect and run a general shell command in the caller's checkout. The test and input contract would live in that command.

@@ -1271,3 +1271,5 @@ M6b compared native Icarus Verilog dumps at 1 ns and 1 ps resolution. The equiva
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `9236b33`. M6c opens a saved attempt in a local Surfer viewer using the published WCP interface. [M6c proposal](notes/m6c-surfer-view-proposal.md)
 
 M6c opened an actual Icarus diagnostic waveform in Surfer 0.7.0. The viewer displayed the two requested signals and a marker, and acknowledged the 5 ns cursor and viewport operations. The Excel Waveform cell identified the diagnostic attempt and selected VCD. [M6c acceptance](notes/m6c-surfer-view-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `40c73e3`. M6d bisects a first-parent Git history with a saved failing pair and detached worktrees. [M6d proposal](notes/m6d-bisect-proposal.md)

@@ -1271,3 +1271,5 @@ M6b は Icarus Verilog が 1 ns と 1 ps の精度で出力した波形を比較
 2026-12-04 の推奨案への保守者の事前承認を `9236b33` に適用します。M6c は公開の WCP インターフェースを使い、保存済みの試行をローカルの Surfer で開きます。[M6c の提案](notes/m6c-surfer-view-proposal.ja.md)
 
 M6c は Icarus の実際の診断波形を Surfer 0.7.0 で開きました。二つの信号とマーカーが表示され、5 ns のカーソルと表示位置の要求に応答しました。Excel の Waveform セルには、診断試行と対象の VCD を指定するコマンドが入りました。[M6c の受け入れ](notes/m6c-surfer-view-proposal.ja.md#受け入れの記録)
+
+2026-12-04 の推奨案への保守者の事前承認を `40c73e3` に適用します。M6d は保存済みの不合格の組と分離した作業ツリーを使い、Git の最初の親の履歴を二分探索します。[M6d の提案](notes/m6d-bisect-proposal.ja.md)
