@@ -1295,3 +1295,5 @@ The GitLab backup rehearsal restored the exact backed-up revision and retrieved 
 The native Verilator triage corpus passed 14 checks. Its RTL mutation and reference-error examples shared one failure symptom, while `wave-diff` reported the first observed RTL difference at 45 ns. [Triage corpus acceptance](notes/m6a-failure-signatures-proposal.md#corpus-acceptance)
 
 M5b used two Linux guests sharing NFSv4.2. Both executed an Icarus build produced on one node. The eight verdicts matched local execution. A stopped worker VM produced `NODE_FAIL` and an incomplete report while the other two attempts passed. A new job completed on the restarted peer. [Two-node acceptance](notes/m5b-slurm-backend-proposal.md#two-node-shared-storage)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `4f69d79`. The corpus example generator will offer explicit seed recording with `--record-seed`. [Seed proposal](notes/m1e-corpus-seed-proposal.md)

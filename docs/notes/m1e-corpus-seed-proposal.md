@@ -4,6 +4,8 @@
 
 Generated lsi-verification-method plans pass a seed to profile-aware runners as a literal argument. The M1e open point is to record the seed on the attempt so replay and reports can select it. [Open points](../PLAN.md#open-points-for-the-proposals)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `4f69d79`.
+
 ## Choices
 
 - Change all newly generated plans to store the runner seed as a fixed list. Existing generators and archive comparisons would start seeing a different attempt identity without a command-line change.
