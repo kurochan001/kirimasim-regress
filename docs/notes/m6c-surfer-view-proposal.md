@@ -4,6 +4,8 @@
 
 The triage plan opens a saved attempt in Surfer. Its file can come from a supported simulator or a runner script. Surfer remains an optional program. The client is based on the published WCP specification and is tested against the viewer binary. [Protocol specification](https://gitlab.com/waveform-control-protocol/wcp/-/raw/main/README.md) · [Surfer commands](https://docs.surfer-project.org/book/commands/)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `9236b33`.
+
 ## Choices
 
 - Have the tool launch and manage a viewer and a remote waveform server. This would add viewer lifecycle and remote storage behavior.

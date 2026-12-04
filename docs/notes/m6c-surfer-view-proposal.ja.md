@@ -4,6 +4,8 @@
 
 原因調査の計画では、保存済みの試行を Surfer で開きます。対応するシミュレータとランナースクリプトの波形を使えます。Surfer は任意のプログラムです。クライアントは公開された WCP の仕様で実装し、ビューアのバイナリで検査します。[プロトコル仕様](https://gitlab.com/waveform-control-protocol/wcp/-/raw/main/README.md) · [Surfer のコマンド](https://docs.surfer-project.org/book/commands/)
 
+2026-12-04 の推奨案への保守者の事前承認を `9236b33` に適用します。
+
 ## 選択肢
 
 - ツールがビューアとリモートの波形サーバーを起動して管理する。ビューアの管理と遠隔のファイル取得まで必要になる。

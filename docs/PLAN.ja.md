@@ -1267,3 +1267,5 @@ M6a は実際の Icarus Verilog の失敗 3 件を 2 つの症状にまとめ、
 2026-12-04 の推奨案への保守者の事前承認を `0a42552` に適用します。M6b は保存済み VCD 波形を比較し、最初に観測した差を示します。[M6b の提案](notes/m6b-wave-diff-proposal.ja.md)
 
 M6b は Icarus Verilog が 1 ns と 1 ps の精度で出力した波形を比較しました。同じ動作の波形は 10 ns まで一致し、入力を変えた Icarus の波形と Verilator 5.054 の波形の組では、ともに 5 ns で最初の差が出ました。ダンプの停止区間を含む組は観測不足としました。別名、同一時刻の変化、終了時刻の差、壊れた宣言とタイムスタンプも検査しました。[VCD 比較](notes/m6b-wave-diff-proposal.ja.md)
+
+2026-12-04 の推奨案への保守者の事前承認を `9236b33` に適用します。M6c は公開の WCP インターフェースを使い、保存済みの試行をローカルの Surfer で開きます。[M6c の提案](notes/m6c-surfer-view-proposal.ja.md)

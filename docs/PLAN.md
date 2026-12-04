@@ -1267,3 +1267,5 @@ M6a grouped three native Icarus Verilog failures into two symptoms and regenerat
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `0a42552`. M6b compares the first observed difference between saved VCD waveforms. [M6b proposal](notes/m6b-wave-diff-proposal.md)
 
 M6b compared native Icarus Verilog dumps at 1 ns and 1 ps resolution. The equivalent pair matched through 10 ns, and both the changed Icarus trace and a native Verilator 5.054 pair showed their first difference at 5 ns. A dump-off interval gave incomplete evidence. Fixture tests checked aliases, same-slot changes, shorter traces and invalid declarations or timestamps. [VCD comparison](notes/m6b-wave-diff-proposal.md)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `9236b33`. M6c opens a saved attempt in a local Surfer viewer using the published WCP interface. [M6c proposal](notes/m6c-surfer-view-proposal.md)
