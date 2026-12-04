@@ -4,6 +4,8 @@
 
 M1e exercised a regression of 22,773 jobs. The progress display currently recounts every prior result after each job. In an isolated count over a synthetic sequence of that length on the Mac, the repeated scans took 92.78 seconds. Updating the counts as each result arrived took 0.0104 seconds and produced the same totals. These are timings of the counting step. [M1e suite results](m1e-kirimasim-tests.md#results)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `6d63032`.
+
 ## Choices
 
 - Recount the results on each progress line. This uses the result list directly and increases the work per line as the regression grows.

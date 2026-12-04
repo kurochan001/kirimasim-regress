@@ -1303,3 +1303,5 @@ kirimasim `90d23767` で、題材のランナーと二つの生成計画の 166 
 2026-12-04 の推奨案への保守者の事前承認を `a8072a0` に適用します。ランナーが終了コードによって不合格になる場合、計画でログの行を選べるようにします。[ランナーのエラーの提案](notes/m1e-runner-error-proposal.ja.md)
 
 任意の `first_error_pattern` で Verilator の二つのランナーの失敗から `CHECK_FAIL TRIAGE_COMPARE` を選び、保存済み結果と Excel で症状をまとめました。どちらも不合格の終了コードは 1 です。[ランナーのエラーの受け入れ](notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
+
+2026-12-04 の推奨案への保守者の事前承認を `6d63032` に適用します。結果を書くたびに進捗表示の累計を更新します。[進捗の集計方法の提案](notes/m1e-progress-counts-proposal.ja.md)

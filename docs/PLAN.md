@@ -1303,3 +1303,5 @@ With kirimasim `90d23767`, the corpus runner and the two generated plans matched
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `a8072a0`. The plan may select a log line for a runner exit-code failure. [Runner error proposal](notes/m1e-runner-error-proposal.md)
 
 The optional `first_error_pattern` selected `CHECK_FAIL TRIAGE_COMPARE` for both native Verilator runner failures and gave them a shared symptom in the saved results and Excel. Both retained their failing exit code 1. [Runner error acceptance](notes/m1e-runner-error-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `6d63032`. Maintain the progress counts as each result is written. [Progress count proposal](notes/m1e-progress-counts-proposal.md)
