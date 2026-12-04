@@ -6,6 +6,8 @@ The maintainer approved proposing measured values, ranges and tolerances on 2026
 
 The smoke profile at seed 17 passed all 32 corpus checks on the Mac with the corpus's pinned ngspice 47. Its per-case results include RC `t50` at `6.931444484815207e-5` s and typical inverter `tphl` at `5.8172188671238004e-11` s.
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `b970b26`.
+
 ## Choices
 
 - Read named values from simulator logs. This would make each log's wording and numeric notation part of the plan.

@@ -1315,3 +1315,5 @@ With kirimasim `90d23767`, M6f found the first difference between two native FST
 The kirimasim UVM short set passed on both `d9d77154` and `90d23767` with 124 source trials per build. The two seeds and two tiers agreed with the reference by verdict and input hash. The generated JUnit files recorded all 124 passes and Excel displayed both successful seeds per test and tier. [kirimasim UVM acceptance](notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 
 M7 proposes a generic runner measurement manifest with unit-checked decimal ranges and tolerances and a report from saved evidence. [M7 measurements proposal](notes/m7-measurements-proposal.md)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `b970b26`. M7 will judge optional runner measurements using the versioned manifest and decimal limits. [M7 measurements proposal](notes/m7-measurements-proposal.md)
