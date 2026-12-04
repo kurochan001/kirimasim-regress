@@ -30,3 +30,5 @@ The comparison at `90d23767` uses the same 1,000 test identities and input SHA-2
 The published checkpoint includes four factory-inventory replays with the runtime diagnostic check reading standard output followed by standard error. Replays of those four inputs at `90d23767` with the same correction also passed. [Runner correction](https://github.com/kurochan001/kirimasim-uvm-tests/commit/4f314994)
 
 After the Mac's full IEEE 1800 run finished, the six-place UVM run saved its first 159 records and ended on SIGINT with code 130 and successful cleanup. The remaining 841 inputs were selected from the same plan for a ten-place run.
+
+At the next checkpoint, all 255 completed inputs matched the reference by hash and verdict. With the four separately verified factory replays, the results comprised 197 runtime matches, four expected compiler rejections, 47 failures and seven unsupported cases. There were no coordinator errors or timeouts.
