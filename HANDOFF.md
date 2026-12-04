@@ -38,6 +38,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 - The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
+- The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
 - A plan's `first_error_pattern` can select the symptom from a runner's log when it exits with an unexpected code. [Runner error acceptance](docs/notes/m1e-runner-error-proposal.md#acceptance-record)
 
 ## The code
@@ -87,7 +88,6 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
-- The full kirimasim-tests run through the tool on Linux. The L2 Linux checks used the M1e corpus. Repeat the full suite on Linux at the matching simulator and suite commits if needed.
 - The full suites against kirimasim `90d23767`. The 166-case corpus comparison used that commit, and the prior full kirimasim-tests comparison used `5ae30099`.
 - Each note in docs/notes lists its own items that are not confirmed.
 

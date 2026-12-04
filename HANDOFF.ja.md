@@ -38,6 +38,7 @@
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 - UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
+- Linux で kirimasim `5ae30099` の kirimasim-tests を実行し、22,773 件すべてが夜間の判定と一致しました。JUnit と Excel の両方に全件を記録しました。[Linux での受け入れ](docs/notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
 - ランナーが計画外の終了コードを返した場合、計画の `first_error_pattern` でログから症状の行を選べます。[ランナーのエラーの受け入れ](docs/notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
 
 ## コード
@@ -87,7 +88,6 @@ python3 -m venv .venv
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
-- このツールを通した kirimasim-tests 全件の Linux 実行。L2 の Linux 検査では M1e の題材を使いました。必要になったら、比較元と同じシミュレータとスイートのコミットで Linux 上の全件を実行します。
 - kirimasim `90d23767` でのテスト集全件。そのコミットでは題材 166 件を確認し、kirimasim-tests の前回の全件照合は `5ae30099` で行いました。
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 

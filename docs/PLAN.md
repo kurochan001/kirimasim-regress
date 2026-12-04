@@ -1307,3 +1307,5 @@ The optional `first_error_pattern` selected `CHECK_FAIL TRIAGE_COMPARE` for both
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `6d63032`. Maintain the progress counts as each result is written. [Progress count proposal](notes/m1e-progress-counts-proposal.md)
 
 The regression recorder counted each completed result as it wrote the row. The diagnostic and parallel timeout checks passed, and the progress totals agreed with the file totals for 22,773 synthetic rows. [Progress count acceptance](notes/m1e-progress-counts-proposal.md#acceptance-record)
+
+An Ubuntu 24.04 arm64 VM ran all 22,773 tests through kirimasim-regress `d079260`. The test identities and individual verdicts matched the nightly, with 17,151 passes, 5,425 unsupported cases and 197 fails. Both the JUnit and Excel reports retained all 22,773 records. [Linux acceptance](notes/m1e-kirimasim-tests.md#linux-acceptance)

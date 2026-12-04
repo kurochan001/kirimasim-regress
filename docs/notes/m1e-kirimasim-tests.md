@@ -41,7 +41,10 @@ The English text is the original. The run was made on 2026-12-01 by the AI assis
 - The first error. The runner prints its `FAIL` or `UNSUPPORTED` line with the reason, and then a summary line. For a failure by the exit code alone, the report's first error is that last line ("0/1 tests match", or "0/1 tests match; 1 use what kirimasim does not support yet"), which tells unsupported from fail, but not the reason. The reason is in the output of the job. When the exit code fails, the tool takes the last line that is not empty (`src/kirimasim_regress/run/judge.py`), and a plan has no way to name another line. How a plan could do so is left to a later proposal.
 - Many short jobs. 22,773 jobs, each a Python process and a kirimasim process, ran at 16 at a time with no error of the tool.
 
-## Not confirmed
+## Linux acceptance
 
-- The time on Linux, and the time of the nightly on GitHub's runner, which was not read.
-- kirimasim-uvm-tests, which waits until it publishes a reference for kirimasim.
+On 2026-12-04, kirimasim-regress `d079260` ran the same suite on an Ubuntu 24.04 arm64 VM. It used Python 3.12.3 and built kirimasim `5ae30099` with GNU 13.3.0 and the release preset. The generated plan validated without errors or warnings and contained 79 items and 22,773 tests.
+
+The run used `-j 4` and took 13 min 2 s. The 17,151 passes, 5,425 unsupported cases and 197 failures each matched the nightly verdict by test name. There were no tool errors or timeouts. The failing simulator verdicts gave the regression exit code 1. The saved JUnit and the Excel Tests sheet each contained 22,773 test records. [Nightly reference](https://github.com/kurochan001/kirimasim-tests/actions/runs/46612025542)
+
+The nightly elapsed time on GitHub's runner was not measured here. The UVM checks have their own record. [UVM acceptance](m1e-uvm-acceptance.md)
