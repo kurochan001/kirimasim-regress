@@ -2,11 +2,11 @@
 
 [English](HANDOFF.md) · [README](README.ja.md) · [設計計画](docs/PLAN.ja.md)
 
-英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。2026-12-04 に `1301ea1` で、Claude Code（claude-opus-5-5）が Codex から作業を引き継ぎました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
+英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。2026-12-04 に `1301ea1` で、Claude Code（claude-opus-5-5）が Codex から作業を引き継ぎ、同じ日に、再び Codex か opencode に引き継ぎました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
 
 ## 最初に読むもの
 
-- [AGENTS.ja.md](AGENTS.ja.md)：AI アシスタントのルール。Codex は最初にこれを読みます。[CLAUDE.ja.md](CLAUDE.ja.md) は Claude Code だけのものです。
+- [AGENTS.ja.md](AGENTS.ja.md)：AI アシスタントのルール。Codex と opencode は最初にこれを読みます。[CLAUDE.ja.md](CLAUDE.ja.md) は Claude Code だけのものです。
 - [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)：全員のルール。クリーンルームのルールもここにあります。
 - [docs/PLAN.ja.md](docs/PLAN.ja.md)：「マイルストーン」「提案で決めること」「この計画に必要な承認」「レビューの記録」の部分。最後のレビューの記録は、計画へのすべての変更の日付付きの記録です。
 - [README.ja.md](README.ja.md)：今の状態と運用の例。
@@ -32,7 +32,7 @@
 | M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
 | M7 | ランナーの測定値、単位、十進数の限界を Excel に記録した。ngspice の回帰で合格、不合格、証跡のエラーを確認した | [測定値の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 
-- 2026-12-04 の時点で、GitHub の `main` は `1301ea1` で、最後に fetch した GitLab の `main` も同じでした。GitHub で最後に通った実行は `b970b26` のもので、ubuntu-24.04 と macos-26、Python 3.11〜3.15 の全 10 構成が通りました。2026-12-04 の 05:09 UTC からは、`1301ea1` のものを含め、GitHub のどの実行のジョブも待ちのままで、kirimasim の実行も待っていました。GitHub のステータスページは障害を報告していませんでした。`b970b26` の後の 13 のコミットは、M7 のものを含めてコードを変えていて、GitHub はまだそれを検査していません。Codex は、GitLab のパイプライン 67 が `1301ea1` で Linux の 5 つのジョブを通し、macOS のジョブは待っていると報告しました。GitLab の API には認証が要るので、ここでは読み直していません。[b970b26 の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
+- 2026-12-04 の 14:29 UTC の時点で、GitHub の `main` は `71ffea7` でした。最後に fetch した GitLab の `main` は `1301ea1` で、有効な認証がないため、`71ffea7` は GitLab に push していません。GitHub で最後に通った実行は `b970b26` のもので、ubuntu-24.04 と macos-26、Python 3.11〜3.15 の全 10 構成が通りました。2026-12-04 の 05:09 UTC からは、`1301ea1` と `71ffea7` のものを含め、GitHub のどの実行のジョブも待ちのままで、kirimasim の実行も待っていました。GitHub のステータスページは障害を報告していませんでした。`b970b26` の後の 13 のコミットは、M7 のものを含めてコードを変えていて、GitHub はまだそれを検査していません。Codex は、GitLab のパイプライン 67 が `1301ea1` で Linux の 5 つのジョブを通し、macOS のジョブは待っていると報告しました。GitLab の API には認証が要るので、ここでは読み直していません。[b970b26 の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
 - M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - M3b の Verilator 対応は `8b51e22` で回帰コマンドにつなぎました。M3c の照合では、2 つのビルドの 159・239 ポイントが保存済みカウンターと一致しました。統合した検査ではレビュー済みの除外 4 件を適用し、12 目標すべての到達と報告書の再生成を確かめました。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
@@ -87,14 +87,16 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
-2. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+1. いちばん新しいコミットの CI を確かめます。2026-12-04 の 05:09 UTC から GitHub のジョブは 1 つも動いておらず、保守者には、アカウントの Actions の設定と請求の確認をお願いしてあります。ジョブが動いたら全 10 構成が通ることを確かめ、ランナーなしで取り消された macOS のジョブは再実行します。
+2. GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを、macOS のジョブも含めて確かめます。
+3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
+4. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - kirimasim `90d23767` での kirimasim-uvm-tests 全件。受け入れには短縮セットと、公開結果がある 1,000 件の照合を記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
-- `1301ea1` の CI。作業を引き継いだ時点で、GitHub のジョブは 1 つも実行されておらず、Codex の報告では GitLab の macOS のジョブは待っていました。
+- `1301ea1` と `71ffea7` の CI。2026-12-04 の 14:29 UTC までに、GitHub のジョブは 1 つも実行されていません。Codex の報告では、`1301ea1` の GitLab の macOS のジョブは待っていました。
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方
@@ -102,7 +104,7 @@ python3 -m venv .venv
 - 提案、保守者の承認、実装の順で、別々のコミットにします。提案のノートは、選択肢、推奨、未確認のことを示します。承認は、そのノートと計画のレビューの記録に書きます。
 - 保守者の「おすすめで」は、それが答えるメッセージで示した推奨を承認し、それ以外は承認しません。推奨を示していなければ、まず推奨を書いて聞きます。
 - 保守者は GitHub の `kurochan001` です。保守者が内容を明示的に承認したコミットには `Approved-by: kurochan001 <65645303+kurochan001@users.noreply.github.com>` を付けます。推測では付けません。
-- すべてのコミットに `Assisted-by: <tool>:<model id>` を付けます。Codex なら `Assisted-by: Codex:<model id>` です。`Co-Authored-By` は付けません。
+- すべてのコミットに `Assisted-by: <tool>:<model id>` を付けます。Codex なら `Assisted-by: Codex:<model id>`、opencode なら `Assisted-by: opencode:<model id>` です。`Co-Authored-By` は付けません。
 - コミットは `tools/local_ci.py` が通った後だけにし、ファイルは名前で指定してステージしました。
 - 保守者への返事は日本語です。コミットと文書は英語で書き、各文書の日本語版を同じコミットに入れます。
 
@@ -117,6 +119,7 @@ python3 -m venv .venv
 - macOS では、ツールは `ps -x -E -ww` でジョブのプロセスを探します。`-x` がないと、端末のないプロセスを見落とします。
 - 回帰が合格しても、成果物のアップロードで GitLab が HTTP 413 を返すことがあります。L2 では成果物 1 件あたりの上限 100 MiB を超えました。上限を 2 GiB に上げると、再実行で結果全体を保存できました。
 - GitLab がキャンセル済みと表示した後も回帰が動くことがあります。マーク付きプロセスの一度の 0 件は試行の切れ目かもしれません。修正版では、当該 CI ジョブ ID を持つ全プロセスが連続して 0 件になることを確かめます。`2ae6769` の L2 の監視処理は、Runner のプロセスグループの先頭が終了した時点で SIGTERM を送ります。
+- osxkeychain のヘルパーを使うと、`git fetch --all` と `git ls-remote gitlab` が止まりました。何を待っていたかは未確認です。ヘルパーを使わないと、GitLab は認証がないとしてすぐに断りました。fetch は `origin` だけにします。`GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` は、GitLab に認証が要るときにすぐ失敗します。
 - あるセッションの一時ディレクトリが消え、ビルドと実行の生の出力が失われました。再現手順はリポジトリに、証跡は保護された保管先とバックアップに残します。
 
 ## 他のリポジトリ

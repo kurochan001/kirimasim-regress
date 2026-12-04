@@ -2,11 +2,11 @@
 
 [日本語](HANDOFF.ja.md) · [README](README.md) · [Design plan](docs/PLAN.md)
 
-The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Claude Code (claude-opus-5-5) took the work back from Codex on 2026-12-04 at `1301ea1`. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
+The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Claude Code (claude-opus-5-5) took the work back from Codex on 2026-12-04 at `1301ea1`, and handed it again, to Codex or opencode, the same day. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
 
 ## Read first
 
-- [AGENTS.md](AGENTS.md): the rules for AI assistants. Codex reads it at the start. [CLAUDE.md](CLAUDE.md) is for Claude Code only.
+- [AGENTS.md](AGENTS.md): the rules for AI assistants. Codex and opencode read it at the start. [CLAUDE.md](CLAUDE.md) is for Claude Code only.
 - [CONTRIBUTING.md](CONTRIBUTING.md): the rules for everyone, among them the clean room.
 - [docs/PLAN.md](docs/PLAN.md): the parts "Milestones", "Open points for the proposals", "Approvals this plan needs" and "Review record". The review record, at the end, is a dated log of every change to the plan.
 - [README.md](README.md): the present state, and the example of operation.
@@ -32,7 +32,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6f | `wave-diff` compared native Icarus, Verilator and kirimasim FST, and opened original Icarus and kirimasim files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
 | M7 | Runner measurements appeared in Excel with their unit and decimal limits. A real ngspice regression verified the pass, failure and evidence-error paths | [Measurement acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
 
-- On 2026-12-04, `main` on GitHub was `1301ea1`, and so was the last fetched copy of GitLab's `main`. The last GitHub run that passed is at `b970b26`: all ten checks, ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. From 05:09 UTC on 2026-12-04, every job of the GitHub runs, those of `1301ea1` among them, stayed queued, as did the runs of kirimasim, while GitHub's status page reported no incident. The 13 commits after `b970b26` change code, that of M7 among it, which GitHub has not checked yet. Codex reported that GitLab pipeline 67 passed its five Linux jobs at `1301ea1` while its macOS job waited; GitLab's API needs credentials, so this was not read again. [GitHub CI at b970b26](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
+- At 14:29 UTC on 2026-12-04, `main` on GitHub was `71ffea7`. GitLab's `main` was `1301ea1` by the last fetch: `71ffea7` was not pushed there, for want of valid credentials. The last GitHub run that passed is at `b970b26`: all ten checks, ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. From 05:09 UTC on 2026-12-04, every job of the GitHub runs, those of `1301ea1` and `71ffea7` among them, stayed queued, as did the runs of kirimasim, while GitHub's status page reported no incident. The 13 commits after `b970b26` change code, that of M7 among it, which GitHub has not checked yet. Codex reported that GitLab pipeline 67 passed its five Linux jobs at `1301ea1` while its macOS job waited; GitLab's API needs credentials, so this was not read again. [GitHub CI at b970b26](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
 - M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
@@ -87,14 +87,16 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
-2. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+1. Confirm CI at the newest commit. No GitHub job had run since 05:09 UTC on 2026-12-04, and the maintainer was asked to check the account's Actions settings and billing. When jobs run, check that all ten pass, and rerun a macOS job that is cancelled without a runner.
+2. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit, its macOS job among them.
+3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
+4. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
 - The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The UVM acceptance records the short set and the published 1,000-input subset. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
-- CI at `1301ea1`. When the work was taken back, no GitHub job had run, and GitLab's macOS job waited, as Codex reported.
+- CI at `1301ea1` and `71ffea7`. No GitHub job had run by 14:29 UTC on 2026-12-04. Codex reported that GitLab's macOS job at `1301ea1` waited.
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done
@@ -102,7 +104,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 - A proposal comes first, then the maintainer's approval, then the implementation, in separate commits. A proposal note gives the choices, a recommendation and what is not confirmed. The approval is written in the note and in the plan's review record.
 - The maintainer answers "おすすめで" to approve the recommendation stated in the message it answers, and nothing else. If no recommendation was stated, write one first and ask.
 - The maintainer is `kurochan001` on GitHub. A commit whose content the maintainer explicitly approved carries `Approved-by: kurochan001 <65645303+kurochan001@users.noreply.github.com>`; it is never inferred.
-- Every commit carries `Assisted-by: <tool>:<model id>`, for Codex `Assisted-by: Codex:<model id>`, and never `Co-Authored-By`.
+- Every commit carries `Assisted-by: <tool>:<model id>`, for Codex `Assisted-by: Codex:<model id>`, for opencode `Assisted-by: opencode:<model id>`, and never `Co-Authored-By`.
 - A commit was made only after `tools/local_ci.py` passed, with files staged by name.
 - Replies to the maintainer are in Japanese; commits and documents are in English, with the Japanese version of each document in the same commit.
 
@@ -117,6 +119,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 - On macOS the tool finds the processes of a job with `ps -x -E -ww`; without `-x` it misses processes that have no terminal.
 - GitLab can return HTTP 413 while uploading a passing regression. In L2 the per-artifact cap of 100 MiB rejected the full result directories. The retries uploaded them at the 2 GiB cap.
 - A GitLab job can display canceled while the regression still runs. One zero count of marked processes can fall between attempts. For the fixed job, verify several consecutive counts of all processes with that CI job ID. The L2 supervisor at `2ae6769` sends SIGTERM when the Runner group leader exits.
+- `git fetch --all` and `git ls-remote gitlab` hung with the osxkeychain helper in use; what it waited for was not confirmed. Without the helper, GitLab refused at once for want of credentials. Fetch `origin` alone. `GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` fails at once when GitLab needs credentials.
 - A temporary directory of one session was cleared, including builds and raw results. Keep the reproduction details in the repository and the evidence in the protected archive and backup.
 
 ## Other repositories
