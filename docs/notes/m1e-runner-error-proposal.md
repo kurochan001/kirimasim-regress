@@ -4,6 +4,8 @@
 
 The M1e suite runner can emit the reason for a failure and then a summary. The current exit-code fallback can retain only that summary. In the native Verilator triage example, both failing runners ended with `Aborting...` after logging `CHECK_FAIL TRIAGE_COMPARE`. [M1e observation](m1e-kirimasim-tests.md#what-this-run-showed-of-the-tool) · [Triage corpus](m6a-failure-signatures-proposal.md#corpus-acceptance)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `a8072a0`.
+
 ## Choices
 
 - Require every runner script to finish with the intended failure line. This needs a change to each runner that ends with a summary.
@@ -12,7 +14,7 @@ The M1e suite runner can emit the reason for a failure and then a summary. The c
 ## Recommended interface
 
 - Add the optional regular expression `first_error_pattern` in the test or in defaults. For a runner script that returned a failing exit code, use the first nonempty matching line from its combined output as the reported first error. When no line matches, use the existing JUnit failure or last nonempty line.
-- Keep the exit code and failure verdict. The selected line goes through the existing log-link handling and the plan's `known_error` comparison. Keep the raw output log. The pattern does not participate in simulator or timeout classification.
+- Report the selected line alongside the exit code and failure verdict. Apply the existing log-link handling and the plan's `known_error` comparison to that line. The pattern applies to exit-code failures of runner scripts.
 - Accept the key in TOML and JSON, and `First error pattern` in Excel and CSV. A build-backed test's own row may only use its simulator's error rules.
 
 ## Acceptance

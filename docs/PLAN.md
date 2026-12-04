@@ -1299,3 +1299,5 @@ M5b used two Linux guests sharing NFSv4.2. Both executed an Icarus build produce
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `4f69d79`. The corpus example generator will offer explicit seed recording with `--record-seed`. [Seed proposal](notes/m1e-corpus-seed-proposal.md)
 
 With kirimasim `90d23767`, the corpus runner and the two generated plans matched all 166 verdicts. The explicit plan recorded seed 17 on every attempt and successfully replayed the original failing pair. [Seed acceptance](notes/m1e-corpus-seed-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `a8072a0`. The plan may select a log line for a runner exit-code failure. [Runner error proposal](notes/m1e-runner-error-proposal.md)
