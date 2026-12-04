@@ -1281,3 +1281,5 @@ M6d は実機の Icarus でシード 7 の回帰を二分探索し、最初に�
 2026-12-04 の推奨案への保守者の事前承認を `e5515e1` に適用します。M6e は比較した波形をローカルの二つの Surfer で開き、最初に差を観測した時刻を表示します。[M6e の提案](notes/m6e-paired-surfer-proposal.ja.md)
 
 M6e は精度が 1 ns と 1 ps の Icarus の実際の VCD を、二つの Surfer 0.7.0 で開きました。両方が値の違うバスとそのミラー、マーカーを表示し、5 ns のカーソルと表示位置の要求に応答しました。[M6e の受け入れ](notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録)
+
+2026-12-04 の推奨案への保守者の事前承認を `47f4ba4` に適用します。M6f はオプションの GTKWave デコーダを使って保存済みの FST を比較します。[M6f の提案](notes/m6f-fst-comparison-proposal.ja.md)

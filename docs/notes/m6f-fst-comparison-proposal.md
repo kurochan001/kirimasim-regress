@@ -4,6 +4,8 @@
 
 The triage plan compares saved waveforms to locate the first observed difference. Several simulators can write FST, and Surfer can open the original files. [Triage](../PLAN.md#triage) · [Surfer command line](https://docs.surfer-project.org/book/#starting-surfer)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `47f4ba4`.
+
 ## Choices
 
 - Implement a binary FST reader in Python. The tool would need to maintain the format and compression handling.

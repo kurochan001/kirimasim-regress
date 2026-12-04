@@ -1281,3 +1281,5 @@ M6d found the first failing commit in a native Icarus history at seed 7. It skip
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e5515e1`. M6e opens the compared waveforms in two local Surfer viewers at the first observed difference. [M6e proposal](notes/m6e-paired-surfer-proposal.md)
 
 M6e opened actual Icarus VCD files with 1 ns and 1 ps precision in two Surfer 0.7.0 viewers. Both displayed the changed bus and its mirror with a marker and acknowledged cursor and viewport requests at 5 ns. [M6e acceptance](notes/m6e-paired-surfer-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `47f4ba4`. M6f compares saved FST through the optional GTKWave decoder. [M6f proposal](notes/m6f-fst-comparison-proposal.md)
