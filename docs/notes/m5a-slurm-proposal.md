@@ -4,6 +4,8 @@
 
 The maintainer selected Slurm for M5. This step verifies the command interface and implements its transport. Integrating the regression job pool, recovery and the full acceptance workload follows in M5b. [Scheduler decision](m5-workload-manager-proposal.md)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `27149d8`.
+
 ## Choices
 
 - Use Slurm 26.11.0 for the first test, with a separate installation from SchedMD. That matches the version reviewed in the selection.
