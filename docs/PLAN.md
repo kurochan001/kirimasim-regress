@@ -728,6 +728,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run <plan> --random-seeds --coverage --until-goals --out <directory>` | Runs complete rounds of random seeds until the coverage goals are reached or the plan's exploration budget runs out. | M4 |
 | `seeds <directory> [--json]` | Lists failed primary attempts, ranks passing attempts by their saved coverage and suggests a short regression when the evidence supports it. | M4 |
 | `run <plan> --backend slurm --out <directory>` | Submits builds and attempts as Slurm arrays from a Linux host. The tool retains its own verdict, coverage and report rules. | M5b |
+| `triage <directory> [--earlier <directory>] [--json]` | Groups symptoms from saved primary failures and shows their representative attempts and earliest supplied occurrences. | M6a |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
 
 ## Milestones
@@ -1259,3 +1260,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M5b implemented `run --backend slurm`. The local and Slurm reference workloads agreed on eight build and attempt records and two seed-exploration rounds. The dedicated Linux node verified CPU limits, queue timeout, SIGINT and descendant cleanup, and the report for a scheduler node failure. Multi-node operation remains to be checked. [M5b acceptance](notes/m5b-slurm-backend-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `33c61c2`. M6a groups equivalent failure symptoms and adds the groups to the Excel report. [M6a proposal](notes/m6a-failure-signatures-proposal.md)
+
+M6a grouped three native Icarus Verilog failures into two symptoms and regenerated an Excel report with the same groups. The fixture tests also checked plan rule export, an earlier archived occurrence, a distinct known issue, a passing diagnostic, and one group for a failed build. [Failure signatures](notes/m6a-failure-signatures-proposal.md)

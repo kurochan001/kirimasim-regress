@@ -18,6 +18,7 @@ from pathlib import Path
 
 from kirimasim_regress import __version__
 from kirimasim_regress import config
+from kirimasim_regress import failure_signatures
 from kirimasim_regress import history
 from kirimasim_regress import seed_advice
 from kirimasim_regress.plan import export as copies
@@ -111,6 +112,10 @@ def parser():
     seeds = commands.add_parser("seeds", help="list failed seeds and rank passing runs by saved coverage")
     seeds.add_argument("directory", type=Path)
     seeds.add_argument("--json", action="store_true", help="write the structured seed advice")
+    triage = commands.add_parser("triage", help="group the first errors of saved failures")
+    triage.add_argument("directory", type=Path)
+    triage.add_argument("--earlier", type=Path, action="append", default=[], help="also look for the first occurrence here")
+    triage.add_argument("--json", action="store_true", help="write structured failure groups")
     return p
 
 
@@ -405,6 +410,22 @@ def seeds(args):
     return 0
 
 
+def triage(args):
+    try:
+        found = history.triage(args.directory, args.earlier)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(failure_signatures.describe(found)))
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -425,5 +446,7 @@ def main(argv=None):
         return diff(args)
     if args.command == "seeds":
         return seeds(args)
+    if args.command == "triage":
+        return triage(args)
     p.print_help(sys.stderr)
     return 2

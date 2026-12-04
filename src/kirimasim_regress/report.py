@@ -12,6 +12,7 @@ import re
 import shlex
 import tomllib
 
+from kirimasim_regress import failure_signatures
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, digest, effective, seed_list, tests
 from kirimasim_regress.plan.read import read_plan
@@ -483,8 +484,9 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
                                                   required=metadata.get("functional_coverage") is True and metadata["finished"])
     code = code_coverage.read_saved(directory, metadata["plan"]["digest"],
                                      required=metadata.get("code_coverage") is True and metadata["finished"])
-    data, summary, sheets = summarize(plan.model, metadata,
-                                      read_results(directory / "results.jsonl", metadata["finished"]), coverage, functional, code)
+    records = list(read_results(directory / "results.jsonl", metadata["finished"]))
+    data, summary, sheets = summarize(plan.model, metadata, records, coverage, functional, code)
+    found = failure_signatures.group_failures(plan.model, records, failure_signatures.location(directory, metadata))
     if coverage is not None:
         sheets["Log coverage goals"] = log_goal_rows(coverage)
     if functional is not None:
@@ -505,14 +507,15 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
                         row, _ = sheet.coordinate(plan.place("item", i, "test", j).where.rsplit("!", 1)[1])
                         for offset, field in enumerate(TEST_FIELDS, 1):
                             sheet.write(row, last + offset, values[field])
-                    copy.save(workbook, sheets)
+                    copy.save(workbook, failure_signatures.add_sheet(sheets, found, copy.entries))
             else:
                 with Copy(template) as copy:
                     mapped_cells(copy, report_map, data, summary)
-                    copy.save(workbook, sheets)
+                    copy.save(workbook, failure_signatures.add_sheet(sheets, found, copy.entries))
         else:
             rows = display_rows(data["tests"], ("item", "test", *TEST_FIELDS))
-            write_workbook(workbook, {SUMMARY: sheets.pop(SUMMARY), "Tests": rows, **sheets})
+            write_workbook(workbook, failure_signatures.add_sheet({SUMMARY: sheets.pop(SUMMARY), "Tests": rows, **sheets},
+                                                                  found))
         try:
             os.link(workbook, out)
         except FileExistsError:

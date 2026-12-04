@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import json
 import re
 
+from kirimasim_regress import failure_signatures
+
 from kirimasim_regress.plan.model import tests
 from kirimasim_regress.report import load_plan, read_results, result_label, seed_text
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
@@ -25,6 +27,7 @@ class Snapshot:
     diagnostics: list
     coverage: dict
     metadata: dict
+    builds: list
 
 
 def read_snapshot(directory):
@@ -42,9 +45,10 @@ def read_snapshot(directory):
     summary = {"directory": str(directory), "plan_digest": digest, "finished": metadata["finished"],
                "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
-    primary, diagnostics = {}, []
+    primary, diagnostics, builds = {}, [], []
     for row in read_results(directory / "results.jsonl", metadata["finished"]):
         if row["kind"] != "test":
+            builds.append(row)
             continue
         if row["wave"]:
             diagnostics.append(row)
@@ -59,7 +63,24 @@ def read_snapshot(directory):
                                                  for value in fingerprints.values())):
         raise ValueError(f"{directory.name}: invalid saved design fingerprints")
     return Snapshot(summary, original.model, metadata.get("simulators", {}), fingerprints, primary, diagnostics,
-                    coverage, metadata)
+                    coverage, metadata, builds)
+
+
+def triage(directory, earlier):
+    snapshot = read_snapshot(directory)
+    current = failure_signatures.location(directory, snapshot.metadata)
+    previous = []
+    for path in earlier:
+        previous_snapshot = read_snapshot(path)
+        source = failure_signatures.location(path, previous_snapshot.metadata)
+        if (current["start"] and source["start"] and
+            failure_signatures.time_key(source["start"]) > failure_signatures.time_key(current["start"])):
+            raise ValueError(f"{path.name}: the reference regression started later than the current one")
+        previous.append((source, [*previous_snapshot.builds, *previous_snapshot.primary.values()]))
+    groups = failure_signatures.group_failures(snapshot.model, [*snapshot.builds, *snapshot.primary.values()],
+                                               current, previous)
+    return {"schema": failure_signatures.SCHEMA, "regression": current, "earlier": [source for source, _ in previous],
+            "groups": groups}
 
 
 def attempt_identity(row):

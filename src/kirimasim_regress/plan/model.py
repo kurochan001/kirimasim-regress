@@ -224,6 +224,8 @@ def normalize(model):
         out["defaults"] = ordered(defaults, L.DEFAULT_ORDER)
     if model.get("coverage"):
         out["coverage"] = dict(sorted(model["coverage"].items()))
+    if model.get("triage"):
+        out["triage"] = model["triage"]
     if model["build"]:
         out["build"] = [ordered(build, L.BUILD_ORDER) for build in model["build"]]
     out["item"] = [ordered({**item, "test": [test_form(test) for test in item.get("test", [])]}, L.ITEM_ORDER)

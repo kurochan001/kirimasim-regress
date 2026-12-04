@@ -24,6 +24,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M3 | `run --coverage` collects named log goals, Verilator functional coverage for 5.052 and 5.054, and RTL code coverage for 5.052. `report` adds each kind to Excel. The kirimasim part of M3b awaits P5.5 and P10 M2b | [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md) |
 | M4 | Implemented saved comparison, experiment evidence, failed-seed replay, bounded seed exploration and advice on a short regression | [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Experiment identity](docs/notes/m4-identity-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` verified on one Ubuntu 24.04 arm64 node with Slurm 23.11.4. Local verdict parity, seed rounds, resource limits, interruption and node-failure reporting were checked | [M5a transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
+| M6a | `triage` and Excel group saved failure symptoms and identify a representative attempt | [Failure groups](docs/notes/m6a-failure-signatures-proposal.md) |
 
 - At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
@@ -43,7 +44,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 135 tests with `unittest` |
+| `tests/` | 137 tests with `unittest` |
 
 ## Set up and check
 
@@ -70,7 +71,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Propose the independent M6 triage features, starting with grouping failure signatures in a saved regression. [Triage](docs/PLAN.md#triage)
+1. Propose comparison of saved waveforms and the other independent M6 triage features. [Triage](docs/PLAN.md#triage)
 2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
 4. Waiting on others: kirimasim-uvm-tests, until it publishes results for kirimasim; the additional check with UVM, which needs Verilator 5.052; and a comparison at the newest main of kirimasim, once the corpus has a run there.

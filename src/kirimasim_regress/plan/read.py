@@ -21,6 +21,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.check import Place
 from kirimasim_regress.plan.log_goals import log_pattern
 from kirimasim_regress.plan.rtl_goals import CODE_FIELDS, EXCLUSION_FIELDS, code_goal, exclusion
+from kirimasim_regress.plan.signature_rules import signature_rules
 
 SCHEMA = "kirimasim-regress.plan/1"
 FORMATS = (".xlsx", ".csv", ".toml", ".json")
@@ -93,7 +94,7 @@ def read_table(problems, place, target, table, kind, where):
 
 def toml_lines(text):
     """The lines of the table headers of a TOML plan, to name the place of a problem."""
-    lines = {"plan": None, "defaults": None, "coverage": None, "build": [], "item": [], "test": {}}
+    lines = {"plan": None, "defaults": None, "coverage": None, "triage": None, "build": [], "item": [], "test": {}}
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip()
         if stripped.startswith("[[item.test]]"):
@@ -108,6 +109,8 @@ def toml_lines(text):
             lines["defaults"] = number
         elif stripped == "[coverage]" and lines["coverage"] is None:
             lines["coverage"] = number
+        elif stripped == "[triage]" and lines["triage"] is None:
+            lines["triage"] = number
     return lines
 
 
@@ -117,7 +120,8 @@ def read_document(plan, data, problems, kind, source):
 
     def place(part, i=None, j=None):
         if kind == "json":
-            where = {"plan": "$.plan", "defaults": "$.defaults", "coverage": "$.coverage", "top": "$"}.get(part)
+            where = {"plan": "$.plan", "defaults": "$.defaults", "coverage": "$.coverage", "triage": "$.triage",
+                     "top": "$"}.get(part)
             if part == "build":
                 where = f"$.build[{i}]"
             elif part == "item":
@@ -126,7 +130,7 @@ def read_document(plan, data, problems, kind, source):
                 where = f"$.item[{i}].test[{j}]"
             return Place(name, where)
         found = None
-        if part in ("plan", "defaults", "coverage"):
+        if part in ("plan", "defaults", "coverage", "triage"):
             found = lines[part]
         elif part == "build" and i < len(lines["build"]):
             found = lines["build"][i]
@@ -141,7 +145,7 @@ def read_document(plan, data, problems, kind, source):
         problems.error(place("top"), "a plan is a table with the parts plan, defaults, build and item")
         return
     for key in data:
-        if key not in ("schema", "plan", "defaults", "coverage", "build", "item"):
+        if key not in ("schema", "plan", "defaults", "coverage", "triage", "build", "item"):
             problems.warning(place("top"), f"the key {key} is not known")
     if "schema" in data and data["schema"] != SCHEMA:
         problems.error(place("top"), f"the schema {data['schema']!r} is not {SCHEMA}")
@@ -176,6 +180,16 @@ def read_document(plan, data, problems, kind, source):
                         add_rtl_row(plan, key, row, reader, here, problems)
             for key in sorted(coverage.keys() - COVERAGE_FIELDS.keys() - {"code", "exclude"}):
                 problems.warning(here, f"coverage: the key {key} is not known")
+    if "triage" in data:
+        triage = data["triage"]
+        here = plan.places[("triage",)] = place("triage")
+        if not isinstance(triage, dict):
+            problems.error(here, "triage must be a table")
+        else:
+            if "signature_rules" in triage:
+                put(problems, here, plan.model, "triage.signature_rules", triage["signature_rules"], signature_rules)
+            for key in sorted(triage.keys() - {"signature_rules"}):
+                problems.warning(here, f"triage: the key {key} is not known")
     for i, build in enumerate(as_list(data.get("build", []), problems, place("top"), "build")):
         target = {}
         plan.model["build"].append(target)
@@ -291,6 +305,9 @@ def read_about(plan, pairs, problems):
         elif key.startswith("coverage.") and (reader := COVERAGE_FIELDS.get(key.removeprefix("coverage."))):
             plan.places.setdefault(("coverage",), place)
             put(problems, place, plan.model, key, raw, reader)
+        elif key == "triage.signature_rules":
+            plan.places[("triage",)] = place
+            put(problems, place, plan.model, key, raw, signature_rules)
         elif key.startswith("source.") and len(key) > len("source."):
             put(problems, place, plan.model["plan"], key, raw, v.cell_scalar)
         else:

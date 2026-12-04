@@ -62,6 +62,8 @@ def to_toml(model, workbook_name):
         lines += ["", "[defaults]"] + toml_lines(plan["defaults"])
     if plan.get("coverage"):
         lines += ["", "[coverage]"] + toml_lines(plan["coverage"])
+    if plan.get("triage"):
+        lines += ["", "[triage]"] + toml_lines(plan["triage"])
     for build in plan.get("build", []):
         lines += ["", "[[build]]"] + toml_lines(build)
     for item in plan["item"]:
@@ -102,6 +104,8 @@ def dump(model):
         lines.append("defaults " + " ".join(dump_fields(plan["defaults"])))
     if plan.get("coverage"):
         lines.append("coverage " + " ".join(dump_fields(plan["coverage"])))
+    if plan.get("triage"):
+        lines.append("triage " + " ".join(dump_fields(plan["triage"])))
     for build in sorted(plan.get("build", []), key=lambda b: b.get("name", "")):
         rest = {k: v for k, v in build.items() if k != "name"}
         lines.append(" ".join(["build", dump_value("name", build.get("name", ""))] + dump_fields(rest)))
@@ -224,6 +228,8 @@ def workbook_rows(model, headings="en"):
     about += [[f"source.{k}", v] for k, v in plan["plan"].get("source", {}).items()]
     coverage = plan.get("coverage", {})
     about.extend([f"coverage.{key}", coverage[key]] for key in COVERAGE_FIELDS if key in coverage)
+    if "signature_rules" in plan.get("triage", {}):
+        about.append(["triage.signature_rules", json.dumps(plan["triage"]["signature_rules"], ensure_ascii=False)])
     sheets = {"plan": rows, "defaults": defaults, "about": about}
     if plan.get("build"):
         sheets["builds"] = builds
