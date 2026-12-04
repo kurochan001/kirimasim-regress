@@ -158,6 +158,68 @@ class RunTests(unittest.TestCase):
                 self.assertIn("| FIFO-001 | fail |", (out / "summary.md").read_text(encoding="utf-8"))
                 self.assertIn("fail fifo_order/2/attempt-1: c: seed failed", stdout)
 
+    def test_runner_error_pattern_selects_a_diagnostic_and_preserves_fallbacks(self):
+        script = self.root / "scripts" / "messages.py"
+        script.write_text(textwrap.dedent('''
+            import argparse
+            from pathlib import Path
+            p = argparse.ArgumentParser()
+            p.add_argument("--out", type=Path)
+            p.add_argument("--write-junit", action="store_true")
+            args = p.parse_args()
+            if args.write_junit:
+                args.out.mkdir()
+                (args.out / "junit.xml").write_text(
+                    '<testsuite><testcase name="case"><failure message="JUnit failure"/></testcase></testsuite>')
+            print("REASON first")
+            print("REASON second")
+            print("0/1 tests match")
+            raise SystemExit(7)
+        '''), encoding="utf-8")
+        text = '''
+[plan]
+name = "runner failure labels"
+[defaults]
+timeout = "15s"
+out_arg = "--out"
+first_error_pattern = "^REASON "
+[[item]]
+id = "failures"
+[[item.test]]
+name = "selected"
+script = "scripts/messages.py"
+args = ["--write-junit"]
+junit = "junit.xml"
+known_issue = "issue-12"
+known_error = "^REASON first$"
+[[item.test]]
+name = "unmatched-junit"
+script = "scripts/messages.py"
+args = ["--write-junit"]
+junit = "junit.xml"
+first_error_pattern = "^different line$"
+[[item.test]]
+name = "unmatched-log"
+script = "scripts/messages.py"
+first_error_pattern = "^different line$"
+'''
+        out = self.root / "out"
+        code, stdout, err = self.run_cli("run", self.plan(text), "--out", out)
+        self.assertEqual(code, 1, stdout + err)
+        results = {row["test"]: row for row in self.results(out)}
+        self.assertEqual({name: (row["class"], row["exit_code"], row["first_error"]) for name, row in results.items()},
+                         {"selected": ("fail", 7, "REASON first"),
+                          "unmatched-junit": ("fail", 7, "case: JUnit failure"),
+                          "unmatched-log": ("fail", 7, "0/1 tests match")})
+        self.assertTrue(results["selected"]["known"])
+        code, stdout, err = self.run_cli("triage", out, "--json")
+        self.assertEqual(code, 0, err)
+        self.assertIn("REASON first", [group["signature"] for group in json.loads(stdout)["groups"]])
+
+        code, stdout, err = self.run_cli("plan", "validate", self.plan(text.replace('"^REASON "', '"["')))
+        self.assertEqual(code, 2)
+        self.assertIn("first_error_pattern", stdout + err)
+
     def test_a_timeout_ends_a_stray_child_while_a_parallel_job_passes(self):
         pids = self.root / "child.pid"
         plan = self.plan(PLAN.replace('seeds = [1, 2]', 'seeds = [1]\n  args = ["--sleep", "3"]').replace(

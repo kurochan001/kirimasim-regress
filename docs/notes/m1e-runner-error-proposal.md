@@ -21,3 +21,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 
 - Run a script that emits a diagnostic and ends with a summary and a failing exit code. Observe the selected line in saved results and the failure group and verify the same exit code. Exercise a missing match with and without JUnit failure evidence.
 - Replay the RTL and reference-model failures from the Verilator triage corpus using a pattern, and confirm the shared symptom is reported. Check the workbook round trip and reject invalid patterns.
+
+## Acceptance record
+
+On 2026-12-04 a plan read from a Japanese workbook replayed the two native Verilator 5.052 triage failures. The saved results retained exit code 1 and selected `CHECK_FAIL TRIAGE_COMPARE` for both runs. The summary and Excel grouped the two results under that symptom and showed the timeout separately.
+
+TOML and the workbook exported the same normalized plan, and the CSV heading yielded the same pattern field. Automated checks exercised selection before the summary, the fallback to JUnit and the final log line, `known_error` matching, and an invalid expression.

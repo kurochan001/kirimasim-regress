@@ -105,6 +105,8 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(here, f"{label}: code_coverage is for runner scripts")
         if "experiment" in test and "script" not in test:
             problems.error(here, f"{label}: experiment is for runner scripts")
+        if "first_error_pattern" in test and "script" not in test:
+            problems.error(here, f"{label}: first_error_pattern is for runner scripts")
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:

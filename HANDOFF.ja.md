@@ -38,6 +38,7 @@
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 - UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
+- ランナーが計画外の終了コードを返した場合、計画の `first_error_pattern` でログから症状の行を選べます。[ランナーのエラーの受け入れ](docs/notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
 
 ## コード
 
@@ -51,7 +52,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 153 件 |
+| `tests/` | `unittest` のテスト 154 件 |
 
 ## 準備と検査
 

@@ -44,18 +44,23 @@ def junit_verdict(path, skipped_allowed):
     return "pass", "", ""
 
 
-def judge(exit_code, log_path, rules, junit_path=None, skipped_allowed=False):
+def judge(exit_code, log_path, rules, junit_path=None, skipped_allowed=False, *, first_error_pattern=None):
     """(class, reason, first error) of a run that ended by itself."""
     lines = read_log(log_path) if Path(log_path).is_file() else []
     codes = rules.get("exit_codes", [0])
     if exit_code not in codes:
+        reason = f"exit code {exit_code}"
+        if first_error_pattern is not None:
+            expression = re.compile(first_error_pattern)
+            match = next((line for line in lines if line.strip() and expression.search(line)), None)
+            if match is not None:
+                return "fail", reason, match
         last = next((line for line in reversed(lines) if line.strip()), "")
-        verdict = ("fail", f"exit code {exit_code}", last)
         if junit_path is not None:
             junit = junit_verdict(junit_path, skipped_allowed)
             if junit[0] != "pass" and junit[2]:
-                verdict = ("fail", f"exit code {exit_code}", junit[2])
-        return verdict
+                return "fail", reason, junit[2]
+        return "fail", reason, last
     for pattern in rules.get("forbid", []):
         expression = re.compile(pattern)
         for line in lines:
