@@ -1245,3 +1245,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `78f06bc`. The proposal runs complete rounds of exploring seeds within the plan's budget and saves which rounds ran. [M4 seed exploration proposal](notes/m4-exploration-proposal.md)
 
 The exploration fixture ran the same two rounds at one and four job places. It checked the round, seed and elapsed-time limits, interception of SIGINT, the first failure after later passes, and report regeneration. With an original covergroup on Verilator 5.054, the first seed reached one bin and the second reached the other. The native merge reached 2 of 2 bins and stopped at the second round. The fixture runner mapped its inputs to the positive native seed range. [M4 seed exploration proposal](notes/m4-exploration-proposal.md)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `40ce509`. The proposal defines the `seeds` command and the conditions for offering a short-regression candidate. [M4 saved-seed ranking proposal](notes/m4-seeds-proposal.md)

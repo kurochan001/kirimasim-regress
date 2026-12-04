@@ -4,6 +4,8 @@
 
 The plan asks what each run added to coverage and which runs could form a short regression. The [reduction example at `2a9aa2f`](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f08957180e40279b2d0c47845e77c9c3f2/examples/local-reduction/README.md) reached the same 19 goals with all three selections. Only the full and stress-preserving selections detected its long-sequence fault.
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `40ce509`.
+
 ## Choices
 
 - Generate a reduced plan from the highest-scoring tests. This would change the planned checks based on one regression's measurements.
