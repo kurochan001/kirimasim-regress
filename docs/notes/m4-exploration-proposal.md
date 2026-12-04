@@ -26,3 +26,12 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - The cost of remeasuring coverage with large native databases over many rounds. Measure this with a real suite as its input and round count grow.
+
+## macOS interruption test watchdog
+
+GitLab's macOS jobs 274 and 284 timed out in `test_interrupt_stops_after_the_scheduled_round`. The test had sent SIGINT and its 15 s subprocess wait expired. macOS enumerates marked processes through `ps`, and that call can take longer under load.
+
+- Keep the real subprocess and give its normal response to SIGINT up to 60 s in the test. This is the recommendation. Require exit 130, one scheduled round, the interrupted stop reason and a regenerated Excel report.
+- Use a simulated scheduler for the check. That would move coverage to the scheduler rules alone.
+
+On macOS, delay the test's process-list calls with a temporary wrapper and exercise the same CLI test. Run the regular local checks too.
