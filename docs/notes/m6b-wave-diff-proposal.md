@@ -4,6 +4,8 @@
 
 The triage plan compares two saved waveforms to find the first time with different signal values. This step uses VCD files. Icarus Verilog and Verilator can generate VCD. [Icarus VCD output](https://steveicarus.github.io/iverilog/usage/vvp_flags.html) · [Verilator trace documentation](https://verilator.org/guide/latest/faq.html)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `0a42552`.
+
 ## Choices
 
 - Compare the text lines or timestamps in the files. File-local identifiers, scale, formatting and changes within a time slot could give a difference that is absent from the observed waveforms.

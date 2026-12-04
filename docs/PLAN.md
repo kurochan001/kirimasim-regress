@@ -1262,3 +1262,5 @@ M5b implemented `run --backend slurm`. The local and Slurm reference workloads a
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `33c61c2`. M6a groups equivalent failure symptoms and adds the groups to the Excel report. [M6a proposal](notes/m6a-failure-signatures-proposal.md)
 
 M6a grouped three native Icarus Verilog failures into two symptoms and regenerated an Excel report with the same groups. The fixture tests also checked plan rule export, an earlier archived occurrence, a distinct known issue, a passing diagnostic, and one group for a failed build. [Failure signatures](notes/m6a-failure-signatures-proposal.md)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `0a42552`. M6b compares the first observed difference between saved VCD waveforms. [M6b proposal](notes/m6b-wave-diff-proposal.md)

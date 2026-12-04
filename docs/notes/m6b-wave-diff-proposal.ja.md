@@ -4,6 +4,8 @@
 
 原因調査の計画では、保存済みの 2 波形を比べて信号値が最初に違う時刻を調べます。この段階では VCD を使います。Icarus Verilog と Verilator が VCD を生成できます。[Icarus の VCD 出力](https://steveicarus.github.io/iverilog/usage/vvp_flags.html) · [Verilator の波形の資料](https://verilator.org/guide/latest/faq.html)
 
+2026-12-04 の推奨案への保守者の事前承認を `0a42552` に適用します。
+
 ## 選択肢
 
 - ファイルの行やタイムスタンプをそのまま比較する。ファイル内の識別子、時間単位、表記、同じ時刻内の途中の変化が結果に入りうる。

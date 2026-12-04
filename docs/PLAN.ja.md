@@ -1262,3 +1262,5 @@ M5b は `run --backend slurm` を実装しました。ローカルと Slurm の�
 2026-12-04 の推奨案への保守者の事前承認を `33c61c2` に適用します。M6a は同じ症状の失敗をまとめ、Excel 報告書にも載せます。[M6a の提案](notes/m6a-failure-signatures-proposal.ja.md)
 
 M6a は実際の Icarus Verilog の失敗 3 件を 2 つの症状にまとめ、同じ組を載せた Excel 報告書を再生成しました。計画の正規化規則の出力、過去の保存済み回帰での発生、既知の課題、後の診断試行の合格、失敗したビルドを 1 件とする規則も検査しました。[失敗シグネチャ](notes/m6a-failure-signatures-proposal.ja.md)
+
+2026-12-04 の推奨案への保守者の事前承認を `0a42552` に適用します。M6b は保存済み VCD 波形を比較し、最初に観測した差を示します。[M6b の提案](notes/m6b-wave-diff-proposal.ja.md)
