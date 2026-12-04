@@ -1276,3 +1276,5 @@ M6c opened an actual Icarus diagnostic waveform in Surfer 0.7.0. The viewer disp
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `40c73e3`. M6d bisects a first-parent Git history with a saved failing pair and detached worktrees. [M6d proposal](notes/m6d-bisect-proposal.md)
 
 M6d found the first failing commit in a native Icarus history at seed 7. It skipped a revision with a syntax error and retained the original checkout's local edits. [M6d acceptance](notes/m6d-bisect-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `e5515e1`. M6e opens the compared waveforms in two local Surfer viewers at the first observed difference. [M6e proposal](notes/m6e-paired-surfer-proposal.md)

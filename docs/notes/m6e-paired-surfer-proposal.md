@@ -4,6 +4,8 @@
 
 The triage plan opens both compared waveforms at the first observed difference. The VCD comparison reports physical time in femtoseconds, and each Surfer connection takes timestamps in the ticks of the loaded waveform. [Triage](../PLAN.md#triage) · [VCD comparison](m6b-wave-diff-proposal.md) · [Surfer viewer](m6c-surfer-view-proposal.md)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `e5515e1`.
+
 ## Choices
 
 - Use two existing Surfer instances with distinct WCP ports. Send each file and its own timestamp through WCP. This is the recommendation.
