@@ -98,17 +98,23 @@ def read_file(path):
                     except ValueError as error:
                         fail(f"simulator.{simulator}.{key}: {error}")
                     settings[f"simulator.{simulator}.{key}"] = str(base / command) if "/" in command else command
-        elif section == "run":
-            readers = {"jobs": lambda x: v.whole(x, 1), "grace": v.duration, "log_limit": size,
-                       "record_env": lambda x: [name_of_variable(n) for n in x] if isinstance(x, list) else
-                       [name_of_variable(x)]}
+        elif section in ("run", "slurm"):
+            if section == "run":
+                readers = {"jobs": lambda x: v.whole(x, 1), "grace": v.duration, "log_limit": size,
+                           "backend": v.choice("local", "slurm"),
+                           "record_env": lambda x: [name_of_variable(n) for n in x] if isinstance(x, list) else
+                           [name_of_variable(x)]}
+            else:
+                readers = {"partition": v.text, "memory_mib": lambda x: v.whole(x, 1), "licenses": v.text,
+                           "job_timeout": v.duration, "queue_timeout": v.duration}
             for key, value in table.items():
+                field = f"{section}.{key}"
                 if key not in readers:
-                    fail(f"the key run.{key} is not known")
+                    fail(f"the key {field} is not known")
                 try:
-                    settings[f"run.{key}"] = readers[key](value)
+                    settings[field] = readers[key](value)
                 except ValueError as error:
-                    fail(f"run.{key}: {error}")
+                    fail(f"{field}: {error}")
         elif section == "plan":
             for key, value in table.items():
                 if key != "mapping":

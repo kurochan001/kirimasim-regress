@@ -405,7 +405,7 @@ uvm_home = "third_party/uvm"   # a plan writes {uvm_home}; a path of one machine
 - Logs are kept for every run. The waveforms and other large files of passing runs are removed, or never written, by the plan's rule; those of failing runs are kept.
 - Progress. While a regression runs, the tool prints its progress in the terminal: the runs finished out of all, the count of each class so far, the jobs running and the time elapsed. Each failure, error or timeout is printed as one line as soon as it is known, with its test, seed and attempt directory, so that it can be looked at before the regression ends. The lines are plain text, so a CI log keeps them; their exact form is decided in the M1b proposal.
 - Time limits are limits of wall-clock time, so they depend on the load of the machine. A limit close to a test's usual time turns into timeouts at a high `-j`; the check of the plan cannot see this, and the report gives each run's time so that it can be seen.
-- The local pool and the Linux Slurm backend planned for M5 share a scheduler interface. Users can implement a private backend for another scheduler such as LSF.
+- The local pool and the Linux Slurm backend share the regression coordinator. Select Slurm with `run --backend slurm` or set `run.backend = "slurm"`. The submitter and workers need the same source and tool paths, plus a shared writable regression directory. Configure the optional partition, memory in MiB, licence request, compute timeout and queue timeout under `[slurm]`. Slurm array mappings and worker results are saved with the regression. [Slurm backend](notes/m5b-slurm-backend-proposal.md)
 
 The steps that end a job, in order:
 
@@ -727,6 +727,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run --rerun <earlier> --root <sources> --out <new>` | Replays the saved non-passing primary test and seed pairs. It uses the saved plan or a matching explicit plan. | M4 |
 | `run <plan> --random-seeds --coverage --until-goals --out <directory>` | Runs complete rounds of random seeds until the coverage goals are reached or the plan's exploration budget runs out. | M4 |
 | `seeds <directory> [--json]` | Lists failed primary attempts, ranks passing attempts by their saved coverage and suggests a short regression when the evidence supports it. | M4 |
+| `run <plan> --backend slurm --out <directory>` | Submits builds and attempts as Slurm arrays from a Linux host. The tool retains its own verdict, coverage and report rules. | M5b |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
 
 ## Milestones
@@ -1254,3 +1255,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M5a exercised Slurm 23.11.4 on the dedicated VM. The CLI transport verified successful, nonzero and cancelled array elements, a 128 MiB memory request, and serial execution under a single synthetic licence token. It preserves both grouped accounting evidence and cancellation without an element index. [M5a acceptance](notes/m5a-slurm-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `c19c046`. M5b connects the regression coordinator to optional Slurm arrays. [M5b proposal](notes/m5b-slurm-backend-proposal.md)
+
+M5b implemented `run --backend slurm`. The local and Slurm reference workloads agreed on eight build and attempt records and two seed-exploration rounds. The dedicated Linux node verified CPU limits, queue timeout, SIGINT and descendant cleanup, and the report for a scheduler node failure. Multi-node operation remains to be checked. [M5b acceptance](notes/m5b-slurm-backend-proposal.md#acceptance-record)

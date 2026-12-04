@@ -23,7 +23,7 @@
 | M2 | Excel 報告書を実装済み。GitLab CI で、合格・不合格の回帰の報告書を一時共有フォルダに公開した | [M2 の提案](docs/notes/m2-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
 | M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 の機能カバレッジと、5.052 の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。M3b の kirimasim 対応は P5.5 と P10 M2b 待ち | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
 | M4 | 保存済み回帰の比較、実験の証跡、不合格シードの再実行、予算内でのシード探索、短い回帰の候補表示を実装済み | [比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [実験の識別情報](docs/notes/m4-identity-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
-| M5a | 専用の Ubuntu 24.04 arm64 ノードで Slurm 23.11.4 の CLI を検証済み | [M5a の受け入れ](docs/notes/m5a-slurm-proposal.ja.md#受け入れの記録) |
+| M5 | Ubuntu 24.04 arm64 の 1 ノードで、Slurm 23.11.4 の `run --backend slurm`、ローカルとの判定の一致、シード探索、資源制限、中断とノード障害時の報告を検証済み | [M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 
 - 2026-12-03 の 23:16（JST）時点で、GitHub とローカル GitLab の `main` は `051599f` で一致しています。GitHub と GitLab のパイプライン 21 で全 10 構成が通りました。GitHub は ubuntu-24.04 と macos-26、Python 3.11〜3.15 で実行しました。[GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
@@ -43,7 +43,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 133 件 |
+| `tests/` | `unittest` のテスト 135 件 |
 
 ## 準備と検査
 
@@ -70,7 +70,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. M5b の Slurm と回帰ジョブプールの統合、中断とアカウンティングの規則を提案します。[マイルストーン](docs/PLAN.ja.md#マイルストーン)
+1. ほかの開発を待たずに進められる M6 の原因調査を提案します。最初は保存済み回帰で同じ症状の失敗をまとめます。[トリアージ](docs/PLAN.ja.md#トリアージ)
 2. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 3. docs/PLAN.md の M1e の未決の点。題材の計画は `args` でシードを渡すので、ツールはその実行をシードなしと見ます。
 4. 他を待つもの。kirimasim-uvm-tests は、kirimasim の結果を公開するまで。UVM での追加の確認は、Verilator 5.052 が要ります。kirimasim のいちばん新しい main での照合は、題材の実行がそこでできてから。

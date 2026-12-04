@@ -36,6 +36,7 @@ from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
+from kirimasim_regress.run.slurm_pool import SlurmPool
 
 if TYPE_CHECKING:
     from kirimasim_regress.replay import Replay
@@ -94,6 +95,7 @@ class Run:
     build: object = None
     timeout: object = None
     known: bool = False
+    scheduler: dict = field(default_factory=dict)
 
     @property
     def seed_name(self):
@@ -134,6 +136,7 @@ class Options:
     coverage: bool = False
     replay: "Replay | None" = None
     until_goals: bool = False
+    backend: str = "local"
 
 
 def is_selected(item, test, merged, options):
@@ -170,6 +173,7 @@ class Regression:
         self.code_coverage = None
         self.design_fingerprints = {}
         self.experiment_notes = []
+        self.slurm = None
 
     def adapter(self, simulator):
         if simulator not in self.adapters:
@@ -314,29 +318,36 @@ class Regression:
 
     # Running ---------------------------------------------------------------------------------------
 
+    def job_environment(self, run):
+        env = {key: self.fill(value) for key, value in run.spec.get("env", {}).items()}
+        path = [str((self.root / self.fill(entry)).resolve()) for entry in run.spec.get("path", [])]
+        return env, path
+
+    def job_mark(self, run):
+        return f"{self.id}.{run.test}.{run.seed_name}.{run.attempt}"
+
+    def job_cwd(self, run):
+        if run.kind == "build":
+            return self.root
+        if run.adapter is not None:
+            return run.directory
+        return self.root / self.fill(run.spec["cwd"]) if "cwd" in run.spec else self.root
+
     def start(self, run):
         run.directory.mkdir(parents=True, exist_ok=False)
         for kind, name in run.spec.get("input_copy", {}).items():
             if kind in run.inputs:
                 shutil.copyfile(run.inputs[kind]["file"], run.directory / name)
-        env = dict(os.environ)
-        env.update({key: self.fill(value) for key, value in run.spec.get("env", {}).items()})
-        if run.spec.get("path"):
-            extra = [str((self.root / self.fill(p)).resolve()) for p in run.spec["path"]]
-            env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
-        run.mark = f"{self.id}.{run.test}.{run.seed_name}.{run.attempt}"
-        env[MARK] = run.mark
-        if run.kind == "build":
-            cwd = self.root
-        elif run.adapter is not None:
-            cwd = run.directory
-        else:
-            cwd = self.root / self.fill(run.spec["cwd"]) if "cwd" in run.spec else self.root
+        env, path = self.job_environment(run)
+        run.mark = self.job_mark(run)
+        env = {**os.environ, **env, MARK: run.mark}
+        if path:
+            env["PATH"] = os.pathsep.join([*path, env.get("PATH", "")])
         run.log = open(run.directory / "output.log", "wb")
         run.start = now()
         run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
-        run.process = subprocess.Popen(run.command, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=run.log,
-                                       stderr=subprocess.STDOUT, start_new_session=True)
+        run.process = subprocess.Popen(run.command, cwd=self.job_cwd(run), env=env, stdin=subprocess.DEVNULL,
+                                       stdout=run.log, stderr=subprocess.STDOUT, start_new_session=True)
 
     def stop(self, run):
         if not end_job(run.process, run.mark, self.grace):
@@ -347,9 +358,12 @@ class Regression:
         run.log.close()
         run.end = now()
         run.exit_code = run.process.returncode
+        if klass is None and marked_pids(run.mark):
+            self.stop(run)
+        self.classify_finished(run, klass, reason)
+
+    def classify_finished(self, run, klass=None, reason=""):
         if klass is None:
-            if marked_pids(run.mark):
-                self.stop(run)
             log = run.directory / "output.log"
             if run.kind == "build":
                 run.klass, run.reason, run.first_error = run.adapter.classify_build(run.exit_code, log)
@@ -377,6 +391,8 @@ class Regression:
                "params": run.params,
                "inputs": {kind: {"path": found["path"], "sha256": found["sha256"]}
                           for kind, found in run.inputs.items()}}
+        if run.scheduler:
+            row["scheduler"] = run.scheduler
         if run.wave and run.directory:
             waveform = run.directory / "wave.vcd"
             if f"--wave={waveform}" in run.command and waveform.is_file():
@@ -462,6 +478,8 @@ class Regression:
         """Run the regression and write its files; return the regression's exit code."""
         options = self.options
         options.out.mkdir(parents=True)
+        if options.backend == "slurm":
+            self.slurm = SlurmPool(self)
         self.started, self.clock, self.running = now(), time.monotonic(), []
         initial = self.runs()
         self.total = len(initial)
@@ -534,7 +552,18 @@ class Regression:
                 and not (r.known and self.options.allow_known)
                 and not (r.reason.startswith("skipped") and self.options.allow_skipped)]
 
+    def queue_diagnostic(self, run, pending):
+        if (self.options.wave_rerun and run.kind == "test" and not run.wave
+            and run.klass in ("fail", "error", "timeout") and not (self.interrupted or self.cleanup_failed)):
+            again = self.new_run(run.item, run.test, run.seed, run.spec, run.order, run.cpus, wave=True)
+            if not self.prepare(again):
+                pending.appendleft(again)
+                self.total += 1
+
     def loop(self, pending):
+        if self.slurm:
+            self.slurm.run(pending)
+            return
         free = self.options.jobs
         while pending or self.running:
             while pending and not self.interrupted and not self.cleanup_failed and pending[0].cpus <= free:
@@ -554,12 +583,7 @@ class Regression:
                     self.running.remove(run)
                     free += run.cpus
                     self.finish(run, klass, reason)
-                    if (self.options.wave_rerun and run.kind == "test" and not run.wave
-                            and run.klass in ("fail", "error", "timeout")):
-                        again = self.new_run(run.item, run.test, run.seed, run.spec, run.order, run.cpus, wave=True)
-                        if not self.prepare(again):
-                            pending.appendleft(again)
-                            self.total += 1
+                    self.queue_diagnostic(run, pending)
             if self.interrupted or self.cleanup_failed:
                 for run in list(self.running):
                     self.stop(run)
@@ -596,6 +620,8 @@ class Regression:
             record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
         if self.options.provenance:
             record["provenance"] = self.options.provenance
+        if self.slurm:
+            record["backend"] = "slurm"
         if self.options.replay is not None:
             record["replay"] = self.options.replay.record()
         if self.exploration:

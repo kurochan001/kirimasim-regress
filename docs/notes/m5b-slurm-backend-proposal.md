@@ -27,3 +27,11 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - Real multi-node shared storage and abrupt coordinator death. Keep the array names and IDs available for cleanup. Verify failure handling and node recovery in an operational cluster before relying on it.
+
+## Acceptance record
+
+On 2026-12-04, one Ubuntu 24.04.5 arm64 node with Slurm 23.11.4 ran the same fixture with the local and Slurm backends. Eight result records agreed on test, seed, attempt, verdict, reason and exit code. The fixture built once with Icarus Verilog, recorded a failed seed and a two-second timeout, and retained both passing diagnostics as separate attempts. Both runs generated Excel reports.
+
+Local `-j 2` and Slurm `-j 4` chose the same four exploring seeds in two rounds and stopped at the same reached goal. Slurm allocated one and two CPUs as requested. At `-j 3`, two consecutive two-CPU jobs did not overlap. A separate run held the only synthetic licence token and let three queued elements reach a one-second queue timeout. All three recorded the queue error without starting a worker.
+
+SIGINT cancelled two pending elements and stopped a running simulator stub and its descendant in a separate session. The child recorded SIGINT and was no longer running. The regression returned 130, preserved all three outcomes and verified cleanup. Cancellation from outside the regression produced an error with the scheduler state `CANCELLED`. Marking the dedicated compute node `DOWN` during a separate run produced `NODE_FAIL`, an incomplete regression and a readable report. The node returned to idle through its configured recovery policy and the fixture descendant disappeared.

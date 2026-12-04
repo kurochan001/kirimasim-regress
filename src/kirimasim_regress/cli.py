@@ -10,6 +10,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import sys
 import tempfile
 from importlib import metadata
@@ -78,6 +79,7 @@ def parser():
     common(run, optional_plan=True)
     run.add_argument("--rerun", type=Path, help="select original failed test and seed pairs from an earlier regression")
     run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
+    run.add_argument("--backend", choices=("local", "slurm"), help="where to run jobs (default: [run] backend, or local)")
     run.add_argument("-j", "--jobs", type=int, help="the places of the job pool (default: [run] jobs, or the CPUs)")
     run.add_argument("--item", action="append", default=[], help="select the tests of an item; may be repeated")
     run.add_argument("--test", action="append", default=[], help="select a test; may be repeated")
@@ -299,11 +301,15 @@ def run(args):
             print("error: -j must be 1 or more", file=sys.stderr)
             return 2
         settings.apply({"run.jobs": args.jobs}, "argument")
+    if args.backend is not None:
+        settings.apply({"run.backend": args.backend}, "argument")
     jobs = settings.get("run.jobs") or cpu_count()
+    backend = settings.get("run.backend", "local")
     options = Options(out=args.out, jobs=jobs, root=args.root, items=args.item, tests=args.test, tags=args.tag,
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
-                      provenance=source, coverage=args.coverage, replay=replay, until_goals=args.until_goals)
+                      provenance=source, coverage=args.coverage, replay=replay, until_goals=args.until_goals,
+                      backend=backend)
     regression = Regression(plan, settings, options)
     if args.until_goals:
         try:
@@ -341,6 +347,14 @@ def run(args):
     if Path(args.out).exists():
         print(f"error: {args.out} exists; a regression never writes over an earlier one", file=sys.stderr)
         return 2
+    if backend == "slurm":
+        if not sys.platform.startswith("linux"):
+            print("error: the Slurm backend needs a Linux submission host", file=sys.stderr)
+            return 2
+        missing = [command for command in ("sbatch", "squeue", "sacct", "scancel") if shutil.which(command) is None]
+        if missing:
+            print(f"error: the Slurm backend needs {', '.join(missing)} in PATH", file=sys.stderr)
+            return 2
     options.out = Path(args.out).resolve()
     return Regression(plan, settings, options).execute()
 

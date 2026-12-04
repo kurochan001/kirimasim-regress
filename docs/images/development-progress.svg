@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="768" height="546" viewBox="0 0 768 546">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="768" height="604" viewBox="0 0 768 604">
   <title id="title">Development progress</title>
-  <desc id="desc">Status on 2026-12-04. M0 is implemented and completion approval is unrecorded. M1 is accepted. L1 and L2 met their exit criteria. Excel reports in M2 were verified on a temporary share. M3a named goals and Verilator functional and RTL coverage are implemented. The kirimasim part of M3b awaits a coverage file format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5a verified the command interface on Slurm 23.11.4. M6 is planned.</desc>
+  <desc id="desc">Status on 2026-12-04. M0 is implemented and completion approval is unrecorded. M1 is accepted. L1 and L2 met their exit criteria. Excel reports in M2 were verified on a temporary share. M3a named goals and Verilator functional and RTL coverage are implemented. The kirimasim part of M3b awaits a coverage file format. M4 has saved regression comparison, replay, bounded seed exploration and advice on shorter regressions. M5 has a backend verified on one Linux node with Slurm 23.11.4. M6 is planned.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
     .section { font-size: 20px; }
@@ -11,7 +11,7 @@
     .implemented .id, .implemented .state { fill: #245846; }
     .future rect { fill: #fff; stroke: #d5e0e6; }
   </style>
-  <rect x="0.5" y="0.5" width="767" height="545" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <rect x="0.5" y="0.5" width="767" height="603" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="746" y="29" text-anchor="end" class="date">2026-12-04</text>
   <text x="22" y="57" class="section">Implemented</text>
   <text x="392" y="57" class="section">Planned</text>
@@ -63,6 +63,12 @@
     <text x="90" y="20" class="label">Regression history and replay</text>
     <text x="90" y="39" class="state">Seed exploration and advice</text>
   </g>
+  <g transform="translate(22 538)" class="implemented">
+    <rect width="354" height="48" rx="8"/>
+    <text x="16" y="30" class="id">M5</text>
+    <text x="90" y="20" class="label">Slurm regressions</text>
+    <text x="90" y="39" class="state">Verified on one Linux node</text>
+  </g>
   <g transform="translate(392 72)" class="future">
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M3b</text>
@@ -70,12 +76,6 @@
     <text x="90" y="45" class="state">Coverage file format pending</text>
   </g>
   <g transform="translate(392 146)" class="future">
-    <rect width="354" height="60" rx="8"/>
-    <text x="16" y="36" class="id">M5</text>
-    <text x="90" y="24" class="label">Cluster regressions</text>
-    <text x="90" y="45" class="state">Slurm 23.11.4 CLI checked</text>
-  </g>
-  <g transform="translate(392 220)" class="future">
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M6</text>
     <text x="90" y="24" class="label">Waveform triage</text>
