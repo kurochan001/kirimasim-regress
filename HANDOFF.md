@@ -41,6 +41,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The kirimasim UVM short set matched its reference for 124 source trials per build at `d9d77154` and `90d23767`. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 - In the 1,000-input kirimasim UVM source comparison, the first 255 completed records matched by verdict and input hash. [UVM source checkpoint](docs/notes/m1e-uvm-acceptance.md#source-comparison-checkpoint)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
+- The 0.4.1 development build `10d5be86` matched that corpus on all 166 verdicts and passed the direct adapter classification check. [0.4.1 development check](docs/notes/m1e-corpus-seed-proposal.md#kirimasim-041-development-check)
 - The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
 - The Linux follow-up at `90d23767` kept all published passes and added 137 passes in the full 22,797-test kirimasim-tests suite. [Linux follow-up](docs/notes/m1e-kirimasim-tests.md#linux-follow-up-on-kirimasim-040)
 - The Mac follow-up at `f4010fe9` matched 22,781 Linux verdicts and passed 16 previously failing chapter 18 tests. [Full macOS run](docs/notes/m1e-kirimasim-tests.md#full-macos-run-at-f4010fe9)

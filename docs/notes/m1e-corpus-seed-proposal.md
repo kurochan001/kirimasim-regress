@@ -27,3 +27,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 On 2026-12-04 the pinned corpus `2a9aa2f` was rerun on macOS with kirimasim `90d23767`. The corpus runner and both generated plans agreed on all 166 verdicts, with 165 passes and the existing `local-cordic` SIR verifier failure. The recorded-seed plan ran each test once and printed seed 17 on all 166 Excel rows. Replaying the saved `local-cordic` pair selected seed 17 only and reproduced the failure.
 
 The legacy TOML matched the pre-change generator byte for byte. The new JSON and TOML held the same plan, and the Excel version exported the same normalized model. The tests exercise profile-aware and unseeded runners, including a fixed seed of zero, and both workbook languages.
+
+## kirimasim 0.4.1 development check
+
+The macOS development build `10d5be86` identified itself as kirimasim 0.4.1. The direct adapter check classified the normal finish as pass, `$fatal` and `$error` as runtime failures, and the undeclared identifier as a build failure, with the expected exit statuses and diagnostics.
+
+The seed-17 plan for corpus `2a9aa2f` matched all 166 verdicts from `90d23767`. JUnit and Excel kept 165 passes and the existing `local-cordic` failure. `run --rerun` selected that seed and reproduced the SIR verifier diagnostic. The 168 selected kirimasim-tests cases from suite `2400911` also matched `f4010fe9`, with 153 passes and 15 failures. [Development revision](https://github.com/kurochan001/kirimasim/commit/10d5be86)
