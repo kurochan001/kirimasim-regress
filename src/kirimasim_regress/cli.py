@@ -17,6 +17,7 @@ from importlib import metadata
 from pathlib import Path
 
 from kirimasim_regress import __version__
+from kirimasim_regress import bisecting
 from kirimasim_regress import config
 from kirimasim_regress import failure_signatures
 from kirimasim_regress import history
@@ -53,10 +54,11 @@ def parser():
     plan = commands.add_parser("plan", help="check a plan, or write it as JSON")
     plan_commands = plan.add_subparsers(dest="plan_command", metavar="command")
 
-    def common(command, optional_plan=False):
+    def common(command, optional_plan=False, explicit_root=True):
         command.add_argument("plan", type=Path, nargs="?" if optional_plan else None,
                              help="the plan: .xlsx, .csv, .toml or .json")
-        command.add_argument("--root", type=Path, help="the plan's root (default: the directory of the plan)")
+        if explicit_root:
+            command.add_argument("--root", type=Path, help="the plan's root (default: the directory of the plan)")
         command.add_argument("--config", help="a configuration file that replaces the personal one")
         command.add_argument("--map", type=Path, help="a mapping file, for a workbook in a team's own layout")
         command.add_argument("--encoding", help="the encoding of a CSV plan (default: UTF-8)")
@@ -130,6 +132,15 @@ def parser():
     view.add_argument("--signal", action="append", help="display this hierarchical signal; may be repeated")
     view.add_argument("--time-fs", type=int, help="set the cursor and marker at this time in femtoseconds")
     view.add_argument("--port", type=int, default=viewer.PORT, help="port of the local WCP server (default: 54321)")
+    bisect = commands.add_parser("bisect", help="find the first failing commit for a saved test and seed")
+    common(bisect, explicit_root=False)
+    bisect.add_argument("--repo", type=Path, required=True, help="local checkout whose first-parent history is searched")
+    bisect.add_argument("--good", required=True, help="a known passing revision")
+    bisect.add_argument("--bad", required=True, help="a known failing revision")
+    bisect.add_argument("--failed", type=Path, required=True, help="saved regression with the original failure")
+    bisect.add_argument("--test", required=True, help="the test whose failure is being bisected")
+    bisect.add_argument("--seed", help="choose one failing seed, or unseeded")
+    bisect.add_argument("--out", type=Path, required=True, help="a new directory for the bisection and trial results")
     return p
 
 
@@ -476,6 +487,46 @@ def view(args):
     return 0
 
 
+def bisect(args):
+    args.root = args.repo.resolve()
+    output = args.out.resolve()
+    if output.exists():
+        print(f"error: {args.out} exists; give a new bisection directory", file=sys.stderr)
+        return 2
+    loaded = read_and_check(args)
+    if loaded is None:
+        return 2
+    plan, problems, settings = loaded
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems.errors:
+        return 2
+    try:
+        revisions = bisecting.history(args.root, args.good, args.bad)
+        archive, pair, spec = bisecting.failing_pair(plan, args.failed, args.test, args.seed)
+        cpus = spec.get("cpus", 1)
+        jobs = settings.get("run.jobs") or cpus
+        if jobs < cpus:
+            raise ValueError(f"{pair[1]} needs {cpus} places, more than run.jobs gives")
+        search = bisecting.Search(plan, settings, args.root, output, revisions, archive, pair, jobs)
+    except (KeyError, TypeError, OSError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    try:
+        code = search.run()
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        if (output / bisecting.FILE).is_file():
+            return search.stop("interrupted")
+        return 130
+    print(f"Bisection {search.state['status']}; results in {output / bisecting.FILE}")
+    if first := search.state["first_failing"]:
+        print(f"First failing commit: {first}")
+    return code
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -502,5 +553,7 @@ def main(argv=None):
         return wave_diff(args)
     if args.command == "view":
         return view(args)
+    if args.command == "bisect":
+        return bisect(args)
     p.print_help(sys.stderr)
     return 2

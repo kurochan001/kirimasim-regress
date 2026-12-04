@@ -731,6 +731,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `triage <directory> [--earlier <directory>] [--json]` | Groups symptoms from saved primary failures and shows their representative attempts and earliest supplied occurrences. | M6a |
 | `wave-diff <earlier.vcd> <later.vcd> [--signal <path>] [--json]` | Locates the first observed difference in VCD digital values and reports incomplete observations. | M6b |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens a saved waveform in a local Surfer viewer through WCP and positions it at the recorded first error when the time is available. | M6c |
+| `bisect <plan> --repo <checkout> --good <revision> --bad <revision> --failed <regression> --test <test> --out <directory>` | Replays a saved failing pair using detached worktrees and records the first failing commit or remaining candidates. | M6d |
 
 ## Milestones
 
@@ -1273,3 +1274,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M6c opened an actual Icarus diagnostic waveform in Surfer 0.7.0. The viewer displayed the two requested signals and a marker, and acknowledged the 5 ns cursor and viewport operations. The Excel Waveform cell identified the diagnostic attempt and selected VCD. [M6c acceptance](notes/m6c-surfer-view-proposal.md#acceptance-record)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `40c73e3`. M6d bisects a first-parent Git history with a saved failing pair and detached worktrees. [M6d proposal](notes/m6d-bisect-proposal.md)
+
+M6d found the first failing commit in a native Icarus history at seed 7. It skipped a revision with a syntax error and retained the original checkout's local edits. [M6d acceptance](notes/m6d-bisect-proposal.md#acceptance-record)

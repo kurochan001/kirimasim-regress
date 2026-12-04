@@ -26,3 +26,9 @@ The maintainer's prior authorization of the recommended choices on 2026-12-04 ap
 ## Not confirmed
 
 - Histories in which the failure comes and goes, development on secondary parents before a merge, and revisions that need unavailable external build inputs. Use the reported path and skipped revisions when interpreting the result.
+
+## Acceptance record
+
+On 2026-12-04 Icarus Verilog 14.0 devel (`ca6b8d376`) replayed seed 7 from a saved failure in a six-commit fixture. Both endpoints reproduced, a syntax error was recorded as skipped, and `bisect.json` named `1c161729dee9` as the first failing commit. A syntax error at the bad endpoint gave exit 1. The original checkout retained its branch, tracked edit and untracked file, and its worktree list matched the list before the command.
+
+The automated checks verify the settings hashes, skipped candidates, replay metadata and rejection of a good commit carried by a secondary parent. Keep revision-dependent source paths relative to the detached worktree so that each build uses the intended commit.
