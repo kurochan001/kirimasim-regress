@@ -25,6 +25,8 @@ The Release builds of kirimasim `d9d77154` and `90d23767` each passed 124 of 124
 
 ## Source comparison checkpoint
 
-The comparison at `90d23767` uses the same 1,000 test identities and input SHA-256 values as the suite's published `d9d77154` checkpoint. It runs from source at suite `2fee0671` with the verified UVM 2020.3.1 library and the same 900 s simulator limit. The first 102 completed records matched the reference by verdict and input hash. They comprise 79 runtime matches, three expected compiler rejections and 20 failures. [Published source checkpoint](https://github.com/kurochan001/kirimasim-uvm-tests/blob/5779c6a5/docs/kirimasim-stages.md#december-4-source-runs)
+The comparison at `90d23767` uses the same 1,000 test identities and input SHA-256 values as the suite's published `d9d77154` checkpoint. It runs from source at suite `2fee0671` with the verified UVM 2020.3.1 library and the same 900 s simulator limit. The first 159 completed records matched the reference by verdict and input hash. They comprise 129 runtime matches, three expected compiler rejections, 25 failures and two unsupported cases. [Published source checkpoint](https://github.com/kurochan001/kirimasim-uvm-tests/blob/5779c6a5/docs/kirimasim-stages.md#december-4-source-runs)
 
 The published checkpoint includes four factory-inventory replays with the runtime diagnostic check reading standard output followed by standard error. Replays of those four inputs at `90d23767` with the same correction also passed. [Runner correction](https://github.com/kurochan001/kirimasim-uvm-tests/commit/4f314994)
+
+After the Mac's full IEEE 1800 run finished, the six-place UVM run saved its first 159 records and ended on SIGINT with code 130 and successful cleanup. The remaining 841 inputs were selected from the same plan for a ten-place run.

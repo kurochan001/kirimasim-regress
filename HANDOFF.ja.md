@@ -39,10 +39,11 @@
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 - UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
 - kirimasim の UVM 短縮セットは `d9d77154` と `90d23767` の両方で、ソースから実行した各 124 試行が比較元と一致しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
-- kirimasim UVM 1,000 件のソースからの照合では、先に完了した 102 件で判定と入力ハッシュが比較元と一致しました。[UVM の照合の中間結果](docs/notes/m1e-uvm-acceptance.ja.md#ソースからの照合の中間結果)
+- kirimasim UVM 1,000 件のソースからの照合では、先に完了した 159 件で判定と入力ハッシュが比較元と一致しました。残りの 841 件も同じ計画を使います。[UVM の照合の中間結果](docs/notes/m1e-uvm-acceptance.ja.md#ソースからの照合の中間結果)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
 - Linux で kirimasim `5ae30099` の kirimasim-tests を実行し、22,773 件すべてが夜間の判定と一致しました。JUnit と Excel の両方に全件を記録しました。[Linux での受け入れ](docs/notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
 - Linux で kirimasim `90d23767` の kirimasim-tests 全 22,797 件を実行し、公開結果の合格を全件維持し、合格が 137 件増えました。[Linux での追加確認](docs/notes/m1e-kirimasim-tests.ja.md#kirimasim-040-の-linux-での追加確認)
+- Mac の `f4010fe9` でも 22,797 件を実行しました。Linux の結果から第 18 章の 16 件が不合格から合格に変わり、ほかの判定は一致しました。[macOS での全件実行](docs/notes/m1e-kirimasim-tests.ja.md#f4010fe9-の-macos-での全件実行)
 - ランナーが計画外の終了コードを返した場合、計画の `first_error_pattern` でログから症状の行を選べます。[ランナーのエラーの受け入れ](docs/notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
 
 ## コード

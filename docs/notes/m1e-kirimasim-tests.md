@@ -60,3 +60,7 @@ There were no regression errors, timeouts or cleanup errors. The failing verdict
 ### macOS replay of the 168 changed verdicts
 
 Both macOS Release builds used AppleClang 21 and the same suite `2400911`. At `90d23767`, all 168 verdicts matched the Linux follow-up for those cases. At `f4010fe9`, all 137 passing verdicts remained passes. Another 16 chapter 18 cases passed, leaving 15 failures in this selection. Both runs kept 168 JUnit and Excel records with zero timeouts or errors.
+
+### Full macOS run at f4010fe9
+
+The full `2400911` suite passed 18,179 cases, reported 4,391 as unsupported and failed 227 at `f4010fe9`. The same 16 chapter 18 cases changed from fail to pass compared with `90d23767` on Linux. Every other verdict matched by test name. The four-place Mac run took 49 min at the observed host load. It had no errors, timeouts or cleanup errors, and JUnit and Excel each retained all 22,797 records.
