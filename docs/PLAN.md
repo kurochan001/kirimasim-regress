@@ -1311,3 +1311,5 @@ The regression recorder counted each completed result as it wrote the row. The d
 An Ubuntu 24.04 arm64 VM ran all 22,773 tests through kirimasim-regress `d079260`. The test identities and individual verdicts matched the nightly, with 17,151 passes, 5,425 unsupported cases and 197 fails. Both the JUnit and Excel reports retained all 22,773 records. [Linux acceptance](notes/m1e-kirimasim-tests.md#linux-acceptance)
 
 With kirimasim `90d23767`, M6f found the first difference between two native FST files at 5 ns and opened both files at that time in Surfer 0.7.0. The earlier FST also agreed with kirimasim's VCD on the same digital design. [kirimasim FST acceptance](notes/m6f-fst-comparison-proposal.md#kirimasim-fst)
+
+The kirimasim UVM short set passed on both `d9d77154` and `90d23767` with 124 source trials per build. The two seeds and two tiers agreed with the reference by verdict and input hash. The generated JUnit files recorded all 124 passes and Excel displayed both successful seeds per test and tier. [kirimasim UVM acceptance](notes/m1e-uvm-acceptance.md#kirimasim-short-set)

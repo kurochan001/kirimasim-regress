@@ -37,6 +37,7 @@
 - M3b の Verilator 対応は `8b51e22` で回帰コマンドにつなぎました。M3c の照合では、2 つのビルドの 159・239 ポイントが保存済みカウンターと一致しました。統合した検査ではレビュー済みの除外 4 件を適用し、12 目標すべての到達と報告書の再生成を確かめました。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - L2 のジョブは `94e6c7c`、キャンセル修正は `2ae6769` です。GitLab の保護された検証ブランチには、L1 の失敗と修正を証跡として残しています。
 - UVM の追加確認は Verilator 5.052 の直列・並列のどちらも、8 件すべてで題材のランナーと一致しました。[UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md)
+- kirimasim の UVM 短縮セットは `d9d77154` と `90d23767` の両方で、ソースから実行した各 124 試行が比較元と一致しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
 - kirimasim `90d23767` で題材の 166 判定が一致し、`--record-seed` で記録したシード 17 で失敗を再現できました。[シードの受け入れ](docs/notes/m1e-corpus-seed-proposal.ja.md#受け入れの記録)
 - Linux で kirimasim `5ae30099` の kirimasim-tests を実行し、22,773 件すべてが夜間の判定と一致しました。JUnit と Excel の両方に全件を記録しました。[Linux での受け入れ](docs/notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
 - ランナーが計画外の終了コードを返した場合、計画の `first_error_pattern` でログから症状の行を選べます。[ランナーのエラーの受け入れ](docs/notes/m1e-runner-error-proposal.ja.md#受け入れの記録)
@@ -64,7 +65,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` は、`git diff --check`、ライセンスの行、ruff、skip のない `unittest`、`tools/check_docs.py` を実行し、「result: pass」か「result: fail」で終わります。
-- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`99cc301` のローカル検査は、Python 3.14.7 でテスト 104 件、スキップ 0 件、文書 24 組、図 28 点が通りました。Linux の Python 3.11.18 でも単体テスト 104 件が通りました。
+- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`93d6053` では Mac と Ubuntu 24.04 arm64 の VM で、各 OS の Python 5 版で直接実行しました。全構成でテスト 154 件、スキップ 0 件、文書 43 組、図 28 点が通りました。
 - 実行時の依存は openpyxl だけで、ruff は開発のツールです。新しい依存は保守者を待ちます。
 
 ## ローカル GitLab CI
@@ -81,9 +82,8 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 公開結果と同じ二つのシードと実行階層で、kirimasim の UVM 短縮セット 31 件を照合します。[短縮セットの公開結果](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
-2. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
-3. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+1. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
+2. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## 未確認のこと
 
@@ -120,7 +120,7 @@ python3 -m venv .venv
 | [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099` |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | 受入用の題材 | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` |
-| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 未実行 |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d` |
 | Icarus Verilog | M1 のもう 1 つのシミュレータ | `ca6b8d376`、14.0 (devel) |
 
 - kirimasim や題材について書く前に、それを取得し、ファイルを読み直し、コミットを示してください。

@@ -37,6 +37,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
 - The L2 jobs were added in `94e6c7c` and the cancellation fix in `2ae6769`. The protected GitLab test branch holds the L1 failure and correction as evidence.
 - The additional UVM check matched the corpus runner on all eight examples with Verilator 5.052, both serially and in parallel. [UVM acceptance](docs/notes/m1e-uvm-acceptance.md)
+- The kirimasim UVM short set matched its reference for 124 source trials per build at `d9d77154` and `90d23767`. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
 - The corpus check at kirimasim `90d23767` matched all 166 verdicts and reproduced the saved failure at seed 17 with `--record-seed`. [Seed acceptance](docs/notes/m1e-corpus-seed-proposal.md#acceptance-record)
 - The Linux run of kirimasim-tests with kirimasim `5ae30099` matched all 22,773 nightly verdicts. The JUnit and Excel reports each contain all 22,773 tests. [Linux acceptance](docs/notes/m1e-kirimasim-tests.md#linux-acceptance)
 - A plan's `first_error_pattern` can select the symptom from a runner's log when it exits with an unexpected code. [Runner error acceptance](docs/notes/m1e-runner-error-proposal.md#acceptance-record)
@@ -64,7 +65,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` runs `git diff --check`, the licence lines, ruff, `unittest` with no skipped test, and `tools/check_docs.py`, and ends with "result: pass" or "result: fail".
-- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. The local check for `99cc301` passed on Python 3.14.7 with 104 tests, zero skips, 24 document pairs and 28 figures. All 104 unit tests also passed on Linux with Python 3.11.18.
+- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. Direct runs for `93d6053` on the Mac and Ubuntu 24.04 arm64 VM covered those five Python versions on each platform. Each run passed 154 tests with zero skips, 43 document pairs and 28 figures.
 - The dependency at run time is openpyxl only; ruff is the tool of development. A new dependency waits for the maintainer.
 
 ## Local GitLab CI
@@ -81,9 +82,8 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Compare the 31-test kirimasim UVM short set at the published two seeds and two tiers. [Published short-set results](https://github.com/kurochan001/kirimasim-uvm-tests/blob/9c1ebf9f/docs/kirimasim-stages.md#december-4-development-short-sets)
-2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
-3. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+1. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
+2. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
 
 ## Not confirmed
 
@@ -120,7 +120,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 | [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests |
 | [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | The acceptance corpus | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` |
-| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | Not run |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set |
 | Icarus Verilog | The other simulator of M1 | `ca6b8d376`, 14.0 (devel) |
 
 - Before writing about kirimasim or the corpus, fetch it, read the file again, and name the commit.

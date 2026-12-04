@@ -1311,3 +1311,5 @@ kirimasim `90d23767` で、題材のランナーと二つの生成計画の 166 
 Ubuntu 24.04 arm64 の VM 上で、kirimasim-regress `d079260` を使って 22,773 件を実行しました。テスト名と個別の判定は夜間の実行と一致し、合格 17,151 件、未対応 5,425 件、不合格 197 件でした。JUnit と Excel の両方に 22,773 件の記録が残りました。[Linux での受け入れ](notes/m1e-kirimasim-tests.ja.md#linux-での受け入れ)
 
 kirimasim `90d23767` の二つの FST では、M6f が最初の差を 5 ns と報告し、Surfer 0.7.0 で元のファイルを同じ時刻に合わせて開きました。前者の FST は、同じデジタル回路から kirimasim が出力した VCD とも一致しました。[kirimasim の FST の受け入れ](notes/m6f-fst-comparison-proposal.ja.md#kirimasim-の-fst)
+
+kirimasim の UVM 短縮セットを `d9d77154` と `90d23767` でソースから実行し、両ビルドで 124 試行すべてが合格しました。二つのシードと実行階層の判定、入力ハッシュは比較元と一致しました。JUnit は 124 件を記録し、Excel はテストと実行階層の組ごとに合格した両シードを表示しました。[kirimasim の UVM の受け入れ](notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
