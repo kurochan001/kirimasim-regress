@@ -26,6 +26,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M5 | `run --backend slurm` verified on one Ubuntu 24.04 arm64 node with Slurm 23.11.4. Local verdict parity, seed rounds, resource limits, interruption and node-failure reporting were checked | [M5a transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
 | M6a | `triage` and Excel group saved failure symptoms and identify a representative attempt | [Failure groups](docs/notes/m6a-failure-signatures-proposal.md) |
 | M6b | `wave-diff` locates the first observed digital value difference in saved VCD files | [VCD comparison](docs/notes/m6b-wave-diff-proposal.md) |
+| M6c | `view` opened an Icarus diagnostic VCD and positioned it at the failure in Surfer 0.7.0 | [Surfer acceptance](docs/notes/m6c-surfer-view-proposal.md#acceptance-record) |
 
 - At 23:16 JST on 2026-12-03, GitHub and local GitLab both had `051599f` on `main`. All ten checks passed on GitHub and in GitLab pipeline 21. GitHub used ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. [GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47110632249)
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
@@ -45,7 +46,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 140 tests with `unittest` |
+| `tests/` | 143 tests with `unittest` |
 
 ## Set up and check
 
@@ -72,7 +73,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Propose Surfer integration and the other independent M6 triage features. [Triage](docs/PLAN.md#triage)
+1. Propose commit bisection for a fixed failing test and seed. [Triage](docs/PLAN.md#triage)
 2. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 3. The open point of M1e in docs/PLAN.md: the corpus plan passes its seed in `args`, so the tool sees its runs as unseeded.
 4. Waiting on others: kirimasim-uvm-tests, until it publishes results for kirimasim; the additional check with UVM, which needs Verilator 5.052; and a comparison at the newest main of kirimasim, once the corpus has a run there.

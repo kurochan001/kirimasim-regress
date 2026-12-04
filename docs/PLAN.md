@@ -730,7 +730,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `run <plan> --backend slurm --out <directory>` | Submits builds and attempts as Slurm arrays from a Linux host. The tool retains its own verdict, coverage and report rules. | M5b |
 | `triage <directory> [--earlier <directory>] [--json]` | Groups symptoms from saved primary failures and shows their representative attempts and earliest supplied occurrences. | M6a |
 | `wave-diff <earlier.vcd> <later.vcd> [--signal <path>] [--json]` | Locates the first observed difference in VCD digital values and reports incomplete observations. | M6b |
-| `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
+| `view <directory> <test>/<seed>[/attempt-<n>]` | Opens a saved waveform in a local Surfer viewer through WCP and positions it at the recorded first error when the time is available. | M6c |
 
 ## Milestones
 
@@ -1269,3 +1269,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 M6b compared native Icarus Verilog dumps at 1 ns and 1 ps resolution. The equivalent pair matched through 10 ns, and both the changed Icarus trace and a native Verilator 5.054 pair showed their first difference at 5 ns. A dump-off interval gave incomplete evidence. Fixture tests checked aliases, same-slot changes, shorter traces and invalid declarations or timestamps. [VCD comparison](notes/m6b-wave-diff-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `9236b33`. M6c opens a saved attempt in a local Surfer viewer using the published WCP interface. [M6c proposal](notes/m6c-surfer-view-proposal.md)
+
+M6c opened an actual Icarus diagnostic waveform in Surfer 0.7.0. The viewer displayed the two requested signals and a marker, and acknowledged the 5 ns cursor and viewport operations. The Excel Waveform cell identified the diagnostic attempt and selected VCD. [M6c acceptance](notes/m6c-surfer-view-proposal.md#acceptance-record)

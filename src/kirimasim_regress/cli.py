@@ -21,6 +21,7 @@ from kirimasim_regress import config
 from kirimasim_regress import failure_signatures
 from kirimasim_regress import history
 from kirimasim_regress import seed_advice
+from kirimasim_regress import viewer
 from kirimasim_regress import waveforms
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
@@ -122,6 +123,13 @@ def parser():
     wave_diff.add_argument("later", type=Path)
     wave_diff.add_argument("--signal", action="append", default=[], help="compare this hierarchical signal; may be repeated")
     wave_diff.add_argument("--json", action="store_true", help="write the structured waveform comparison")
+    view = commands.add_parser("view", help="open the waveform of a saved attempt in local Surfer")
+    view.add_argument("directory", type=Path)
+    view.add_argument("selection", help="<test>/<seed>[/attempt-<n>]")
+    view.add_argument("--waveform", help="a waveform path relative to the attempt")
+    view.add_argument("--signal", action="append", help="display this hierarchical signal; may be repeated")
+    view.add_argument("--time-fs", type=int, help="set the cursor and marker at this time in femtoseconds")
+    view.add_argument("--port", type=int, default=viewer.PORT, help="port of the local WCP server (default: 54321)")
     return p
 
 
@@ -448,6 +456,26 @@ def wave_diff(args):
     return 0
 
 
+def view(args):
+    try:
+        if not 1 <= args.port <= 65535 or (args.time_fs is not None and args.time_fs < 0):
+            raise ValueError("the viewer port must be 1 to 65535 and the requested time must be nonnegative")
+        wave = viewer.prepare(args.directory, args.selection, args.waveform, args.signal, args.time_fs)
+        note = viewer.open_wave(wave, args.port)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except (OSError, viewer.WcpError) as error:
+        print(f"error: Surfer WCP on 127.0.0.1:{args.port}: {error}", file=sys.stderr)
+        return 1
+    print(f"Opened {wave.path} in Surfer")
+    if note:
+        print(note, file=sys.stderr)
+    elif wave.time_fs is not None:
+        print(f"Cursor and marker at {wave.time_fs} fs")
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -472,5 +500,7 @@ def main(argv=None):
         return triage(args)
     if args.command == "wave-diff":
         return wave_diff(args)
+    if args.command == "view":
+        return view(args)
     p.print_help(sys.stderr)
     return 2

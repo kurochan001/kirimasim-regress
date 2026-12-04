@@ -13,6 +13,7 @@ import shlex
 import tomllib
 
 from kirimasim_regress import failure_signatures
+from kirimasim_regress.wave_artifacts import report_command
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.model import check_model, digest, effective, seed_list, tests
 from kirimasim_regress.plan.read import read_plan
@@ -143,8 +144,12 @@ def failure_detail(row):
         "first_error": row["first_error"] or row["reason"], "reason": row["reason"],
         "rerun_command": shlex.join(row["command"]) if row["command"] else None,
         "log_path": f"{path}/output.log" if path else None,
-        "known_issue": row.get("known_issue"), "waveform": relative_file(row.get("waveform")),
+        "known_issue": row.get("known_issue"), "waveform": waveform_cell(row),
     }
+
+
+def waveform_cell(row):
+    return row.get("wave_view") or relative_file(row.get("waveform"))
 
 
 def seed_outcomes(rows, test, defaults, selection, master, finished, expected=None):
@@ -285,7 +290,7 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
             ordered = sorted(rows, key=lambda r: (r["wave"], r["seed"] is not None, r["seed"] or 0, r["attempt"]))
             failed = next((r for r in ordered if not r["wave"] and r["class"] != "pass"), None)
             detail = failure_detail(failed) if failed else {}
-            waveform = next((path for row in ordered if (path := relative_file(row.get("waveform")))), None)
+            waveform = next((value for row in ordered if (value := waveform_cell(row))), None)
             report["tests"].append({
                 "item": item["id"], "test": test["name"], "result": status,
                 "passed_seeds": ", ".join(seed_text(seed) for seed, state in outcomes if state == "pass"),
@@ -485,6 +490,9 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
     code = code_coverage.read_saved(directory, metadata["plan"]["digest"],
                                      required=metadata.get("code_coverage") is True and metadata["finished"])
     records = list(read_results(directory / "results.jsonl", metadata["finished"]))
+    for row in records:
+        if command := report_command(directory, row):
+            row["wave_view"] = command
     data, summary, sheets = summarize(plan.model, metadata, records, coverage, functional, code)
     found = failure_signatures.group_failures(plan.model, records, failure_signatures.location(directory, metadata))
     if coverage is not None:

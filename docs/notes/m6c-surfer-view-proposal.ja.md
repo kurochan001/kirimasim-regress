@@ -26,3 +26,9 @@
 ## 未確認
 
 - リモートの Surver と、元の時刻の精度が分からない形式での時刻指定。最初のクライアントは、ビューアから保存済み波形をローカルに参照できる場合に使います。
+
+## 受け入れの記録
+
+Surfer 0.7.0 は、版 0 の挨拶、波形の読み込み、読み込み完了通知の購読に応答しました。Icarus Verilog の実際の診断 VCD を開き、二つの信号と一つのマーカーを WCP の項目一覧で確認しました。カーソルと表示位置の 5 ns の要求にも応答しました。時刻を明示して同じファイルを開く操作と、Excel 報告書の診断試行へのリンクを確認しました。
+
+この版は挨拶で `cursor_set` を通知し、コマンドは `set_cursor` を受け付けました。マーカーには `markers` の一覧と `time` のフィールドを使いました。クライアントは公開スキーマ `3b095f7` との差に対応します。kirimasim の時刻の検証データは `d9d7715` に記載された P10 のステップ数と精度を使います。[WCP スキーマ](https://gitlab.com/waveform-control-protocol/wcp/-/blob/3b095f79879bb09cf4ce6b561e5fc36d2a99853d/wcp-schema.json) · [kirimasim の結果の項目](https://github.com/kurochan001/kirimasim/blob/d9d771544d5579a976824dc7eb6d4f119ba50a24/docs/spec/CLI.ja.md)
