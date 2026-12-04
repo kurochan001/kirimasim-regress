@@ -130,6 +130,22 @@ code_coverage = {{ manifest = "code.json", builds = ["width16"] }}
         self.assertEqual(status, 0, error)
         self.assertEqual(json.loads((self.out / FILE).read_bytes())["unselected_builds"], ["width16"])
 
+    def test_seed_advice_uses_saved_rtl_points_and_excludes_reviewed_hits(self):
+        database(self.root / "functional.dat", line(1), line(1, number=6))
+        status, _, error = self.run_plan(self.plan)
+        self.assertEqual(status, 0, error)
+        for path in self.out.rglob("*.dat"):
+            path.unlink()
+        status, out, error = self.invoke("seeds", self.out, "--json")
+        self.assertEqual(status, 0, error)
+        saved = json.loads(out)
+        self.assertEqual([(row["test"], row["unique_units"]) for row in saved["ranked"]],
+                         [("sixteen", 2), ("eight", 1)])
+        self.assertIn(self.point, [point["label"] for point in saved["ranked"][0]["unique"]])
+        self.assertNotIn(self.point, [point["label"] for point in saved["ranked"][1]["unique"]])
+        self.assertEqual([(row["test"], row["fixed"]) for row in saved["candidate"]],
+                         [("eight", True), ("sixteen", True)])
+
     def test_csv_sources_and_a_stale_exclusion_do_not_credit_coverage(self):
         source = self.root / "plan.csv"
         with source.open("w", newline="") as stream:

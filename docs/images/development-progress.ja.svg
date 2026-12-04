@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="768" height="546" viewBox="0 0 768 546">
   <title id="title">開発の進捗</title>
-  <desc id="desc">2026-12-04 時点の進捗。M0 は実装済みで完了承認は未記録。M1 は受け入れ済み。L1 と L2 は終了条件を満たした。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a の名前付き目標と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M4 は回帰の比較・再実行と予算内でのシード探索に対応。短い回帰の候補を示す機能と M6 は計画段階。M5 は Slurm を選定済み。</desc>
+  <desc id="desc">2026-12-04 時点の進捗。M0 は実装済みで完了承認は未記録。M1 は受け入れ済み。L1 と L2 は終了条件を満たした。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a の名前付き目標と Verilator の機能・RTL カバレッジは実装済み。M3b の kirimasim 対応は計測ファイルの仕様待ち。M4 は回帰の比較・再実行、予算内でのシード探索、短い回帰の候補表示に対応。M5 は Slurm を選定済み。M6 は計画段階。</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
     .section { font-size: 20px; }
@@ -60,8 +60,8 @@
   <g transform="translate(22 480)" class="implemented">
     <rect width="354" height="48" rx="8"/>
     <text x="16" y="30" class="id">M4</text>
-    <text x="90" y="20" class="label">比較・再実行・シード探索</text>
-    <text x="90" y="39" class="state">保存済み回帰と探索予算</text>
+    <text x="90" y="20" class="label">回帰の比較と再実行</text>
+    <text x="90" y="39" class="state">シード探索と短い回帰の候補</text>
   </g>
   <g transform="translate(392 72)" class="future">
     <rect width="354" height="60" rx="8"/>
@@ -71,17 +71,11 @@
   </g>
   <g transform="translate(392 146)" class="future">
     <rect width="354" height="60" rx="8"/>
-    <text x="16" y="36" class="id">M4</text>
-    <text x="90" y="24" class="label">短い回帰の候補</text>
-    <text x="90" y="45" class="state">計画段階</text>
-  </g>
-  <g transform="translate(392 220)" class="future">
-    <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M5</text>
     <text x="90" y="24" class="label">クラスタ回帰</text>
     <text x="90" y="45" class="state">Slurm 選定済み</text>
   </g>
-  <g transform="translate(392 294)" class="future">
+  <g transform="translate(392 220)" class="future">
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M6</text>
     <text x="90" y="24" class="label">波形を使った原因調査</text>

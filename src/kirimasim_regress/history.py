@@ -24,6 +24,7 @@ class Snapshot:
     primary: dict
     diagnostics: list
     coverage: dict
+    metadata: dict
 
 
 def read_snapshot(directory):
@@ -57,7 +58,8 @@ def read_snapshot(directory):
     if (not isinstance(fingerprints, dict) or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
                                                  for value in fingerprints.values())):
         raise ValueError(f"{directory.name}: invalid saved design fingerprints")
-    return Snapshot(summary, original.model, metadata.get("simulators", {}), fingerprints, primary, diagnostics, coverage)
+    return Snapshot(summary, original.model, metadata.get("simulators", {}), fingerprints, primary, diagnostics,
+                    coverage, metadata)
 
 
 def attempt_identity(row):

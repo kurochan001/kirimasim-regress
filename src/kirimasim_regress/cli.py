@@ -18,6 +18,7 @@ from pathlib import Path
 from kirimasim_regress import __version__
 from kirimasim_regress import config
 from kirimasim_regress import history
+from kirimasim_regress import seed_advice
 from kirimasim_regress.plan import export as copies
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.layout import EXPLORATION_FIELDS
@@ -105,6 +106,9 @@ def parser():
     diff.add_argument("earlier", type=Path)
     diff.add_argument("later", type=Path)
     diff.add_argument("--json", action="store_true", help="write the structured comparison")
+    seeds = commands.add_parser("seeds", help="list failed seeds and rank passing runs by saved coverage")
+    seeds.add_argument("directory", type=Path)
+    seeds.add_argument("--json", action="store_true", help="write the structured seed advice")
     return p
 
 
@@ -371,6 +375,22 @@ def diff(args):
     return 0
 
 
+def seeds(args):
+    try:
+        found = seed_advice.assess(args.directory)
+    except (KeyError, TypeError, ValueError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(found, ensure_ascii=False, indent=2))
+    else:
+        print("\n".join(seed_advice.describe(found)))
+    return 0
+
+
 def main(argv=None):
     """Run the command and return its exit code."""
     p = parser()
@@ -389,5 +409,7 @@ def main(argv=None):
         return report(args)
     if args.command == "diff":
         return diff(args)
+    if args.command == "seeds":
+        return seeds(args)
     p.print_help(sys.stderr)
     return 2

@@ -726,8 +726,7 @@ The commands of this plan in one place. All names are drafts, and each is fixed 
 | `diff <earlier> <later> [--json]` | Compares original verdicts and saved coverage evidence. Marks changes without a matching design fingerprint or other provenance as unverified. | M4 |
 | `run --rerun <earlier> --root <sources> --out <new>` | Replays the saved non-passing primary test and seed pairs. It uses the saved plan or a matching explicit plan. | M4 |
 | `run <plan> --random-seeds --coverage --until-goals --out <directory>` | Runs complete rounds of random seeds until the coverage goals are reached or the plan's exploration budget runs out. | M4 |
-| `run --random-seeds --until-goals` | Runs exploring seeds in rounds until the goals are reached or the plan's budget is used up | M4 |
-| `seeds <directory>` | Lists the failed seeds, and ranks the passing runs by what they add to coverage | M4 |
+| `seeds <directory> [--json]` | Lists failed primary attempts, ranks passing attempts by their saved coverage and suggests a short regression when the evidence supports it. | M4 |
 | `view <directory> <test>/<seed>[/attempt-<n>]` | Opens the waveform of an attempt in the Surfer viewer at its first error, through WCP | M6 |
 
 ## Milestones
@@ -1247,3 +1246,5 @@ The maintainer's prior authorization of the recommendations on 2026-12-04 applie
 The exploration fixture ran the same two rounds at one and four job places. It checked the round, seed and elapsed-time limits, interception of SIGINT, the first failure after later passes, and report regeneration. With an original covergroup on Verilator 5.054, the first seed reached one bin and the second reached the other. The native merge reached 2 of 2 bins and stopped at the second round. The fixture runner mapped its inputs to the positive native seed range. [M4 seed exploration proposal](notes/m4-exploration-proposal.md)
 
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `40ce509`. The proposal defines the `seeds` command and the conditions for offering a short-regression candidate. [M4 saved-seed ranking proposal](notes/m4-seeds-proposal.md)
+
+`seeds` ranked the hand-calculated fixture's two depth contributors by the two hits and the one hit they supplied. The candidate retained both and the fixed stress run. Removing a required goal from the saved evidence suppressed the candidate. A passing diagnostic attempt left its primary failure in the failure list. The command also ranked the two actual Verilator 5.054 attempts and used saved RTL counts after the native databases were removed from the test fixture. A reviewed RTL point contributed only in the build where it was applicable. [M4 saved-seed ranking proposal](notes/m4-seeds-proposal.md)
