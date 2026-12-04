@@ -1257,3 +1257,5 @@ M5a exercised Slurm 23.11.4 on the dedicated VM. The CLI transport verified succ
 The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `c19c046`. M5b connects the regression coordinator to optional Slurm arrays. [M5b proposal](notes/m5b-slurm-backend-proposal.md)
 
 M5b implemented `run --backend slurm`. The local and Slurm reference workloads agreed on eight build and attempt records and two seed-exploration rounds. The dedicated Linux node verified CPU limits, queue timeout, SIGINT and descendant cleanup, and the report for a scheduler node failure. Multi-node operation remains to be checked. [M5b acceptance](notes/m5b-slurm-backend-proposal.md#acceptance-record)
+
+The maintainer's prior authorization of the recommendations on 2026-12-04 applies to `33c61c2`. M6a groups equivalent failure symptoms and adds the groups to the Excel report. [M6a proposal](notes/m6a-failure-signatures-proposal.md)

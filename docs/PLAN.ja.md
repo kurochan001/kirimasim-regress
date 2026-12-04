@@ -1257,3 +1257,5 @@ M5a は専用 VM の Slurm 23.11.4 で、配列要素の正常終了、非ゼロ
 2026-12-04 の推奨案への保守者の事前承認を `c19c046` に適用します。M5b は回帰の投入先に Slurm の配列を選べるようにします。[M5b の提案](notes/m5b-slurm-backend-proposal.ja.md)
 
 M5b は `run --backend slurm` を実装しました。ローカルと Slurm の比較では、ビルドと試行の結果 8 件と、シード探索の 2 ラウンドが一致しました。専用の Linux ノードで CPU 上限、キューの時間切れ、SIGINT と子孫プロセスの後片付け、ノード障害時の報告書を確認しました。複数ノードでの運用は未確認です。[M5b の受け入れ](notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録)
+
+2026-12-04 の推奨案への保守者の事前承認を `33c61c2` に適用します。M6a は同じ症状の失敗をまとめ、Excel 報告書にも載せます。[M6a の提案](notes/m6a-failure-signatures-proposal.ja.md)

@@ -4,6 +4,8 @@
 
 The failure triage example at `2a9aa2f` shows that an RTL fault and a reference-model error can stop at the same comparison. The first grouping reports symptoms. A person can inspect the evidence to determine the cause. [Corpus example](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f08957180e40279b2d0c47845e77c9c3f2/examples/local-failure-triage/README.md)
 
+The maintainer's prior authorization of the recommended choices on 2026-12-04 applies to `33c61c2`.
+
 ## Choices
 
 - Group exact first-error strings. Differences in time, counters and file locations would split repeated symptoms.
