@@ -1325,3 +1325,5 @@ M7 は固定版 ngspice のランナーから `t50` と `tphl` を記録しま�
 Ubuntu の kirimasim `90d23767` で、スイート `2400911` の全 22,797 件を実行しました。`5ff8a0ed` の公開結果と比べて、合格は 137 件増え、以前の合格は全件維持されました。第 18 章の 31 件は未対応から不合格に変わりました。JUnit と Excel には全件を保存しました。[Linux での追加確認](notes/m1e-kirimasim-tests.ja.md#kirimasim-040-の-linux-での追加確認)
 
 kirimasim `90d23767` でソースから実行した UVM 1,000 件は、公開結果の判定と入力ハッシュにすべて一致しました。比較元と同じ診断の修正を使ったファクトリーの再実行 4 件を含みます。実行の一致 735 件、期待されたコンパイラーの拒否 52 件、不合格 136 件、未対応 77 件でした。[UVM の照合結果](notes/m1e-uvm-acceptance.ja.md#ソースからの-1000-件の照合)
+
+2026-12-07 に、保守者の依頼による kirimasim シリーズのレビューで、この計画の現在の本文とリポジトリの中の受入用の題材の名前を改めました。lsi-verification-method は、同じリポジトリの新しい名前の lsi-verification-handbook になり（コミット `17d4e53` で確認）、`examples/lsi-verification-method/` は `examples/lsi-verification-handbook/` になりました。題材の版 `2a9aa2f` と受入の記録は変わりません。このレビューの記録とノートは古い名前のままです。生成する計画は、題材を新しい名前で示します。[ハンドオフ](notes/claude-code-handoff-2026-12-07.ja.md)
