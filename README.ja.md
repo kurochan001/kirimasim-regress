@@ -111,9 +111,9 @@ RTL のシミュレーションでジッターを加えても、クロックド�
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install openpyxl
-git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
+git clone https://github.com/kurochan001/lsi-verification-handbook.git ../lsi-regress-example
 git -C ../lsi-regress-example switch --detach 2a9aa2f
-.venv/bin/python examples/lsi-verification-method/make_plan.py \
+.venv/bin/python examples/lsi-verification-handbook/make_plan.py \
     --lsi ../lsi-regress-example --out lsi-smoke.xlsx
 ```
 
@@ -121,7 +121,7 @@ git -C ../lsi-regress-example switch --detach 2a9aa2f
 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-生成スクリプトは `tools/regressions.json` を読み、`iverilog` と `vvp` だけを使うシミュレーション例を選びます。パラメータの組み合わせごとに名前を付けてテストを作るため、139 例から 166 件のテストができます。次の表は固定版に含まれる 3 例です。[固定版 2a9aa2f の登録表](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
+生成スクリプトは `tools/regressions.json` を読み、`iverilog` と `vvp` だけを使うシミュレーション例を選びます。パラメータの組み合わせごとに名前を付けてテストを作るため、139 例から 166 件のテストができます。次の表は固定版に含まれる 3 例です。[固定版 2a9aa2f の登録表](https://github.com/kurochan001/lsi-verification-handbook/blob/2a9aa2f/tools/regressions.json)
 
 | 検証例 | 登録されているパラメータ | 計画に入るテスト |
 | --- | --- | --- |
@@ -137,7 +137,7 @@ git -C ../lsi-regress-example switch --detach 2a9aa2f
 | | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
 | | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
 
-シート `defaults` には、`out_arg` や `junit` のように、すべてのテストで同じものが入ります。シート `about` には、元のコミットと登録表の SHA-256 が記録されます。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` か `--out lsi-smoke.json` を指定すると、同じ計画をテキストで保存できます。この 2 つに必要なのは、Python の標準ライブラリだけです。`--headings ja` を付けると、ブックの見出しが日本語（ID、項目、テスト、スクリプト、引数）になります。英語と日本語の見出しは、同じ列を指します。[検証例の使い方](examples/lsi-verification-method/README.ja.md) · [生成スクリプト](examples/lsi-verification-method/make_plan.py)
+シート `defaults` には、`out_arg` や `junit` のように、すべてのテストで同じものが入ります。シート `about` には、元のコミットと登録表の SHA-256 が記録されます。この題材では、生成スクリプトが既定で `--profile smoke` と `--seed 17` を渡します。`--out lsi-smoke.toml` か `--out lsi-smoke.json` を指定すると、同じ計画をテキストで保存できます。この 2 つに必要なのは、Python の標準ライブラリだけです。`--headings ja` を付けると、ブックの見出しが日本語（ID、項目、テスト、スクリプト、引数）になります。英語と日本語の見出しは、同じ列を指します。[検証例の使い方](examples/lsi-verification-handbook/README.ja.md) · [生成スクリプト](examples/lsi-verification-handbook/make_plan.py)
 
 生成スクリプトの単体テストは、このリポジトリだけで実行できます。仮想環境の Python で実行すると、ブックのテストも実行されます。openpyxl がないときは、ブックのテストは飛ばされます。
 
@@ -276,7 +276,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | `docs/GLOSSARY.ja.md`、`docs/FAQ.ja.md` | 用語集とよくある質問 |
 | `docs/notes/` | 決定ごとの提案。M0、M1a から M1e、ローカル GitLab CI、M5 のワークロードマネージャー |
 | `docs/images/` | 文書で使う図。英語版と日本語版がある |
-| `examples/lsi-verification-method/` | 受入用の計画の生成スクリプトとその説明 |
+| `examples/lsi-verification-handbook/` | 受入用の計画の生成スクリプトとその説明 |
 | `examples/kirimasim-tests/` | テストごとに 1 つのジョブを持つ kirimasim-tests の計画の生成スクリプトとその説明 |
 | `tests/` | コマンド、生成スクリプト、検査の単体テスト |
 | `src/kirimasim_regress/` | パッケージと、そのコマンド `kirimasim-regress`（M0） |

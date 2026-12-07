@@ -44,7 +44,7 @@
 | Excel のブック（`.xlsx`） | 検証計画を表として書いてレビューする、いつものやり方 | openpyxl（M1a から必須） |
 | CSV（`.csv`） | 同じ表を CSV で保存したもの | 標準ライブラリ（`csv`） |
 | TOML（`.toml`） | テキストで版管理し、違いを行ごとにレビューする計画 | 標準ライブラリ（`tomllib`、Python 3.11 以降） |
-| JSON（`.json`） | `examples/lsi-verification-method/make_plan.py` のように、ツールが作る計画 | 標準ライブラリ（`json`） |
+| JSON（`.json`） | `examples/lsi-verification-handbook/make_plan.py` のように、ツールが作る計画 | 標準ライブラリ（`json`） |
 
 #### Excel の配置
 
@@ -346,7 +346,7 @@ Excel のブックは git にコミットできますが、git はそれをバ�
 
 #### ジョブ全体と個別コマンドの時間制限
 
-ツールは子孫のプロセスも含めたジョブ全体に `timeout` を適用します。計画で `command_timeout` を指定した場合、その秒数をランナーの `timeout_arg` で渡します。題材の `2a9aa2f` では、APB のランナーがツールの版の確認、コンパイル、シミュレーションの各コマンドに個別に `--timeout` を適用します。比較元のスケジューラは `--job-timeout` でジョブ全体の時間を制限します。[APB のランナー](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/examples/local-apb/run.py#L145-L179)
+ツールは子孫のプロセスも含めたジョブ全体に `timeout` を適用します。計画で `command_timeout` を指定した場合、その秒数をランナーの `timeout_arg` で渡します。題材の `2a9aa2f` では、APB のランナーがツールの版の確認、コンパイル、シミュレーションの各コマンドに個別に `--timeout` を適用します。比較元のスケジューラは `--job-timeout` でジョブ全体の時間を制限します。[APB のランナー](https://github.com/kurochan001/lsi-verification-handbook/blob/2a9aa2f/examples/local-apb/run.py#L145-L179)
 
 ![ジョブ全体の上限が 60 秒、各コマンドの上限が 30 秒の例。35 秒に開始したシミュレーションは、自身の期限の 5 秒前にあたる 60 秒でジョブの期限に達する。](images/runner-timeouts.ja.svg)
 
@@ -512,7 +512,7 @@ M7 では、測定値を保存し、計画の規則で判定できます。ラ�
 
 ## カバレッジとランダム検証
 
-このツールは、カバレッジを計測せず、刺激も作りません。それはシミュレータとテストベンチがすることです。ツールがするのは、各実行に種を渡すこと、各実行が書いたカバレッジを集めること、そのカバレッジを数えてよいかを決めること、まとめること、計画の目標と比べること、足りないものを報告することです。以下の規則は、lsi-verification-method の手法の文書に従います。[コードカバレッジ](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/code-coverage.md)、[機能カバレッジ](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/functional-coverage.md)、[制約付きランダム検証](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/constrained-random-verification.md)、[ランダム検証の探索の管理](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/random-search-management.md)、[指標と収束](https://github.com/kurochan001/lsi-verification-method/blob/main/docs/method/verification-metrics-and-closure.md)です。
+このツールは、カバレッジを計測せず、刺激も作りません。それはシミュレータとテストベンチがすることです。ツールがするのは、各実行に種を渡すこと、各実行が書いたカバレッジを集めること、そのカバレッジを数えてよいかを決めること、まとめること、計画の目標と比べること、足りないものを報告することです。以下の規則は、lsi-verification-handbook の手法の文書に従います。[コードカバレッジ](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/code-coverage.md)、[機能カバレッジ](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/functional-coverage.md)、[制約付きランダム検証](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/constrained-random-verification.md)、[ランダム検証の探索の管理](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/random-search-management.md)、[指標と収束](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/verification-metrics-and-closure.md)です。
 
 ### 3 種類のカバレッジ
 
@@ -803,11 +803,11 @@ M1 は 5 段階、M3 は 3 段階に分けます。各段階で作るものと�
 
 ## 受入用の題材
 
-[lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) の検証例を、最初に回す大規模な回帰とします。そのリポジトリは `tools/regressions.json` に 228 項目（コミット `2a9aa2f` の時点で、シミュレーション 188、フォーマル 28、集約 10、STA 2）を登録しており、その `tools/run_kirimasim_examples.py` は、Icarus Verilog だけを使う 139 例を選び、それらは 166 構成に展開されます。このコミットへの push で「Kirimasim latest」の smoke ジョブが起動し、kirimasim `6b45c57` を使用しました。ビルドを含めて 39 分 19 秒かかり、lowering は 1,834 回、シミュレーションは 3,559 回でした。166 構成のうち 165 が合格し、不合格は `local-cordic` だけでした。同じ検査エラーを報告した Issue 144 は、2026-11-29 時点で未解決です。[CI の実行記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46202819967) · [kirimasim の Issue 144](https://github.com/kurochan001/kirimasim/issues/144)
+[lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) の検証例を、最初に回す大規模な回帰とします。このリポジトリは 2026 年 12 月まで lsi-verification-method という名前でした。GitHub は古いアドレスを転送します。下のレビューの記録は古い名前のままです。そのリポジトリは `tools/regressions.json` に 228 項目（コミット `2a9aa2f` の時点で、シミュレーション 188、フォーマル 28、集約 10、STA 2）を登録しており、その `tools/run_kirimasim_examples.py` は、Icarus Verilog だけを使う 139 例を選び、それらは 166 構成に展開されます。このコミットへの push で「Kirimasim latest」の smoke ジョブが起動し、kirimasim `6b45c57` を使用しました。ビルドを含めて 39 分 19 秒かかり、lowering は 1,834 回、シミュレーションは 3,559 回でした。166 構成のうち 165 が合格し、不合格は `local-cordic` だけでした。同じ検査エラーを報告した Issue 144 は、2026-11-29 時点で未解決です。[CI の実行記録](https://github.com/kurochan001/lsi-verification-handbook/actions/runs/46202819967) · [kirimasim の Issue 144](https://github.com/kurochan001/kirimasim/issues/144)
 
-M1e では、受入のときの kirimasim の最新の main を使い、同じ kirimasim のコミットでのこのワークフローの実行と照合します。このワークフローは、毎日 1 回と、例やそのランナーを変える push のときに kirimasim の最新の main を使い、手で起動するときはコミットを指定できます。2026-11-29 の時点で、`5e41c1d1` での実行はありません。同じ日の定期実行は `3a11271` を使い、こちらも 166 構成のうち 165 が合格しました。2026-11-30 の定期実行は、`5e41c1d1` の 8 コミット後で P10 M1 を含む `4f29ce63` を使い、やはり 166 構成のうち 165 が合格し、失敗は `local-cordic` だけでした。[2026-11-29 の定期実行の記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46206460549) · [2026-11-30 の定期実行の記録](https://github.com/kurochan001/lsi-verification-method/actions/runs/46333723447)
+M1e では、受入のときの kirimasim の最新の main を使い、同じ kirimasim のコミットでのこのワークフローの実行と照合します。このワークフローは、毎日 1 回と、例やそのランナーを変える push のときに kirimasim の最新の main を使い、手で起動するときはコミットを指定できます。2026-11-29 の時点で、`5e41c1d1` での実行はありません。同じ日の定期実行は `3a11271` を使い、こちらも 166 構成のうち 165 が合格しました。2026-11-30 の定期実行は、`5e41c1d1` の 8 コミット後で P10 M1 を含む `4f29ce63` を使い、やはり 166 構成のうち 165 が合格し、失敗は `local-cordic` だけでした。[2026-11-29 の定期実行の記録](https://github.com/kurochan001/lsi-verification-handbook/actions/runs/46206460549) · [2026-11-30 の定期実行の記録](https://github.com/kurochan001/lsi-verification-handbook/actions/runs/46333723447)
 
-[`examples/lsi-verification-method/make_plan.py`](../examples/lsi-verification-method/make_plan.py) は、この 166 構成を、それぞれ 1 つのスクリプトのテストとする計画を書きます。テストの名前と引数は、そのリポジトリの `tools/run_regression.py` と同じなので、結果をジョブごとに比べられます。同じ例について `run_regression.py --list` と照合し、166 件すべてが一致することを確かめました。各テストは、そのランナーの時間の上限を持ちます。既定では、ジョブの上限が 10800 秒で、コマンドごとの上限はありません。`--job-timeout`、`--command-timeout`、`--child-timeout`、`--build-timeout` を与えると、比較元の実行の上限になります。たとえば kirimasim の smoke ジョブでは、ジョブが 900 秒、コマンドごとが 70 秒です。同じ計画を、一般的な配置の案に沿ったブックとしても書きます。配置は M1a で決めます。
+[`examples/lsi-verification-handbook/make_plan.py`](../examples/lsi-verification-handbook/make_plan.py) は、この 166 構成を、それぞれ 1 つのスクリプトのテストとする計画を書きます。テストの名前と引数は、そのリポジトリの `tools/run_regression.py` と同じなので、結果をジョブごとに比べられます。同じ例について `run_regression.py --list` と照合し、166 件すべてが一致することを確かめました。各テストは、そのランナーの時間の上限を持ちます。既定では、ジョブの上限が 10800 秒で、コマンドごとの上限はありません。`--job-timeout`、`--command-timeout`、`--child-timeout`、`--build-timeout` を与えると、比較元の実行の上限になります。たとえば kirimasim の smoke ジョブでは、ジョブが 900 秒、コマンドごとが 70 秒です。同じ計画を、一般的な配置の案に沿ったブックとしても書きます。配置は M1a で決めます。
 
 この題材で、次のとき M1 を受け入れます。
 
@@ -829,7 +829,7 @@ M1e の後に、題材の UVM の例を追加の確認として回します。�
 - UVM のライブラリは 1800.2-2020.3.2 で、題材の `examples/local-uvm/setup_uvm.py` が取得し、アーカイブの SHA-256 を確かめます。確認には、使う題材のコミットが指定する Verilator を使います。`2a9aa2f` では 5.052 です。マシンには、より新しい Verilator を並べて置けます。計画の `path` で、指定の版のディレクトリを先頭に置きます。そのディレクトリは、`{verilator_home}/bin` のように名前付きのパスで書きます。5.052 を使うのは、この題材のコミットについてだけです。Verilator 5.054 が書くカバレッジのファイルの形は、今後の版でも続く見込みです（未確認）。題材がその形を受け付け、より新しい Verilator を指定したら、確認もそれに合わせます。
 - 確認が満たされるのは、次のときです。同じコミット、同じ Verilator、同じ UVM のライブラリについて、題材の `tools/run_regression.py` が成功と報告するテストだけが、`-j 1` でも `-j N` でも合格になる。環境設定ファイルが `{uvm_home}` を定めていないときは、ジョブを起動する前にテストがエラーになる。版と結果をノートに記録する。
 
-2026-11-30 に、この 8 件を、その計画の形のまま手で実行しました。macOS（arm64）、Python 3.14.7、Verilator 5.054、UVM 1800.2-2020.3.2 です。6 件は、終了コード 0 で終わり、失敗のない `junit.xml` を書きました。2 件は終了コード 1 で終わりました。`local-uvm-coordination`（19 ケースのうち 4）と `local-uvm-reg-sequences`（26 ケースのうち 11）です。どちらの失敗も、カバーグループのビンが食い違うというものです。この 2 件は、もう一度実行しても同じケースが失敗しました。失敗したケースは、Verilator のカバレッジのファイルにある名前を、例に固定で書いてある名前と比べています。Verilator 5.054 は、クラスの中のカバーグループのビンを `coord_pkg::edge_scoreboard::measured.cp_gain.zero` と書きましたが、例は `__vlAnonCG_measured.cp_gain.zero` を期待しています。また、ビンの名前をキー `B` に書きましたが、もう 1 つの例はキー `bin` を読みます。ビンとそのヒットは、そろっていました。1 つ目の例の 23 個のビンは、すべてヒットしています。Verilator 5.054 の変更履歴には、実行時の登録の仕組みなど、カバーグループについての変更が並んでいます。つまり、2 件の失敗は、カウントではなく、カバレッジのファイルの形から来ています。題材が指定する Verilator 5.052 では、同じマシンで 8 件すべてが合格し、カバレッジのファイルには、この 2 件が期待する名前とキー（`__vlAnonCG_measured.cp_gain.zero`、`bin`）がありました。題材の `2a9aa2f` での夜間のジョブは、2026-11-28 には環境の準備の段階で止まりました（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46203008468)）。次の 2026-11-30 の実行は合格しました（[実行](https://github.com/kurochan001/lsi-verification-method/actions/runs/46328789139)）。夜間のプロファイル、種 17、UVM のライブラリ 1800.2-2020.3.2、固定のコミットからビルドして 5.052 と確かめた Verilator で、8 件が合格しています。`local-uvm` は、まとめの登録 `local-workflow-regression` の中で実行されました。この実行は、同じ版で照合するときの比較元になります。
+2026-11-30 に、この 8 件を、その計画の形のまま手で実行しました。macOS（arm64）、Python 3.14.7、Verilator 5.054、UVM 1800.2-2020.3.2 です。6 件は、終了コード 0 で終わり、失敗のない `junit.xml` を書きました。2 件は終了コード 1 で終わりました。`local-uvm-coordination`（19 ケースのうち 4）と `local-uvm-reg-sequences`（26 ケースのうち 11）です。どちらの失敗も、カバーグループのビンが食い違うというものです。この 2 件は、もう一度実行しても同じケースが失敗しました。失敗したケースは、Verilator のカバレッジのファイルにある名前を、例に固定で書いてある名前と比べています。Verilator 5.054 は、クラスの中のカバーグループのビンを `coord_pkg::edge_scoreboard::measured.cp_gain.zero` と書きましたが、例は `__vlAnonCG_measured.cp_gain.zero` を期待しています。また、ビンの名前をキー `B` に書きましたが、もう 1 つの例はキー `bin` を読みます。ビンとそのヒットは、そろっていました。1 つ目の例の 23 個のビンは、すべてヒットしています。Verilator 5.054 の変更履歴には、実行時の登録の仕組みなど、カバーグループについての変更が並んでいます。つまり、2 件の失敗は、カウントではなく、カバレッジのファイルの形から来ています。題材が指定する Verilator 5.052 では、同じマシンで 8 件すべてが合格し、カバレッジのファイルには、この 2 件が期待する名前とキー（`__vlAnonCG_measured.cp_gain.zero`、`bin`）がありました。題材の `2a9aa2f` での夜間のジョブは、2026-11-28 には環境の準備の段階で止まりました（[実行](https://github.com/kurochan001/lsi-verification-handbook/actions/runs/46203008468)）。次の 2026-11-30 の実行は合格しました（[実行](https://github.com/kurochan001/lsi-verification-handbook/actions/runs/46328789139)）。夜間のプロファイル、種 17、UVM のライブラリ 1800.2-2020.3.2、固定のコミットからビルドして 5.052 と確かめた Verilator で、8 件が合格しています。`local-uvm` は、まとめの登録 `local-workflow-regression` の中で実行されました。この実行は、同じ版で照合するときの比較元になります。
 
 2026-12-04 に Verilator 5.052 で 8 件を kirimasim-regress から直列・2 並列で実行し、すべて題材のランナーと一致しました。UVM のパスがなければ計画検査でエラーになりました。[UVM の追加確認](notes/m1e-uvm-acceptance.ja.md)
 
@@ -896,7 +896,7 @@ kirimasim は 2026-11-30 に P12 の位置を決めました。M1 は P4 の終�
 - kirimasim なしのコードカバレッジ。kirimasim は 2026-11-30 に、デザインのコードカバレッジを P12 として提案しました（「このツールが kirimasim のコードカバレッジに求めるもの」を参照）。それが承認されて実装されるまで、M3c の受入は Verilator だけで行うことになり、kirimasim でコードカバレッジを求める計画は「未計測」になります。kirimasim だけでサインオフまで進めたいなら、これが、この計画と kirimasim のフェーズの間のいちばん大きな隔たりです。
 - カバレッジの数値は、そのツールだけのものです。何を 1 行、1 つの分岐、1 つの式、1 回のトグルと数えるかは、ツールと版で違い、それを収めるファイルも違います。アダプターは、確認した版の、1 つのツールのファイルを読みます。報告書にはその版を書きます。版が変わったら、数値を以前のものと比べる前に、分母を見直します。2026-11-30 に、題材の UVM の例でこれが起きました。Verilator 5.054 は、カバレッジのファイルの中のカバーグループのビンに、5.052 向けに書かれた例が期待するのとは違う名前を付けます（「UVM での追加の確認」を参照）。
 - カバレッジの費用。カバレッジを集めると実行は遅くなり、ファイルは大きくなることがあります。M3 では、カバレッジのファイルを残す既定の規則を決める前に、題材で時間と大きさを測ります。
-- 受入用の題材に含まれる第三者のソースには、それぞれのライセンスが適用されます。たとえば LGPL-2.1-only の SoCLib のソースは lsi-verification-method に置きます。このプロジェクトのライセンスは、kirimasim の `8310cb83` と lsi-verification-method の `2a9aa2f` の `LICENSE` と同じです。[プロジェクトのライセンス](../LICENSE)
+- 受入用の題材に含まれる第三者のソースには、それぞれのライセンスが適用されます。たとえば LGPL-2.1-only の SoCLib のソースは lsi-verification-handbook に置きます。このプロジェクトのライセンスは、kirimasim の `8310cb83` と lsi-verification-handbook の `2a9aa2f` の `LICENSE` と同じです。[プロジェクトのライセンス](../LICENSE)
 - 手元のアダプターは、ツールが読み込む Python のコードなので、計画と同じく利用者の権限で動きます（原則 7）。利用者がアダプターをどう指定するか、アダプターのインターフェースを M3 より前にどこまで固定するかは、M1 で決めます。
 - WCP は新しいプロトコルです。Surfer のリリースノートは、いくつかのメッセージを挙げています（0.4.0 から必須の greeting、0.4.0 の `add_scope`、`add_scope_recursive`、`waveforms_loaded`、0.6.0 より前の `set_cursor`）。しかし、命令の全体、区切り方、既定のポートはこの計画では未確認で、プロトコルは変わることがあります。`view` の提案は、書いたときの Surfer の版を記録し、テストはテストの中に書いた小さな WCP サーバーに対してクライアントを動かして、CI に Surfer を要らないようにします。
 
@@ -967,7 +967,7 @@ kirimasim は 2026-11-30 に P12 の位置を決めました。M1 は P4 の終�
 
 ### ツールが計画を書くところだけ JSON
 
-- 標準ライブラリは JSON を書けますが TOML は書けないので、大量に生成する計画（たとえば `examples/lsi-verification-method/make_plan.py`）は JSON で書きます。生成した計画を読みたい人のために、そこでも TOML を選べます。
+- 標準ライブラリは JSON を書けますが TOML は書けないので、大量に生成する計画（たとえば `examples/lsi-verification-handbook/make_plan.py`）は JSON で書きます。生成した計画を読みたい人のために、そこでも TOML を選べます。
 
 ### 報告書は計画のブックのコピー
 
@@ -978,7 +978,7 @@ kirimasim は 2026-11-30 に P12 の位置を決めました。M1 は P4 の終�
 
 - `.xlsx` の読み書きに openpyxl を使えば、Office Open XML を独自に実装する手間を省けます。openpyxl を任意ではなく必須にしたのは、チームが検証計画をブックで持っているからです。任意のパッケージを入れ忘れたことが、計画を読めない理由になってはなりません。ほかのツールから書き出したただの表のために、CSV も残します。
 
-### 最初の題材は lsi-verification-method
+### 最初の題材は lsi-verification-handbook
 
 - 規模が大きく（166 構成、1 回の実行で数千のシミュレーション）、本物の失敗（`local-cordic`、kirimasim #144）を含み、そのリポジトリのランナーがジョブごとの結果を出します。そのため、Icarus Verilog と kirimasim の両方で、答えの分かっている結果とツールの分類をジョブごとに比べられます。
 
@@ -1002,7 +1002,7 @@ kirimasim は 2026-11-30 に P12 の位置を決めました。M1 は P4 の終�
 
 ### カバレッジは合格した実行の分だけを数え、種類ごとに分ける
 
-- 不合格の実行が到達した目標は、正しい動作で到達したものではないので、数えません。種類の違うカバレッジは分母が違うので、足し合わせた 1 つの数は、どちらの完了も示しません。どちらも、lsi-verification-method の手法の文書の規則です。ツールがこれを守れば、その報告書を同じ手法で読めます。
+- 不合格の実行が到達した目標は、正しい動作で到達したものではないので、数えません。種類の違うカバレッジは分母が違うので、足し合わせた 1 つの数は、どちらの完了も示しません。どちらも、lsi-verification-handbook の手法の文書の規則です。ツールがこれを守れば、その報告書を同じ手法で読めます。
 - ログに書く名前付きの目標を最初にする（M3a）のは、シミュレータに何も求めないからです。項目ごとのカバレッジの目標が、Icarus Verilog でも、P5 より前の kirimasim でも使えます。
 - 除外は、ツールの独自のファイルではなく、計画に書きます。誰が、何を、なぜ除外したかを、計画のほかの部分と同じ差分でレビューするためです。
 
@@ -1228,7 +1228,7 @@ Ubuntu 24.04 arm64 の Linux Runner のユーザーで、Python 3.14.10 と一�
 
 2026-12-04 に保守者は M3a のログからの名前付き目標の提案を承認しました。ケース一覧、集計対象、結果の保存、題材との照合を含みます。[M3a の提案](notes/m3a-proposal.ja.md)
 
-2026-12-04 に M3a を実装しました。題材のコミット `2a9aa2f` を使った GitLab ジョブ 76 の Icarus Verilog の証跡で、要求一覧のある 135 例・162 テスト構成を確認しました。ログからの集計は、カバレッジの内部構成 318 件のうち 317 件で比較元と一致しました。`local-irq-cdc` のランナーは診断ケースの `x/propagation-detected` を数えます。M3a は観測を保存し、集計上のヒット数を 0 とします。`local-video-async` は合格したシナリオとカウンターの検査から達成状況を求めるため、名前付きログでの集計では 15 目標が未計測です。比較コマンドはこの 2 件を報告し、終了コード 1 を返します。[照合の再現方法](../examples/lsi-verification-method/README.ja.md#保存済みログから名前付き目標を照合する)
+2026-12-04 に M3a を実装しました。題材のコミット `2a9aa2f` を使った GitLab ジョブ 76 の Icarus Verilog の証跡で、要求一覧のある 135 例・162 テスト構成を確認しました。ログからの集計は、カバレッジの内部構成 318 件のうち 317 件で比較元と一致しました。`local-irq-cdc` のランナーは診断ケースの `x/propagation-detected` を数えます。M3a は観測を保存し、集計上のヒット数を 0 とします。`local-video-async` は合格したシナリオとカウンターの検査から達成状況を求めるため、名前付きログでの集計では 15 目標が未計測です。比較コマンドはこの 2 件を報告し、終了コード 1 を返します。[照合の再現方法](../examples/lsi-verification-handbook/README.ja.md#保存済みログから名前付き目標を照合する)
 
 題材と同じ規模の検証データでは、Linux 上で 1.8 秒で 241,891 バイトの報告書を再生成しました。ログ目標シートは 6,283 目標を含み、到達 6,267、未達 1、未計測 15 でした。ブックを読み直し、件数、到達した目標、診断ケースでのみ観測された未達目標を確認しました。照合と報告書の検査には保存済みの証跡を使いました。M3a のための題材シミュレーションの再実行は行っていません。
 

@@ -4,7 +4,7 @@
 
 """Write the corpus's commands that run kirimasim in place of Icarus Verilog (M1e).
 
-lsi-verification-method runs its pure-Icarus examples on kirimasim through two
+lsi-verification-handbook runs its pure-Icarus examples on kirimasim through two
 commands named iverilog and vvp, which its tools/run_kirimasim_examples.py
 writes before it starts tools/run_regression.py. This script writes the same
 commands and their settings file by calling that script's own functions, so
@@ -56,7 +56,7 @@ def write(root, kirimasim, out, command_timeout):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--lsi", type=Path, required=True, help="a checkout of lsi-verification-method")
+    p.add_argument("--lsi", type=Path, required=True, help="a checkout of lsi-verification-handbook")
     p.add_argument("--kirimasim", type=Path, required=True, help="the kirimasim binary")
     p.add_argument("--out", type=Path, required=True, help="a new directory for the commands")
     p.add_argument("--command-timeout", type=float, default=60,

@@ -27,15 +27,15 @@ Git、Python 3.11 以降、openpyxl があれば、サンプルの検証計画�
 README の手順で題材を取得してから、このリポジトリのルートで次のコマンドを実行します。シード 23 を指定した TOML の計画ができます。
 
 ```sh
-python3 examples/lsi-verification-method/make_plan.py \
+python3 examples/lsi-verification-handbook/make_plan.py \
     --lsi ../lsi-regress-example --profile nightly --seed 23 --out lsi-nightly.toml
 ```
 
-`lsi-nightly.toml` を開き、`[plan.source]` の `profile = "nightly"` と `seed = 23` を確認します。そこの `commit` は題材のコミットを、`registry_sha256` は読み込んだ登録表のバイト列を識別します。Git の管理情報がないコピーではコミット欄は空になります。[生成スクリプトと記録する情報](../examples/lsi-verification-method/README.ja.md)
+`lsi-nightly.toml` を開き、`[plan.source]` の `profile = "nightly"` と `seed = 23` を確認します。そこの `commit` は題材のコミットを、`registry_sha256` は読み込んだ登録表のバイト列を識別します。Git の管理情報がないコピーではコミット欄は空になります。[生成スクリプトと記録する情報](../examples/lsi-verification-handbook/README.ja.md)
 
 ### 生成した計画に書かれたスクリプトが、このリポジトリに見つからないのはなぜですか？
 
-README の例では `../lsi-regress-example` 以下を探してください。`examples/local-fifo/run.py` などの相対パスは、題材のチェックアウトを基準にしています。このリポジトリに計画を保存した場合、M1 で予定している実行コマンドには `--root ../lsi-regress-example` を指定します。[計画のルート](GLOSSARY.ja.md#plan-root) · [受入題材の例](../examples/lsi-verification-method/README.ja.md)
+README の例では `../lsi-regress-example` 以下を探してください。`examples/local-fifo/run.py` などの相対パスは、題材のチェックアウトを基準にしています。このリポジトリに計画を保存した場合、M1 で予定している実行コマンドには `--root ../lsi-regress-example` を指定します。[計画のルート](GLOSSARY.ja.md#plan-root) · [受入題材の例](../examples/lsi-verification-handbook/README.ja.md)
 
 ### Windows で動きますか？
 

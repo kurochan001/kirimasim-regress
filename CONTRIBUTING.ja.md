@@ -25,7 +25,7 @@ issue には、IEEE 1800 や IEEE 1800.2 の本文、図、コード例、他人
 - 文書はすべて英語で書き、日本語版を横に置く。`X.md` と `X.ja.md` で、同じコミットで変える。英語版が正である。図は `X.svg` と `X.ja.svg` にする。
 - 文は短く平易にする。太字は使わない。
 - 確かめていないことは「未確認」（not confirmed）と書き、確かめる方法を添える。版は調べた値を使う。報告では、何を実行し、何を実行しなかったかを書く。
-- kirimasim や lsi-verification-method について書く前に、それを取得し、ファイルを読み直し、コミットを示す。
+- kirimasim や lsi-verification-handbook について書く前に、それを取得し、ファイルを読み直し、コミットを示す。
 - 公開する文には、私的なパス、ホスト、マシン、GitHub のアカウント以外の形での人の名前、勤め先についての情報を書かない。
 
 ## コード
@@ -37,7 +37,7 @@ issue には、IEEE 1800 や IEEE 1800.2 の本文、図、コード例、他人
 
 ## クリーンルーム
 
-- GPL、LGPL、EUPL のソースコードは、どの版でも読まない。Icarus Verilog、Verilator、Surfer などである。それらのツールは実行し、文書を読む。lsi-verification-method は、そのようなコードを `examples/local-vci-soclib/upstream` に置いている。読まない。
+- GPL、LGPL、EUPL のソースコードは、どの版でも読まない。Icarus Verilog、Verilator、Surfer などである。それらのツールは実行し、文書を読む。lsi-verification-handbook は、そのようなコードを `examples/local-vci-soclib/upstream` に置いている。読まない。
 - 考えは、論文、公式の文書、issue での議論、コードを含まない人の書いたノートから取ってよい。その考えを使うノートは、出どころを示す。
 - IEEE 1800 や IEEE 1800.2 の本文、図、コード例を写さない。条項の番号と自分の言葉で書く。
 - 商用シミュレータ：このプロジェクトのために実行しない。その出力をコミットせず、投稿もしない。そのアダプターをこのリポジトリに書かない（計画の原則 2）。

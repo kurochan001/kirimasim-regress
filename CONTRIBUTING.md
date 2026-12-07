@@ -25,7 +25,7 @@ The maintainer decides what the plan lists in "Approvals this plan needs": the p
 - Every document is written in English, with a Japanese version beside it: `X.md` and `X.ja.md`, changed in the same commit. The English text is the main version. Each figure is `X.svg`, with `X.ja.svg`.
 - Sentences are short and plain. Bold is not used.
 - What was not checked is written as "not confirmed" (未確認), with a way to check it. Versions are those that were looked up. A report says what was run and what was not.
-- Before writing about kirimasim or lsi-verification-method, fetch it, read the file again, and name the commit.
+- Before writing about kirimasim or lsi-verification-handbook, fetch it, read the file again, and name the commit.
 - Public text names no private path, host or machine, no person other than by a GitHub account, and nothing about a workplace.
 
 ## Code
@@ -37,7 +37,7 @@ The maintainer decides what the plan lists in "Approvals this plan needs": the p
 
 ## Clean room
 
-- Do not read source code under the GPL, the LGPL or the EUPL, in any version: Icarus Verilog, Verilator and Surfer among others. Run those tools and read their documentation. lsi-verification-method keeps such code under `examples/local-vci-soclib/upstream`; do not read it.
+- Do not read source code under the GPL, the LGPL or the EUPL, in any version: Icarus Verilog, Verilator and Surfer among others. Run those tools and read their documentation. lsi-verification-handbook keeps such code under `examples/local-vci-soclib/upstream`; do not read it.
 - Ideas may come from papers, official documentation, the discussion in issues, and notes written by people that contain no code. The note that uses an idea names where it came from.
 - Do not copy the text, figures or example code of IEEE 1800 or IEEE 1800.2. Give clause numbers and your own words.
 - Commercial simulators: never run one for this project, never commit or post its output, and write no adapter for one in this repository (principle 2 of the plan).

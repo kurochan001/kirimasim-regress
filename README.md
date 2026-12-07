@@ -111,9 +111,9 @@ From the root of this repository, use Git and Python 3.11 or later. The generato
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install openpyxl
-git clone https://github.com/kurochan001/lsi-verification-method.git ../lsi-regress-example
+git clone https://github.com/kurochan001/lsi-verification-handbook.git ../lsi-regress-example
 git -C ../lsi-regress-example switch --detach 2a9aa2f
-.venv/bin/python examples/lsi-verification-method/make_plan.py \
+.venv/bin/python examples/lsi-verification-handbook/make_plan.py \
     --lsi ../lsi-regress-example --out lsi-smoke.xlsx
 ```
 
@@ -121,7 +121,7 @@ git -C ../lsi-regress-example switch --detach 2a9aa2f
 139 examples, 166 tests -> lsi-smoke.xlsx
 ```
 
-The generator reads `tools/regressions.json`, selects simulation examples that use only `iverilog` and `vvp`, and expands each parameter combination into a named test. Three entries from the pinned registry show how 139 examples become 166 tests. [Source registry at 2a9aa2f](https://github.com/kurochan001/lsi-verification-method/blob/2a9aa2f/tools/regressions.json)
+The generator reads `tools/regressions.json`, selects simulation examples that use only `iverilog` and `vvp`, and expands each parameter combination into a named test. Three entries from the pinned registry show how 139 examples become 166 tests. [Source registry at 2a9aa2f](https://github.com/kurochan001/lsi-verification-handbook/blob/2a9aa2f/tools/regressions.json)
 
 | Example | Parameters in the registry | Tests in the plan |
 | --- | --- | --- |
@@ -137,7 +137,7 @@ Open `lsi-smoke.xlsx` in Excel. The sheet `plan` has one row per test, and a row
 | | | local-apb-wait1 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 1 |
 | | | local-apb-wait3 | examples/local-apb/run.py | --profile smoke --seed 17 --wait 3 |
 
-The sheet `defaults` holds what every test shares, such as `out_arg` and `junit`, and the sheet `about` records the source commit and the registry's SHA-256. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` or `--out lsi-smoke.json` to write the same plan as text; those two need only the Python standard library. Add `--headings ja` to write the workbook with the Japanese headings (ID, 項目, テスト, スクリプト, 引数); both sets of headings name the same columns. [Example guide](examples/lsi-verification-method/README.md) · [Generator](examples/lsi-verification-method/make_plan.py)
+The sheet `defaults` holds what every test shares, such as `out_arg` and `junit`, and the sheet `about` records the source commit and the registry's SHA-256. For this collection, the generator passes `--profile smoke` and `--seed 17` by default. Use `--out lsi-smoke.toml` or `--out lsi-smoke.json` to write the same plan as text; those two need only the Python standard library. Add `--headings ja` to write the workbook with the Japanese headings (ID, 項目, テスト, スクリプト, 引数); both sets of headings name the same columns. [Example guide](examples/lsi-verification-handbook/README.md) · [Generator](examples/lsi-verification-handbook/make_plan.py)
 
 The generator's unit tests run from this repository alone. With the Python of the virtual environment they include the tests of the workbook, which are skipped without openpyxl.
 
@@ -276,7 +276,7 @@ The design plan gives the acceptance criteria for each milestone. openpyxl is re
 | `docs/GLOSSARY.md`, `docs/FAQ.md` | Terms and frequent questions |
 | `docs/notes/` | Proposals, one for each decision: M0, M1a to M1e, local GitLab CI and the M5 workload manager |
 | `docs/images/` | The diagrams of the documents, in English and Japanese |
-| `examples/lsi-verification-method/` | The generator of the acceptance plan, and its guide |
+| `examples/lsi-verification-handbook/` | The generator of the acceptance plan, and its guide |
 | `examples/kirimasim-tests/` | The generator of the plan of kirimasim-tests, one job for each test, and its guide |
 | `tests/` | Unit tests of the command, the generator and the checks |
 | `src/kirimasim_regress/` | The package and its command `kirimasim-regress` (M0) |

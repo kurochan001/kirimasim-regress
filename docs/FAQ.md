@@ -27,15 +27,15 @@ The planned kirimasim adapter targets the latest main of kirimasim. It reads the
 After the README checkout step, run this command from the root of this repository. It writes a new TOML plan with seed 23.
 
 ```sh
-python3 examples/lsi-verification-method/make_plan.py \
+python3 examples/lsi-verification-handbook/make_plan.py \
     --lsi ../lsi-regress-example --profile nightly --seed 23 --out lsi-nightly.toml
 ```
 
-Open `lsi-nightly.toml`. Under `[plan.source]`, look for `profile = "nightly"` and `seed = 23`; there, `commit` identifies the corpus checkout and `registry_sha256` identifies the exact registry bytes. The commit field is empty for an exported directory without Git metadata. [Generator and source fields](../examples/lsi-verification-method/README.md)
+Open `lsi-nightly.toml`. Under `[plan.source]`, look for `profile = "nightly"` and `seed = 23`; there, `commit` identifies the corpus checkout and `registry_sha256` identifies the exact registry bytes. The commit field is empty for an exported directory without Git metadata. [Generator and source fields](../examples/lsi-verification-handbook/README.md)
 
 ### What if the script path in the generated plan is missing from this repository?
 
-For the README example, look under `../lsi-regress-example`. A path such as `examples/local-fifo/run.py` is relative to that corpus checkout. The planned M1 run command takes `--root ../lsi-regress-example` when the plan file is saved here. [Plan root](GLOSSARY.md#plan-root) · [Corpus example](../examples/lsi-verification-method/README.md)
+For the README example, look under `../lsi-regress-example`. A path such as `examples/local-fifo/run.py` is relative to that corpus checkout. The planned M1 run command takes `--root ../lsi-regress-example` when the plan file is saved here. [Plan root](GLOSSARY.md#plan-root) · [Corpus example](../examples/lsi-verification-handbook/README.md)
 
 ### Does it run on Windows?
 

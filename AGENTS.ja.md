@@ -22,7 +22,7 @@
 - ファイルは名前を指定してステージする。
 - `git add -A`、`git stash`、`git reset`、`git clean` は実行しない。push した履歴は書き換えない。
 - push は、保守者が指示したときだけ、`tools/local_ci.py` が通った後に行い、その要約を報告する。
-- 保守者の了解なしに、kirimasim や lsi-verification-method へ push せず、ほかのプロジェクトの issue やプルリクエストに投稿しない。
+- 保守者の了解なしに、kirimasim や lsi-verification-handbook へ push せず、ほかのプロジェクトの issue やプルリクエストに投稿しない。
 
 ## コミットの印
 

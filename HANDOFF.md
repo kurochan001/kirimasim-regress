@@ -127,7 +127,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 | Repository | Role | Commit used |
 | --- | --- | --- |
 | [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests |
-| [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | The acceptance corpus | `2a9aa2f` |
+| [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | The acceptance corpus | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` and `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set and `2fee0671` for the 1,000-input comparison |
 | Icarus Verilog | The other simulator of M1 | `ca6b8d376`, 14.0 (devel) |

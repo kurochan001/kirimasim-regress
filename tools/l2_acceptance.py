@@ -112,7 +112,7 @@ def run(args):
     output = args.out.resolve()
     output.mkdir(parents=True)
     plan = output / "plan.json"
-    command = [sys.executable, ROOT / "examples/lsi-verification-method/make_plan.py",
+    command = [sys.executable, ROOT / "examples/lsi-verification-handbook/make_plan.py",
                "--lsi", corpus, "--out", plan]
     if args.simulator == "kirimasim":
         command += ["--job-timeout", "900", "--command-timeout", "70", "--child-timeout", "900"]

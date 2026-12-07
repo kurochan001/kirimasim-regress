@@ -1,7 +1,7 @@
 # Copyright (c) 2026 The kirimasim-regress Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
-"""Tests of examples/lsi-verification-method/make_plan.py.
+"""Tests of examples/lsi-verification-handbook/make_plan.py.
 
     python3 -m unittest discover -s tests
 
@@ -24,7 +24,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
-    "make_plan", ROOT / "examples/lsi-verification-method/make_plan.py")
+    "make_plan", ROOT / "examples/lsi-verification-handbook/make_plan.py")
 make_plan = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(make_plan)
 
@@ -430,7 +430,7 @@ args.out.mkdir(parents=True, exist_ok=True)
         self.assertEqual([item["id"] for item in plan["item"]], ["u-plain"])
         self.assertEqual(plan["item"][0]["test"][0]["args"],
                          ["--profile", "smoke", "--seed", "17", "--uvm-home", "{uvm_home}"])
-        self.assertEqual(plan["plan"]["name"], "lsi-verification-method UVM examples on Verilator")
+        self.assertEqual(plan["plan"]["name"], "lsi-verification-handbook UVM examples on Verilator")
         self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
         icarus = make_plan.make_plan(registry, **common)
         self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
@@ -449,7 +449,7 @@ args.out.mkdir(parents=True, exist_ok=True)
         common = dict(profile="smoke", seed=17, registry_sha256="0" * 64, commit="abc")
         plan = make_plan.make_plan(registry, examples="spice", build_timeout=600, **common)
         self.assertEqual([item["id"] for item in plan["item"]], ["s-alone", "s-with-icarus", "s-with-verilator"])
-        self.assertEqual(plan["plan"]["name"], "lsi-verification-method examples with ngspice")
+        self.assertEqual(plan["plan"]["name"], "lsi-verification-handbook examples with ngspice")
         self.assertEqual(plan["item"][2]["test"][0]["args"],
                          ["--profile", "smoke", "--seed", "17", "--build-timeout", "600.0"])
         self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)

@@ -22,7 +22,7 @@ This file adds to [CONTRIBUTING.md](CONTRIBUTING.md) what an AI assistant does. 
 - Stage files by name.
 - Never run `git add -A`, `git stash`, `git reset` or `git clean`, and never rewrite pushed history.
 - Push only when the maintainer says so, after `tools/local_ci.py` passes, and report its summary.
-- Do not push to kirimasim or lsi-verification-method, and do not post to another project's issues or pull requests, without the maintainer's go.
+- Do not push to kirimasim or lsi-verification-handbook, and do not post to another project's issues or pull requests, without the maintainer's go.
 
 ## Marking commits
 

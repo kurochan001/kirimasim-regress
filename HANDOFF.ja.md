@@ -127,7 +127,7 @@ python3 -m venv .venv
 | リポジトリ | 役割 | 使ったコミット |
 | --- | --- | --- |
 | [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099` |
-| [lsi-verification-method](https://github.com/kurochan001/lsi-verification-method) | 受入用の題材 | `2a9aa2f` |
+| [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | 受入用の題材 | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` と `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d`、1,000 件の照合は `2fee0671` |
 | Icarus Verilog | M1 のもう 1 つのシミュレータ | `ca6b8d376`、14.0 (devel) |
