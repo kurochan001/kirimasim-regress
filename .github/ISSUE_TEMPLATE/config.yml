@@ -1,0 +1,14 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+blank_issues_enabled: false
+contact_links:
+  - name: Questions
+    url: https://github.com/kurochan001/kirimasim-regress/blob/main/docs/FAQ.md
+    about: "Read the FAQ first; ask in an issue only if it is not answered there. / まず FAQ を読んでください。答えがなければ Issue で質問してください。"
+  - name: kirimasim, the SystemVerilog simulator
+    url: https://github.com/kurochan001/kirimasim/issues/new/choose
+    about: "If a simulation gives a wrong result without kirimasim-regress, report it to kirimasim. / kirimasim-regress を通さなくても結果が誤るなら、kirimasim に報告してください。"
+  - name: Security vulnerability
+    url: https://github.com/kurochan001/kirimasim-regress/security/policy
+    about: "Do not open a public issue. Report vulnerabilities privately as SECURITY.md describes. / 公開 Issue を作らず、SECURITY.md の方法で非公開に報告してください。"

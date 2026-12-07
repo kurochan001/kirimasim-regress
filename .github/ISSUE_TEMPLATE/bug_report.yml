@@ -1,0 +1,46 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: "Bug report / 不具合の報告"
+description: "kirimasim-regress or its example generator behaves differently from what you expect / kirimasim-regress やサンプル生成スクリプトが期待と異なる動作をする場合"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not post the output of a commercial simulator, the text, figures or example code of IEEE 1800 or IEEE 1800.2, code written by others, or confidential information of an employer. Cite clause numbers, use your own words, and write your own small example ([CONTRIBUTING](https://github.com/kurochan001/kirimasim-regress/blob/main/CONTRIBUTING.md)).
+
+        商用シミュレータの出力、IEEE 1800 や IEEE 1800.2 の本文・図・例のコード、他人のコード、勤務先の機密情報は投稿しないでください。条項の番号を示し、自分の言葉で書き、自分で書いた小さな例を使ってください（[CONTRIBUTING](https://github.com/kurochan001/kirimasim-regress/blob/main/CONTRIBUTING.ja.md)）。
+  - type: checkboxes
+    id: posting-policy
+    attributes:
+      label: "Before posting / 投稿前の確認"
+      options:
+        - label: "This report contains none of the material listed above. / この報告には、上に挙げたものを含めていません。"
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: "What happened / 起きたこと"
+      description: "The command lines, a small plan of your own, and the output. / コマンドライン、自分で作った小さな計画、出力。"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What you expected / 期待した動作"
+      description: "What you expected, and the section of docs/PLAN.md or of the documents that says so. / 期待した動作と、そう書いてある docs/PLAN.md や文書の節。"
+    validations:
+      required: false
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment / 環境"
+      description: "Omit private paths and machine identifiers. / 非公開のパスや機械の識別子は除いてください。"
+      value: |
+        - kirimasim-regress commit / kirimasim-regress のコミット:
+        - Python version / Python の版:
+        - Simulator and its version, if one ran / 実行した場合はシミュレータとその版:
+        - OS and CPU / OS と CPU:
+    validations:
+      required: false

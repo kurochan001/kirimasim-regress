@@ -1,0 +1,27 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+name: "Question or proposal about the plan / 計画への質問・変更の提案"
+description: "Ask about docs/PLAN.md or propose a change to it / docs/PLAN.md について質問する、または変更を提案する"
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The maintainer decides what the plan lists in "Approvals this plan needs". A proposal gives the choices, a recommended one and what it changes ([CONTRIBUTING](https://github.com/kurochan001/kirimasim-regress/blob/main/CONTRIBUTING.md)).
+
+        計画の「この計画に必要な承認」にあるものは、保守者が決めます。提案には、選択肢、おすすめの案、何が変わるかを書いてください（[CONTRIBUTING](https://github.com/kurochan001/kirimasim-regress/blob/main/CONTRIBUTING.ja.md)）。
+  - type: input
+    id: section
+    attributes:
+      label: "Section of the plan / 計画の節"
+      description: "For example: Milestones, M3b. / 例：マイルストーン、M3b。"
+    validations:
+      required: true
+  - type: textarea
+    id: body
+    attributes:
+      label: "Question or proposal / 質問または提案"
+      description: "In your own words, with no text of a standard or code of others. / 規格の本文や他人のコードは含めず、自分の言葉で。"
+    validations:
+      required: true
