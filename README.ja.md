@@ -4,6 +4,7 @@
 
 [開発の進捗](#開発の進捗) · [回帰テストが必要な理由](#回帰テストが必要な理由) · [できるようになること](#できるようになること) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [ロードマップ](#ロードマップ) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
 
+[![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
 [![回帰ツールは提案段階](https://img.shields.io/badge/runner-proposed-875400)](docs/PLAN.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#サンプル計画の生成)
 [![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
@@ -286,6 +287,22 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | `HANDOFF.md` | 作業がどこまで進んだかと次にすることの、作業を引き継ぐ AI アシスタントへの説明 |
 
 どの文書も英語で書き、日本語版（`X.ja.md`）を横に置きます。食い違ったときは英語版に従います。貢献者向けの規則は [CONTRIBUTING.md](CONTRIBUTING.ja.md) にあります。
+
+## kirimasim シリーズ
+
+このリポジトリは kirimasim シリーズの一つです。リポジトリどうしの関係は [kirimasim の README](https://github.com/kurochan001/kirimasim/blob/main/README.ja.md#関連リポジトリ)に、互いにどの版で動かしたかは[一緒に動かした版](https://github.com/kurochan001/kirimasim/blob/main/docs/COMPATIBILITY.ja.md)にあります。
+
+| リポジトリ | 内容 |
+| --- | --- |
+| [kirimasim](https://github.com/kurochan001/kirimasim) | SystemVerilog シミュレータ本体 |
+| [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | シミュレータ向けの IEEE 1800-2023 の適合テスト |
+| [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | シミュレータ向けの IEEE 1800.2-2020（UVM）の適合テスト |
+| [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) | 検証計画からの回帰テストと Excel の報告書（このリポジトリ） |
+| [kirimaspice](https://github.com/kurochan001/kirimaspice) | 姉妹プロジェクトの SPICE 回路シミュレータ |
+| [kirimasim-ams](https://github.com/kurochan001/kirimasim-ams) | kirimaspice とのミックスドシグナル・シミュレーションの VPI ブリッジ |
+| [kirimasim-fmi](https://github.com/kurochan001/kirimasim-fmi) | FMI 3 の連成シミュレーションのマスター |
+| [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | 実行できる例で kirimasim も確かめる LSI 検証のハンドブック |
+| [kurochan001/slang](https://github.com/kurochan001/slang) | kirimasim がフロントエンドに使う slang のフォーク |
 
 ## ライセンス
 
