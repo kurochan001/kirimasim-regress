@@ -2,7 +2,9 @@
 
 [日本語](m8-formal-proposal.ja.md) · [Design plan](../PLAN.md) · [Tests that are runner scripts](../PLAN.md#tests-that-are-runner-scripts)
 
-Status: proposed, not yet approved. Nothing in the plan or the code changes with this note. Written on 2026-12-12 at `3d72b5d`, with lsi-verification-handbook at `7293e38`.
+Status: approved. Written on 2026-12-12 at `3d72b5d`, with lsi-verification-handbook at `7293e38`. The plan and the code change in later commits.
+
+On 2026-12-13 the maintainer approved this proposal at `55e3ba3` with its recommended choices.
 
 ## Purpose
 
