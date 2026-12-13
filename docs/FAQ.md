@@ -163,6 +163,10 @@ Write one build for the testbench and one row for each UVM test, with the test's
 
 Yes, as runner-script tests. No adapter runs SPICE, and kirimasim does not simulate analog circuits. A script runs the simulator, such as ngspice, compares the measured values with their expected ranges, and writes an exit code and a JUnit file; the tool judges these as for any runner script. A corner is a test with its own parameters, the netlist and model cards are settings files whose SHA-256 is recorded, a Monte Carlo seed goes through `seed_arg`, and `timeout` ends an analysis that never ends. The tool does not judge or report the measured values itself, does not count coverage of analog circuits, and does not promise to open their waveforms. Measured values in the report, and rules that judge a value against a range or a tolerance, were approved on 2026-12-01 to be proposed for a later milestone. The corpus has seven examples that run ngspice, and `make_plan.py --examples spice` writes their plan. [Analog simulations with SPICE](PLAN.md#analog-simulations-with-spice)
 
+### Can a regression include formal verification?
+
+Yes, as runner-script tests, from M8. The tool proves nothing itself: a runner script runs an open-source formal tool, such as SBY for properties, and writes a manifest of its checks with their statuses, depths and traces. The test declares `formal`, and rules name the statuses that each check must reach. A bounded check passes a rule only with a least depth, and UNKNOWN, a timeout or a missing trace never passes. The report's sheet `Formal` lists the checks beside the simulation tests of the same item. `make_plan.py --examples formal` writes the plan of the corpus's formal examples. [Formal verification](PLAN.md#formal-verification)
+
 ### How do I run only part of the plan?
 
 Choose tests with `--item`, `--test`, `--tag` or `--priority`. The tests that are not selected stay in the results as not run, with the reason "not selected", and the summary says at its top that the regression was partial, even when every selected test passes. `run --list` prints the jobs and their commands without running anything. [Running](PLAN.md#running)

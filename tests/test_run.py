@@ -292,6 +292,101 @@ first_error_pattern = "^different line$"
             self.assertIn("missing file", by_test["absent"]["Detail"])
             workbook.close()
 
+    def test_formal_checks_judge_the_attempt_and_survive_report_regeneration(self):
+        from openpyxl import load_workbook
+
+        script = self.root / "scripts" / "prove.py"
+        script.write_text(textwrap.dedent('''
+            import argparse
+            import json
+            from pathlib import Path
+            parser = argparse.ArgumentParser()
+            parser.add_argument("--out", type=Path)
+            parser.add_argument("status")
+            parser.add_argument("depth")
+            parser.add_argument("trace", choices=("none", "write", "absent"))
+            parser.add_argument("schema", choices=("ok", "bad"))
+            parser.add_argument("exit", type=int)
+            args = parser.parse_args()
+            args.out.mkdir()
+            check = {"name": "task/ap_data", "kind": "assert", "mode": "bmc", "status": args.status,
+                     "engine": "smtbmc z3", "seconds": 1.5}
+            if args.depth != "-":
+                check["depth"] = int(args.depth)
+            if args.trace != "none":
+                check["trace"] = "task/engine_0/trace.vcd"
+                check["replay"] = ["iverilog", "-o", "replay", "task/engine_0/trace_tb.v"]
+            if args.trace == "write":
+                (args.out / "task" / "engine_0").mkdir(parents=True)
+                (args.out / "task" / "engine_0" / "trace.vcd").write_text("$enddefinitions $end\\n")
+            manifest = {"schema": "kirimasim-regress.formal/1" if args.schema == "ok" else "other/1",
+                        "tools": [{"name": "sby", "version": "test"}], "checks": [check]}
+            (args.out / "formal.json").write_text(json.dumps(manifest))
+            if args.exit:
+                print("runner failed independently")
+            raise SystemExit(args.exit)
+        '''), encoding="utf-8")
+        proven = {"check": "task/ap_data", "expect": ["proven"]}
+        bounded = {"check": "task/ap_data", "expect": ["proven", "bounded"], "min_depth": 10}
+        violated = {"check": "task/ap_data", "expect": ["violated"]}
+        cases = {
+            "proven": (["proven", "-", "none", "ok", "0"], [proven], "pass"),
+            "deep-enough": (["bounded", "12", "none", "ok", "0"], [bounded], "pass"),
+            "too-shallow": (["bounded", "5", "none", "ok", "0"], [bounded], "fail"),
+            "no-depth": (["bounded", "-", "none", "ok", "0"], [bounded], "error"),
+            "unknown": (["unknown", "-", "none", "ok", "0"], [proven], "fail"),
+            "violated": (["violated", "3", "write", "ok", "0"], [violated], "pass"),
+            "trace-absent": (["violated", "3", "absent", "ok", "0"], [violated], "error"),
+            "missing-check": (["proven", "-", "none", "ok", "0"], [{"check": "other", "expect": ["proven"]}], "error"),
+            "bad-schema": (["proven", "-", "none", "bad", "0"], [proven], "error"),
+            "runner-fails": (["proven", "-", "none", "ok", "7"], [proven], "fail"),
+            "observe": (["unknown", "-", "none", "ok", "0"], [], "pass"),
+        }
+        tests = [{"name": name, "script": "scripts/prove.py", "args": args,
+                  "formal": {"manifest": "formal.json", "rules": rules}}
+                 for name, (args, rules, _) in cases.items()]
+        plan = self.root / "formal.json"
+        plan.write_text(json.dumps({"plan": {"name": "proofs"}, "defaults": {"out_arg": "--out", "timeout": "15s"},
+                                    "item": [{"id": "formal", "test": tests}]}), encoding="utf-8")
+        out = self.root / "out"
+        code, stdout, error = self.run_cli("run", plan, "--out", out, "-j", 2)
+        self.assertEqual(code, 1, stdout + error)
+        results = {row["test"]: row for row in self.results(out)}
+        self.assertEqual({name: row["class"] for name, row in results.items()},
+                         {name: definition[-1] for name, definition in cases.items()})
+        self.assertEqual(results["runner-fails"]["first_error"], "runner failed independently")
+        self.assertEqual(results["runner-fails"]["formal"]["observations"][0]["verdict"], "pass")
+        self.assertEqual(results["observe"]["formal"]["observations"][0]["verdict"], "observed")
+        self.assertIn("below min_depth 10", results["too-shallow"]["first_error"])
+        self.assertIn("no such check", results["missing-check"]["first_error"])
+        self.assertIn("missing file", results["trace-absent"]["first_error"])
+        junit = ET.parse(out / "junit.xml").getroot()
+        self.assertEqual((junit.get("tests"), junit.get("failures"), junit.get("errors")), ("11", "3", "4"))
+        case = junit.find("testcase[@name='proven/unseeded/attempt-1']")
+        self.assertEqual(case.find("properties/property").attrib,
+                         {"name": "formal:task/ap_data", "value": "pass: proven"})
+
+        manifest = out / results["violated"]["directory"] / "out" / "formal.json"
+        manifest.rename(manifest.with_suffix(".unused"))
+        code, _, error = self.run_cli("report", out)
+        self.assertEqual(code, 0, error)
+        with (out / "report.xlsx").open("rb") as stream:
+            workbook = load_workbook(stream, read_only=True)
+            headings, *rows = workbook["Formal"].values
+            by_test = {row[1]: dict(zip(headings, row)) for row in rows}
+            self.assertEqual(by_test["violated"]["Status"], "violated")
+            self.assertEqual(by_test["violated"]["Verdict"], "pass")
+            self.assertTrue(by_test["violated"]["Trace"].endswith("/out/task/engine_0/trace.vcd"))
+            self.assertEqual(by_test["violated"]["Replay"], "iverilog -o replay task/engine_0/trace_tb.v")
+            self.assertEqual(by_test["deep-enough"]["Depth"], 12)
+            self.assertEqual(by_test["deep-enough"]["Min depth"], 10)
+            self.assertEqual(by_test["deep-enough"]["Expected"], "proven, bounded")
+            self.assertEqual(by_test["proven"]["Tools"], "sby test")
+            self.assertEqual(by_test["bad-schema"]["Verdict"], "error")
+            self.assertIn("kirimasim-regress.formal/1", by_test["bad-schema"]["Detail"])
+            self.assertEqual(by_test["observe"]["Verdict"], "observed")
+            workbook.close()
+
     def test_a_timeout_ends_a_stray_child_while_a_parallel_job_passes(self):
         pids = self.root / "child.pid"
         plan = self.plan(PLAN.replace('seeds = [1, 2]', 'seeds = [1]\n  args = ["--sleep", "3"]').replace(

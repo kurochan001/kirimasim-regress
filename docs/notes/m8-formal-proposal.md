@@ -2,7 +2,7 @@
 
 [日本語](m8-formal-proposal.ja.md) · [Design plan](../PLAN.md) · [Tests that are runner scripts](../PLAN.md#tests-that-are-runner-scripts)
 
-Status: approved. Written on 2026-12-12 at `3d72b5d`, with lsi-verification-handbook at `7293e38`. The plan and the code change in later commits.
+Status: approved and implemented (see "Acceptance record"). Written on 2026-12-12 at `3d72b5d`, with lsi-verification-handbook at `7293e38`.
 
 On 2026-12-13 the maintainer approved this proposal at `55e3ba3` with its recommended choices.
 
@@ -90,6 +90,18 @@ formal = { manifest = "formal.json", rules = [{ check = "depth4-equivalence-proo
 - Whether OSS CAD Suite includes EQY, and the licences of what it bundles. Check its release page.
 - The licences of the solvers that a team may use beyond Z3 (Yices, Bitwuzla, Boolector, ABC). The package metadata gave ISC for `yowasp-yosys` and `yowasp-runtime`, Apache-2.0 WITH LLVM-exception for `wasmtime` and MIT for `z3-solver`. Check each licence at its source before use.
 - `local-liveness`, which needs OSS CAD Suite, was not run.
+
+## Acceptance record
+
+On 2026-12-13 the implementation ran on Linux (x86-64) with two CPUs and Python 3.13. lsi-verification-handbook was at `7293e38`, and its pinned tools were installed in a virtual environment outside both repositories: `yowasp-yosys==0.70.0.0.post1259`, `yowasp-runtime==1.96`, `wasmtime==47.0.1`, `z3-solver==4.15.3.0`, and `systemrdl-compiler==1.30.1` for `local-register-formal`. `make_plan.py --examples formal` wrote 27 tests for 26 examples, the same jobs as the trial of 2026-12-12, and each ran through `formal_manifest.py`.
+
+- With `-j 2`, all 27 tests passed in 26 min, and each verdict agreed with the field `success` of the runner's `summary.json`. 21 jobs wrote 384 checks: 84 proven, 14 bounded, 234 violated, 43 reached and 9 unreached. Each status agreed with the mode and outcome of its task in the summary, and each of the 226 mutation tasks was a violated check whose trace exists. The other six jobs wrote manifests without checks, and the sheet `Formal` gave each of them one row.
+- With `-j 1`, all 27 tests passed in 42 min, and each of the 384 checks had the same status as with `-j 2`. Both reports regenerated from the saved rows.
+- A plan of three tests with rules on `local-equivalence` returned 1. JUnit recorded one pass, one failure and one error, with a property for each rule. A proof, a mutation's violation, a reached cover and an unreached cover with `min_depth` 12 passed. The same cover with `min_depth` 20 failed, and a rule on a check that the manifest lacks gave an error. The report's sheet `Formal` gave the same verdicts and details.
+- `view --waveform out/<trace>` selected the VCD trace of a mutation in a saved attempt. Surfer was not started here.
+- Automated tests cover the plan column in JSON, TOML, CSV and both workbook languages, the rules that a plan refuses, the manifests that the tool refuses, each status against rules with and without `min_depth`, a missing trace, a missing check, an invalid manifest, a runner failure with a valid manifest, a report regenerated after a manifest was removed, the conversion script and the plan generator.
+
+Not run: the same plan on the Slurm backend of M5, which needs the maintainer's nodes; `local-liveness`, which needs OSS CAD Suite; and EQY, which waits until a way to install it is chosen.
 
 ## Sources checked
 

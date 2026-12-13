@@ -340,7 +340,7 @@ Many verification repositories already have one runner script per test, which bu
 - The environment. `env` sets variables and `path` puts directories at the front of `PATH`, for one test or in the plan's defaults. Nothing else of the environment is changed.
 - JUnit. `junit` names the file, relative to the output directory. The test passes only when the file is there, holds at least one test case, and reports no failure and no error. A skipped case fails the test unless the test sets `junit_skipped = "allow"`. A file that is missing or cannot be read gives the class error.
 - Waveforms. `wave_arg` gives the arguments that a diagnostic rerun adds, such as `--wave` (M1b). A test without it is rerun unchanged.
-- What the tool sees. A runner script has one verdict per attempt based on its exit code and any declared evidence. With `measurements`, a runner can save named numeric values and have the plan judge limits. [Measurement format](notes/m7-measurements-proposal.md#recommended-interface)
+- What the tool sees. A runner script has one verdict per attempt based on its exit code and any declared evidence. With `measurements`, a runner can save named numeric values and have the plan judge limits. [Measurement format](notes/m7-measurements-proposal.md#recommended-interface) With `formal`, a runner can save the checks of a formal tool and have the plan judge them by rules. [Formal format](notes/m8-formal-proposal.md#recommended-interface)
 
 Which simulator such a script uses is set by the environment the tool gives it: the commands found first on `PATH`. The corpus already runs kirimasim in this way. Its `tools/run_kirimasim_examples.py` puts a directory with commands named `iverilog` and `vvp`, which run kirimasim, at the front of `PATH` (`--tool-bin` of `tools/run_regression.py`). M1e uses that repository's commands as they are, written by `tools/kirimasim_shims.py` ([M1e proposal](notes/m1e-proposal.md)).
 
@@ -510,6 +510,20 @@ M7 can save and independently judge measured values. Declare `measurements` on a
 
 The corpus has seven examples that run ngspice. `local-spice-regression` judges an RC filter, the delay of an inverter and a ring oscillator by their measured values against formulas and recorded ranges, over corners and Monte Carlo runs; the other six couple ngspice with Icarus Verilog or Verilator. `make_plan.py --examples spice` writes their plan. They are not part of the acceptance of M1.
 
+### Formal verification
+
+The tool proves nothing itself. Open-source formal tools, SBY for properties and EQY for equivalence, run inside runner scripts, and the tool judges and reports what they found (M8). The corpus's equivalence examples run on SBY. [M8 formal proposal](notes/m8-formal-proposal.md)
+
+Declare `formal` on a runner test and write a versioned JSON manifest, `kirimasim-regress.formal/1`, under the attempt's `out/`. Each check of the manifest has a name, a kind (`assert`, `cover` or `equivalence`), a mode (`prove`, `bmc`, `cover` or `equivalence`), a status and, where it has them, a depth, an engine, a time, a trace and a command that replays the trace. A rule names a check and the statuses that it accepts.
+
+- Statuses. `proven`, `bounded` (no violation up to the depth), `violated`, `reached`, `unreached` (not reached within the depth), `unknown`, `timeout` and `error`. The runner maps its tool's result to them.
+- Bounded results. A rule accepts `bounded` or `unreached` only with `min_depth`, and only when the check's depth is at least that. Without them, a rule accepts what it names, such as a proof.
+- Partial results. `unknown`, `timeout` and `error` never satisfy a rule. A rule that accepts `violated` or `reached` needs the trace file to exist.
+- Verdicts. A completed runner's own verdict takes precedence. For an otherwise passing attempt, a check that fails its rule is a failure. A missing or invalid manifest, a check that a rule names and the manifest lacks, or a missing trace gives an error. Omitting `rules` records every check without judging any.
+- The report. JUnit gives each rule's verdict as a property of the attempt's test case. The sheet `Formal` lists each check with its status, depth, engine, tool versions, trace and the rule's verdict. A VCD trace is a file of the attempt, so `view --waveform out/<trace>` opens it as it opens a simulation's waveform.
+
+The corpus's formal runners write their own `summary.json`. `make_plan.py --examples formal` writes the plan of the formal examples that run on the corpus's pinned YoWASP tools and runs each through `examples/lsi-verification-handbook/formal_manifest.py`, which writes the manifest from that summary without a change to the corpus. [M8 acceptance](notes/m8-formal-proposal.md#acceptance-record)
+
 ## Coverage and random verification
 
 The tool measures no coverage and makes no stimulus: the simulator and the testbench do. The tool's part is to give each run its seed, to collect the coverage that each run wrote, to decide whether that coverage may be counted, to merge it, to compare it with the goals of the plan, and to report what is missing. The rules below follow the method documents of lsi-verification-handbook: [code coverage](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/code-coverage.md), [functional coverage](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/functional-coverage.md), [constrained-random verification](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/constrained-random-verification.md), [managing random search](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/random-search-management.md) and [metrics and closure](https://github.com/kurochan001/lsi-verification-handbook/blob/main/docs/method/verification-metrics-and-closure.md).
@@ -639,6 +653,8 @@ One regression writes one directory, named by `--out`. The directory must not ex
 | `runs/<test>/<seed>/attempt-<n>/` | The log and artifacts of attempt `n`. Use `unseeded` for a run without a seed. A runner script writes its files under `out/` |
 
 For a runner that declares `measurements`, the result row also keeps the relative manifest path, original values, applied rules, statuses and diagnostics. The Excel report regenerates the Measurements sheet from those rows.
+
+For a runner that declares `formal`, the result row also keeps the relative manifest path, the tools, each check, the applied rules, the verdicts and diagnostics. JUnit adds each rule's verdict as a property `formal:<check>`, and the Excel report regenerates the Formal sheet from those rows.
 
 As a tree, with the milestone that adds a part where it is not M1:
 
@@ -775,6 +791,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | M5 | Slurm for cluster regressions on Linux. M5a verifies the command transport. M5b integrates regression jobs and verifies verdict parity and cleanup. [Selection](notes/m5-workload-manager-proposal.md) · [M5a](notes/m5a-slurm-proposal.md) | Verify arrays, resource limits, accounting, interruption and node-loss reporting against the local backend. |
 | M6 | Triage (see "Triage"): failure signatures, reruns with waveforms around the failure, branch experiments from checkpoints, the first difference between two runs, bisecting RTL commits, opening a failure in the Surfer waveform viewer, and opening a failing run for interactive debugging | Each feature is proposed on its own; those that use kirimasim P9 or P11 wait for them, the others can come after M4 |
 | M7 | Named measurements from runner scripts, unit checks, decimal limits and an Excel sheet | Compare real ngspice RC and inverter measurements with their references. Preserve passing, out-of-range and evidence-error cases in JUnit and regenerated Excel. [M7 acceptance](notes/m7-measurements-proposal.md#acceptance-record) |
+| M8 | Formal checks from runner scripts: a versioned manifest, rules with statuses and least depths, JUnit properties and an Excel sheet | Run the corpus's formal jobs on its pinned YoWASP tools through `formal_manifest.py`: the statuses agree with the runners' summaries, mutations are violated with traces, and `-j 1` and `-j 2` agree. Preserve passing, failing and evidence-error rules in JUnit and regenerated Excel. Repeat on the Slurm backend. EQY waits until a way to install it is chosen. [M8 acceptance](notes/m8-formal-proposal.md#acceptance-record) |
 
 ## Triage
 
@@ -882,7 +899,7 @@ kirimasim placed P12 on 2026-11-30. M1 comes after P4's exit and P8 M1, written 
 - Running a failed test again until it passes.
 - Sign-off. The report shows the results; people approve them.
 - Measuring coverage, solving constraints and making stimulus. The simulator and the testbench do these; the tool collects, counts and reports.
-- Showing that a point cannot be reached. The plan records the evidence that a person gives for an exclusion; the corpus's `local-coverage-unreachable` shows one way to get it, with formal tools.
+- Proving properties itself. Formal tools run inside runner scripts, and the tool judges and reports their results (M8, see "Formal verification"). For an exclusion, the plan records the evidence that a person gives; the corpus's `local-coverage-unreachable` shows one way to get it, with formal tools.
 
 ## Risks and open questions
 
@@ -1054,7 +1071,7 @@ The main decisions of this plan, each with the reason it was made (2026-11-29 an
    - On 2026-12-01 the maintainer approved ruff 0.17.6 as the lint tool of CI, with the rules E4, E7, E9 and F, a dependency of development only, and setuptools 84.2.1 as the build backend, a dependency of building only, both as the M0 proposal reviewed them. The same approval set openpyxl to `>=3.1.5,<3.2`.
    - On 2026-11-30 the maintainer approved Surfer, as recommended with kirimasim's P13, as a program that `view` starts or connects to. It is not a Python dependency, and the tool runs without it. Its licence is the EUPL-1.2. The version reviewed was 0.6.0, released on 2026-02-12; the proposal of `view` records the version it is written against.
    - On 2026-11-29 the maintainer selected Slurm for M5. The proposal reviewed 26.11.0. Choose the installation version and approve the backend design after M4.
-5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them.
+5. The formats of the plan file, the report mapping and the configuration file, as each milestone fixes them. On 2026-12-13 the maintainer approved the formal manifest `kirimasim-regress.formal/1` and its rules (M8, see "Formal verification").
 6. The classes of the kirimasim adapter, the tool's own exit codes and the names of the commands (M1). On 2026-11-29, the maintainer chose that the tool uses the latest main of kirimasim.
 7. The form of the coverage goals and of the exclusions, and the rules for counting and merging coverage (M3); how exploring seeds are derived, and the rounds (M1 and M4).
 8. On 2026-11-29 the maintainer approved the placement, name and exit criteria of stage L and the use of `.gitlab-ci.yml` for the shared M0 checks and M1e acceptance regression. Once local CI is in service, GitHub remains canonical. Push the same commit from the development machine to GitHub first and GitLab second. Compare both `main` SHAs and the GitLab pipeline SHA. If GitLab is offline, record the outstanding SHA and retry after recovery. On 2026-11-30 the maintainer also approved the division of work between GitLab and the cluster scheduler: one CI job starts one regression, and the tool's local pool or its M5 backend places the tests.
@@ -1329,3 +1346,5 @@ The 1,000-input UVM source run at `90d23767` matched the published verdicts and 
 On 2026-12-07, at the maintainer's request, a review of the kirimasim series renamed the acceptance corpus in the current text of this plan and the repository: lsi-verification-method is now lsi-verification-handbook, the same repository under a new name, checked at its commit `17d4e53`, and `examples/lsi-verification-method/` is now `examples/lsi-verification-handbook/`. The corpus revision `2a9aa2f` and the acceptance records are unchanged; this review record and the notes keep the old name. The generated plans now name the corpus by its new name. [Handoff](notes/claude-code-handoff-2026-12-07.md)
 
 On 2026-12-13 the maintainer approved the M8 proposal for formal verification results with its recommended choices: runners write a versioned formal manifest that the plan judges by rules, a bounded result passes only where a rule allows it with `min_depth`, a sheet `Formal` reports each check, and a script in this repository converts the corpus's formal summaries. [M8 formal proposal](notes/m8-formal-proposal.md)
+
+M8 judges the formal checks that runners write to a versioned manifest. With the corpus's pinned YoWASP tools, 27 formal jobs passed, and the statuses of their 384 checks agreed with the runners' summaries. `-j 1` and `-j 2` gave the same statuses. Rules on real SBY results of `local-equivalence` passed, failed and gave an error as written. [M8 acceptance](notes/m8-formal-proposal.md#acceptance-record)

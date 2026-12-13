@@ -21,6 +21,15 @@ With --examples spice it selects the simulation examples that run ngspice, alone
 or with Icarus Verilog or Verilator. Their runners find the pinned ngspice
 through the command lsi-ngspice-config, which has to come first in PATH.
 
+With --examples formal it selects the formal examples that run on the pinned
+YoWASP tools, as tools/run_regression.py --suite formal does, without a child
+that its parent runs and without those that need OSS CAD Suite. Each test runs
+through formal_manifest.py, which writes the formal manifest of M8 from the
+runner's summary, and records every check without a rule. The plan writes
+{formal_python} for the Python that has the pinned tools, {formal_manifest} for
+formal_manifest.py and {rdl_python} for the Python with the SystemRDL compiler;
+the configuration file of kirimasim-regress says where they are.
+
 Each test carries the time limits of tools/run_regression.py: a job limit of
 10800 s and no limit for each command, unless --job-timeout, --command-timeout,
 --child-timeout or --build-timeout give those of a reference run.
@@ -47,6 +56,9 @@ import sys
 from pathlib import Path
 
 TOOLS = {"iverilog", "vvp"}
+# The commands of the pinned YoWASP packages and Z3 that the corpus's formal examples use.
+FORMAL_TOOLS = {"yowasp-sby", "yowasp-yosys", "yowasp-yosys-smtbmc", "yowasp-yosys-witness", "z3"}
+FORMAL_OPTIONS = {"timeout", "formal-python", "rdl-python", "formal-timeout", "child-timeout"}
 # The sets of examples that --examples chooses: the name of the plan, and which
 # simulation entries belong. The UVM set is the entries that need only Verilator,
 # make, a C++ compiler and the UVM library, whose place they take as --uvm-home.
@@ -61,7 +73,13 @@ SETS = {
               lambda entry: ("lsi-ngspice-config" in entry["tools"]
                              and set(entry["tools"]) <= {"lsi-ngspice-config", "iverilog", "vvp",
                                                          "verilator", "make", "c++"})),
+    "formal": ("lsi-verification-handbook formal examples on YoWASP",
+               lambda entry: set(entry["tools"]) <= FORMAL_TOOLS and set(entry["options"]) <= FORMAL_OPTIONS),
 }
+# The kind of registry entry that each set takes.
+KINDS = {"icarus": "simulation", "uvm": "simulation", "spice": "simulation", "formal": "formal"}
+# How a formal test runs: through the wrapper that writes formal.json from the runner's summary.
+FORMAL_INTERPRETER = "{formal_python} {formal_manifest} --python {formal_python}"
 MAX_SEED = 2**31 - 4  # tools/run_regression.py accepts this upper bound.
 JOB_TIMEOUT = 10800  # The default of --job-timeout in tools/run_regression.py, in seconds.
 # The limits that tools/run_regression.py passes to a runner as its own arguments,
@@ -69,14 +87,17 @@ JOB_TIMEOUT = 10800  # The default of --job-timeout in tools/run_regression.py, 
 RUNNER_LIMITS = ("child-timeout", "build-timeout")
 # The runner options that this generator writes as tools/run_regression.py does. That
 # runner also passes others, such as --python, which a plan here would lack.
-OPTIONS = {"timeout", "uvm-home", *RUNNER_LIMITS}
+OPTIONS = {"timeout", "uvm-home", "formal-python", "rdl-python", *RUNNER_LIMITS}
+# The runner options that tools/run_regression.py passes only when it is given a
+# value, as this generator does not: the runner then keeps its own default.
+UNWRITTEN = {"formal-timeout"}
 # The headings of the generic workbook layout in docs/PLAN.md and docs/PLAN.ja.md.
 # Both languages name the same columns. Other fields keep their key as the heading.
 HEADINGS = {
     "en": {"id": "ID", "title": "Title", "test": "Test", "script": "Script", "args": "Args",
-           "seeds": "Seeds", "pass.exit_codes": "Pass exit codes", "field": "Field", "value": "Value"},
+           "seeds": "Seeds", "pass.exit_codes": "Pass exit codes", "formal": "Formal", "field": "Field", "value": "Value"},
     "ja": {"id": "ID", "title": "項目", "test": "テスト", "script": "スクリプト", "args": "引数",
-           "seeds": "種", "pass.exit_codes": "合格の終了コード", "field": "フィールド", "value": "値"},
+           "seeds": "種", "pass.exit_codes": "合格の終了コード", "formal": "フォーマル", "field": "フィールド", "value": "値"},
 }
 
 
@@ -120,8 +141,13 @@ def select(registry, examples="icarus"):
             values = entry.get(key)
             if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
                 raise ValueError(f"{name}.{key} must be a list of strings")
-        if entry["kind"] == "simulation" and SETS[examples][1](entry):
+        if entry["kind"] == KINDS[examples] and SETS[examples][1](entry):
             selected.append(entry)
+    if examples == "formal":
+        # A child of a selected parent runs inside that parent, and
+        # tools/run_regression.py --suite formal does not run it on its own.
+        owned = {child for entry in selected for child in (entry.get("children") or {})}
+        selected = [entry for entry in selected if entry["id"] not in owned]
     return sorted(selected, key=lambda e: e["id"])
 
 
@@ -160,6 +186,10 @@ def test_args(entry, configuration, profile, seed, limits=None):
         # The place of the UVM library differs between machines: the plan names it,
         # and the configuration file of kirimasim-regress says where it is.
         args += ["--uvm-home", "{uvm_home}"]
+    if "formal-python" in entry["options"]:
+        args += ["--formal-python", "{formal_python}"]
+    if "rdl-python" in entry["options"]:
+        args += ["--rdl-python", "{rdl_python}"]
     for name in RUNNER_LIMITS:
         if (limits or {}).get(name) is not None and name in entry["options"]:
             args += [f"--{name}", str(float(limits[name]))]  # as tools/run_regression.py writes it
@@ -208,7 +238,7 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
     if not selected:
         raise ValueError(f"the registry has no examples of the set {examples!r}")
     for entry in selected:
-        other = sorted(set(entry["options"]) - OPTIONS)
+        other = sorted(set(entry["options"]) - OPTIONS - UNWRITTEN)
         if other:
             raise ValueError(f"{entry['id']} takes " + ", ".join("--" + o for o in other)
                              + ", which tools/run_regression.py can pass and make_plan.py does not write")
@@ -241,6 +271,9 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
                     test["command_timeout"] = f"{command_timeout}s"
             test["junit"] = "junit.xml"
             test["pass"] = {"exit_codes": [0]}
+            if examples == "formal":
+                test["interpreter"] = FORMAL_INTERPRETER
+                test["formal"] = {"manifest": "formal.json"}
             item["test"].append(test)
         items.append(item)
     defaults = shared_defaults(items)
@@ -263,7 +296,9 @@ def make_plan(registry, *, profile, seed, registry_sha256, commit, examples="ica
 
 
 # The fields that stand once in the defaults when every test gives them the same value.
-SHARED = ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "seeds", "seed_arg", "pass")
+SHARED = ("timeout", "out_arg", "timeout_arg", "command_timeout", "junit", "seeds", "seed_arg", "pass", "interpreter")
+# The fields that stay with each test, as the plan allows them only there.
+OWN = ("formal",)
 
 
 def shared_defaults(items):
@@ -316,6 +351,8 @@ def to_toml(plan):
                 lines.append(f"  {key} = {toml_string(test[key])}")
             lines.append(f"  args = {toml_list(test['args'])}")
             lines += toml_fields(test, "  ")
+            if "formal" in test:
+                lines.append(f"  formal = {{ manifest = {toml_string(test['formal']['manifest'])} }}")
     return "\n".join(lines) + "\n"
 
 
@@ -341,7 +378,7 @@ def exit_codes_cell(codes):
 def workbook_cell(key, value):
     if key == "pass" and value is not None:
         return exit_codes_cell(value["exit_codes"])
-    if key == "seeds" and value is not None:
+    if key in ("seeds", "formal") and value is not None:
         return json.dumps(value)
     return value
 
@@ -360,7 +397,7 @@ def workbook_sheets(plan, headings="en"):
     tests = [test for item in plan["item"] for test in item["test"]]
     fields = {("pass.exit_codes" if key == "pass" else key):
               [workbook_cell(key, test.get(key)) for test in tests]
-              for key in SHARED}
+              for key in SHARED + OWN}
     shared = {("pass.exit_codes" if key == "pass" else key):
               workbook_cell(key, value)
               for key, value in plan.get("defaults", {}).items()}
@@ -444,7 +481,8 @@ def main(argv=None):
     p.add_argument("--examples", choices=tuple(SETS), default="icarus",
                    help="the set of examples: those that need only Icarus Verilog; the UVM examples "
                         "on Verilator, whose plan writes {uvm_home} for the place of the UVM library; "
-                        "or the examples that run ngspice (default: %(default)s)")
+                        "the examples that run ngspice; or the formal examples on YoWASP, whose plan writes "
+                        "{formal_python}, {formal_manifest} and {rdl_python} (default: %(default)s)")
     for name, default, reference in (
             ("job-timeout", JOB_TIMEOUT, "each test's timeout, the limit of the whole job"),
             ("command-timeout", None, "each test's command_timeout, passed to runners through --timeout"),

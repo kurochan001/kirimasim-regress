@@ -495,6 +495,41 @@ def measurement_rows(records):
     return rows if len(rows) > 1 else None
 
 
+def formal_rows(records):
+    """One row for each formal check of each attempt, from the saved result rows (M8)."""
+    rows = [("Item", "Test", "Seed", "Attempt", "Result", "Check", "Kind", "Mode", "Status", "Depth", "Engine",
+             "Seconds", "Trace", "Replay", "Expected", "Min depth", "Verdict", "Detail", "Tools", "Evidence")]
+    for attempt in records:
+        if "formal" not in attempt:
+            continue
+        evidence = attempt["formal"]
+        try:
+            prefix = (attempt["item"], attempt["test"], seed_text(attempt["seed"]),
+                      attempt["attempt"], result_label(attempt))
+            directory = relative_file(attempt["directory"])
+            manifest = relative_file(evidence["manifest"])
+            path = f"{directory}/out/{manifest}" if directory and manifest else None
+            observations, tools = evidence["observations"], evidence["tools"]
+            if (not isinstance(observations, list) or not isinstance(tools, list)
+                    or not isinstance(evidence["error"], str) or not manifest):
+                raise ValueError("invalid evidence fields")
+            versions = "; ".join(f"{tool['name']} {tool['version']}".strip() for tool in tools) or None
+            if not observations:
+                detail = evidence["error"]
+                rows.append((*prefix, *(None,) * 11, "error" if detail else "no checks", detail, versions, path))
+            for entry in observations:
+                rule = entry["rule"] or {}
+                trace = relative_file(entry["trace"])
+                replay = shlex.join(entry["replay"]) if entry["replay"] else None
+                expected = ", ".join(rule["expect"]) if rule else None
+                rows.append((*prefix, entry["name"], entry["kind"], entry["mode"], entry["status"], entry["depth"],
+                             entry["engine"], entry["seconds"], f"{directory}/out/{trace}" if directory and trace else None,
+                             replay, expected, rule.get("min_depth"), entry["verdict"], entry["detail"], versions, path))
+        except (TypeError, KeyError, AttributeError, ValueError) as error:
+            raise ValueError(f"{attempt['test']}: invalid saved formal checks: {error}") from None
+    return rows if len(rows) > 1 else None
+
+
 def create_report(directory, out=None, source=None, mapping=None, generic=False, template=None, report_map=None):
     """Generate a new workbook and return its path."""
     if bool(template) != bool(report_map) or (generic and template):
@@ -533,6 +568,8 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
         sheets["RTL coverage"] = code_goal_rows(code)
     if measured := measurement_rows(records):
         sheets["Measurements"] = measured
+    if checked := formal_rows(records):
+        sheets["Formal"] = checked
     with TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as temporary:
         workbook = Path(temporary) / "report.xlsx"
         if copying or template is not None:
