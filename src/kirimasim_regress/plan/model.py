@@ -105,6 +105,8 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(here, f"{label}: code_coverage is for runner scripts")
         if "measurements" in test and "script" not in test:
             problems.error(here, f"{label}: measurements is for runner scripts")
+        if "formal" in test and "script" not in test:
+            problems.error(here, f"{label}: formal is for runner scripts")
         if "experiment" in test and "script" not in test:
             problems.error(here, f"{label}: experiment is for runner scripts")
         if "first_error_pattern" in test and "script" not in test:

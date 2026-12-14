@@ -34,7 +34,7 @@ from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import code_coverage, experiment, functional_coverage, log_coverage, measurements
+from kirimasim_regress.run import code_coverage, experiment, formal, functional_coverage, log_coverage, measurements
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
@@ -97,6 +97,7 @@ class Run:
     known: bool = False
     scheduler: dict = field(default_factory=dict)
     measurements: dict | None = None
+    formal: dict | None = None
 
     @property
     def seed_name(self):
@@ -381,6 +382,10 @@ class Regression:
                     run.measurements = measurements.collect(run.directory, self.options.out, run.spec["measurements"])
                     if run.klass == "pass" and (measurement_verdict := measurements.verdict(run.measurements)):
                         run.klass, run.reason, run.first_error = measurement_verdict
+                if "formal" in run.spec:
+                    run.formal = formal.collect(run.directory, self.options.out, run.spec["formal"])
+                    if run.klass == "pass" and (formal_verdict := formal.verdict(run.formal)):
+                        run.klass, run.reason, run.first_error = formal_verdict
         else:
             run.klass, run.reason = klass, reason
         if run.klass == "fail" and "known_issue" in run.spec:
@@ -402,6 +407,8 @@ class Regression:
             row["scheduler"] = run.scheduler
         if run.measurements is not None:
             row["measurements"] = run.measurements
+        if run.formal is not None:
+            row["formal"] = run.formal
         if run.wave and run.directory:
             waveform = run.directory / "wave.vcd"
             if f"--wave={waveform}" in run.command and waveform.is_file():
@@ -776,6 +783,13 @@ class Regression:
             if r.known:
                 message = f"known failure ({r.spec.get('known_issue')}): {message}"
                 element = "skipped" if self.options.allow_known else "failure"
+            if r.formal is not None:
+                judged = [entry for entry in r.formal["observations"] if entry["rule"] is not None]
+                if judged:
+                    properties = ET.SubElement(case, "properties")
+                    for entry in judged:
+                        ET.SubElement(properties, "property", name=f"formal:{entry['name']}",
+                                      value=f"{entry['verdict']}: {entry['status'] or 'missing'}")
             if element:
                 child = ET.SubElement(case, element, message=message)
                 child.text = r.first_error or None

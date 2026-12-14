@@ -309,6 +309,49 @@ class FormTests(unittest.TestCase):
                 self.assertEqual(to_json(loaded.model), to_json(model))
 
     @needs_openpyxl
+    def test_formal_rules_round_trip_in_each_plan_format(self):
+        declaration = ('formal = { manifest = "proof/formal.json", rules = ['
+                       '{ check = "depth4-proof/ap_data", expect = ["proven"] }, '
+                       '{ check = "depth4-bmc", expect = ["proven", "bounded"], min_depth = 12 }, '
+                       '{ check = "mutation1", expect = ["violated"] }] }\n')
+        plan, problems = read(self.toml(TOML + declaration))
+        self.assertEqual(messages(problems), [])
+        model = plan.model
+        self.assertEqual(model["item"][1]["test"][0]["formal"]["rules"][1]["min_depth"], 12)
+        paths = [self.toml(to_toml(model, "master.xlsx"), "copy.toml")]
+        json_path = self.root / "plan.json"
+        json_path.write_text(to_json(model), encoding="utf-8")
+        paths.append(json_path)
+        for language in ("en", "ja"):
+            path = self.root / f"formal-{language}.xlsx"
+            to_xlsx(model, path, headings=language)
+            paths.append(path)
+        paths.append(self.write_csv(workbook_rows(model)))
+        for path in paths:
+            with self.subTest(path=path.name):
+                loaded, issues = read(path)
+                self.assertEqual(messages(issues), [])
+                self.assertEqual(to_json(loaded.model), to_json(model))
+
+    def test_formal_rules_that_a_plan_refuses(self):
+        cases = {
+            '{ check = "a", expect = ["unknown"] }': "never satisfy a rule",
+            '{ check = "a", expect = ["bounded"] }': "give min_depth",
+            '{ check = "a", expect = ["proven"], min_depth = 3 }': "min_depth applies only",
+            '{ check = "a", expect = ["bounded"], min_depth = -1 }': "whole number of at least 0",
+            '{ check = "a", expect = [] }': "nonempty list",
+            '{ check = "a", expect = ["proved"] }': "a status is one of",
+            '{ check = "a/../b", expect = ["proven"] }': "is not a name",
+            '{ check = "a", expect = ["proven"] }, { check = "a", expect = ["violated"] }': "duplicate formal rule",
+        }
+        for rules, message in cases.items():
+            with self.subTest(rules=rules):
+                _, problems = read(self.toml(TOML + f'formal = {{ manifest = "f.json", rules = [{rules}] }}\n'))
+                self.assertTrue(any(message in text for text in messages(problems, "error")), messages(problems))
+        _, problems = read(self.toml(TOML + 'formal = { manifest = "../f.json" }\n'))
+        self.assertTrue(any("relative file path" in text for text in messages(problems, "error")))
+
+    @needs_openpyxl
     def test_cells_by_the_rules_of_the_plan(self):
         sheets = generic_sheets()
         sheets["plan"][1][9] = "=1+1"                      # a formula without a stored value

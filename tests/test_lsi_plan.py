@@ -456,6 +456,68 @@ args.out.mkdir(parents=True, exist_ok=True)
         icarus = make_plan.make_plan(registry, **common)
         self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
 
+    def test_formal_set_runs_each_runner_through_the_manifest_writer(self):
+        formal = {"script": "examples/f/run.py", "kind": "formal", "profile": False, "options": ["timeout"],
+                  "tools": ["yowasp-sby", "yowasp-yosys", "yowasp-yosys-smtbmc", "yowasp-yosys-witness", "z3"]}
+        registry = dict(REGISTRY, examples=REGISTRY["examples"] + [
+            dict(formal, id="f-plain"),
+            dict(formal, id="f-parent", options=["timeout", "formal-python", "child-timeout"],
+                 children={"f-child": "tasks"}),
+            dict(formal, id="f-child"),
+            dict(formal, id="f-rdl", profile=True, options=["timeout", "formal-timeout", "rdl-python"]),
+            dict(formal, id="f-oss", tools=["sby", "yosys", "yosys-abc"], options=["oss-home", "timeout"]),
+            dict(formal, id="f-owned-by-an-aggregate"),
+            {"id": "z-aggregate", "script": "examples/z/run.py", "kind": "aggregate", "profile": False,
+             "options": [], "tools": [], "children": {"f-owned-by-an-aggregate": "f"}},
+        ])
+        common = dict(profile="smoke", seed=17, registry_sha256="0" * 64, commit="abc")
+        plan = make_plan.make_plan(registry, examples="formal", child_timeout=60, **common)
+        self.assertEqual([item["id"] for item in plan["item"]],
+                         ["f-owned-by-an-aggregate", "f-parent", "f-plain", "f-rdl"])
+        self.assertEqual(plan["plan"]["name"], "lsi-verification-handbook formal examples on YoWASP")
+        self.assertEqual(plan["defaults"]["interpreter"], "{formal_python} {formal_manifest} --python {formal_python}")
+        tests = {item["id"]: item["test"][0] for item in plan["item"]}
+        self.assertEqual(tests["f-parent"]["args"], ["--formal-python", "{formal_python}", "--child-timeout", "60.0"])
+        self.assertEqual(tests["f-rdl"]["args"], ["--profile", "smoke", "--seed", "17", "--rdl-python", "{rdl_python}"])
+        self.assertTrue(all(test["formal"] == {"manifest": "formal.json"} for test in tests.values()))
+        self.assertEqual(tomllib.loads(make_plan.to_toml(plan)), plan)
+        self.assertEqual(make_plan.workbook_sheets(plan)["plan"][0][-1], "Formal")
+        self.assertEqual(make_plan.workbook_sheets(plan, "ja")["plan"][0][-1], "フォーマル")
+        icarus = make_plan.make_plan(registry, **common)
+        self.assertEqual([item["id"] for item in icarus["item"]], ["a-plain", "b-matrix"])
+        self.assertNotIn("formal", make_plan.to_json(icarus))
+
+    @needs_openpyxl
+    def test_formal_set_reads_back_the_same_from_toml_and_both_workbooks(self):
+        formal = {"script": "examples/f/run.py", "kind": "formal", "profile": False, "options": ["timeout"],
+                  "tools": ["yowasp-sby", "z3"]}
+        registry = dict(REGISTRY, examples=[dict(formal, id="f-one", profile=True), dict(formal, id="f-two", matrix={"depth": [1]})])
+        plan = make_plan.make_plan(registry, examples="formal", profile="smoke", seed=17,
+                                   registry_sha256="0" * 64, commit="abc")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+
+            def read(path):
+                result = subprocess.run([sys.executable, "-m", "kirimasim_regress", "plan", "export", path, "--json"],
+                                        env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return json.loads(result.stdout)
+
+            # The project's file names the places that the plan writes as {formal_python} and {formal_manifest}.
+            (root / "kirimasim-regress.toml").write_text(
+                '[paths]\nformal_python = "venv/bin/python"\nformal_manifest = "formal_manifest.py"\n', encoding="utf-8")
+            toml = root / "formal.toml"
+            toml.write_text(make_plan.to_toml(plan), encoding="utf-8")
+            expected = read(toml)
+            self.assertEqual(expected["defaults"]["interpreter"], "{formal_python} {formal_manifest} --python {formal_python}")
+            self.assertEqual(expected["item"][1]["test"][0]["formal"], {"manifest": "formal.json", "rules": []})
+            for language in ("en", "ja"):
+                with self.subTest(language=language):
+                    workbook = root / f"formal-{language}.xlsx"
+                    workbook.write_bytes(make_plan.to_xlsx(plan, language))
+                    self.assertEqual(read(workbook), expected)
+
     def test_cli_headings_apply_to_a_workbook_only(self):
         result = subprocess.run([sys.executable, make_plan.__file__, "--lsi", ".", "--headings", "ja",
                                  "--out", "plan.json"], capture_output=True, text=True)

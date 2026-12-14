@@ -2,7 +2,7 @@
 
 [English](m8-formal-proposal.md) · [設計計画](../PLAN.ja.md) · [ランナースクリプトのテスト](../PLAN.ja.md#ランナースクリプトのテスト)
 
-状態：承認済み。2026-12-12 に `3d72b5d` で書きました。lsi-verification-handbook は `7293e38` を読みました。計画とコードは、あとのコミットで変わります。
+状態：承認済み、実装済み（「受入の記録」を参照）。2026-12-12 に `3d72b5d` で書きました。lsi-verification-handbook は `7293e38` を読みました。
 
 2026-12-13 に保守者は、`55e3ba3` のこの提案を推奨案のとおり承認しました。
 
@@ -90,6 +90,18 @@ formal = { manifest = "formal.json", rules = [{ check = "depth4-equivalence-proo
 - OSS CAD Suite が EQY を含むか、また同梱物のライセンス。そのリリースのページで確かめます。
 - Z3 以外にチームが使うかもしれないソルバー（Yices、Bitwuzla、Boolector、ABC）のライセンス。パッケージのメタデータでは、`yowasp-yosys` と `yowasp-runtime` が ISC、`wasmtime` が Apache-2.0 WITH LLVM-exception、`z3-solver` が MIT でした。使う前にそれぞれの配布元で確かめます。
 - OSS CAD Suite が要る `local-liveness` は動かしていません。
+
+## 受入の記録
+
+2026-12-13 に、Linux（x86-64）、CPU 2 個、Python 3.13 で実装を動かしました。lsi-verification-handbook は `7293e38` で、その固定版の道具を、どちらのリポジトリの外にもある仮想環境に入れました。`yowasp-yosys==0.70.0.0.post1259`、`yowasp-runtime==1.96`、`wasmtime==47.0.1`、`z3-solver==4.15.3.0` と、`local-register-formal` のための `systemrdl-compiler==1.30.1` です。`make_plan.py --examples formal` は 26 例の 27 件のテストを書き、これは 2026-12-12 の試行と同じジョブでした。各テストは `formal_manifest.py` を通して動きました。
+
+- `-j 2` では、27 件すべてが 26 分で合格し、どの判定もランナーの `summary.json` の `success` と一致しました。21 ジョブが 384 のチェックを書きました。proven が 84、bounded が 14、violated が 234、reached が 43、unreached が 9 です。どの状態も、要約のタスクのモードと結果に一致し、226 の変異のタスクはすべて、トレースが実在する violated のチェックでした。ほかの 6 ジョブはチェックのないマニフェストを書き、シート `Formal` はそれぞれに 1 行を示しました。
+- `-j 1` では、27 件すべてが 42 分で合格し、384 のチェックはどれも `-j 2` と同じ状態でした。どちらの報告書も保存した行から再生成できました。
+- `local-equivalence` に規則を付けた 3 件のテストの計画は、1 を返しました。JUnit は合格 1 件、不合格 1 件、エラー 1 件を、規則ごとのプロパティ付きで記録しました。証明、変異の違反、到達した cover、`min_depth` 12 の未到達の cover は合格でした。同じ cover に `min_depth` 20 を求めると不合格になり、マニフェストにないチェックへの規則はエラーになりました。報告書のシート `Formal` も、同じ判定と詳細を示しました。
+- `view --waveform out/<trace>` は、保存した試行の中の変異の VCD のトレースを選びました。ここでは Surfer を起動していません。
+- 自動テストは、JSON、TOML、CSV、両方の言語のワークブックでの計画の列、計画が拒む規則、ツールが拒むマニフェスト、`min_depth` のある規則とない規則に対する各状態、トレースの欠落、チェックの欠落、不正なマニフェスト、正しいマニフェストを持つランナーの失敗、マニフェストを消したあとの報告書の再生成、変換スクリプト、計画の生成器を確かめます。
+
+動かしていないもの：M5 の Slurm のバックエンドでの同じ計画（保守者のノードが要ります）、OSS CAD Suite が要る `local-liveness`、入れ方が決まるまで待つ EQY。
 
 ## 確かめた資料
 
