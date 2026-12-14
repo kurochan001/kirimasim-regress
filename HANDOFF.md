@@ -11,6 +11,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - [docs/PLAN.md](docs/PLAN.md): the parts "Milestones", "Open points for the proposals", "Approvals this plan needs" and "Review record". The review record, at the end, is a dated log of every change to the plan.
 - [README.md](README.md): the present state, and the example of operation.
 - [The handoff of 2026-12-07](docs/notes/claude-code-handoff-2026-12-07.md): the corpus's new name, lsi-verification-handbook, and what the review of the kirimasim series left here.
+- [The handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md): the next work on equivalence checks, after M8, and on an adapter that reads kirimasim's coverage.
 - [docs/notes/](docs/notes/): one proposal for each decision, and the records of the acceptance runs.
 
 ## Where the work stands

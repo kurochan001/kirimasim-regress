@@ -11,6 +11,7 @@
 - [docs/PLAN.ja.md](docs/PLAN.ja.md)：「マイルストーン」「提案で決めること」「この計画に必要な承認」「レビューの記録」の部分。最後のレビューの記録は、計画へのすべての変更の日付付きの記録です。
 - [README.ja.md](README.ja.md)：今の状態と運用の例。
 - [2026-12-07 のハンドオフ](docs/notes/claude-code-handoff-2026-12-07.ja.md)：題材の新しい名前 lsi-verification-handbook と、kirimasim シリーズのレビューがここに残したこと。
+- [2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)：M8 の後の等価性検証と、kirimasim のカバレッジを読むアダプターについての次の作業。
 - [docs/notes/](docs/notes/)：決定ごとの提案と、受入の実行の記録。
 
 ## 作業の状態
