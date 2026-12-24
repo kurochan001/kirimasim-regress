@@ -201,7 +201,7 @@ No. A pass after reruns would hide a test that does not give the same result twi
 
 ### Why does `triage` put every UVM failure into its own group?
 
-Because the first errors differ in a part that the tool does not see as a number. The runner puts the name of the test into its JUnit message, and a scoreboard often prints hexadecimal data without `0x`. Add two `signature_rules` to the plan. In a trial they turned 9 groups into one. [Group the failures](UVM_TEMPLATE.md#group-the-failures)
+Because the first errors differ in a part that the tool does not see as a number. The runner puts the name of the test into its JUnit message, and a scoreboard often prints hexadecimal data without `0x`. Add two `signature_rules` to the plan. In a trial they turned 9 groups into one. They mislead when assertions fail, because the runner then gives them all the same message. [Group the failures](UVM_TEMPLATE.md#group-the-failures)
 
 ### Does a regression overwrite an earlier one?
 

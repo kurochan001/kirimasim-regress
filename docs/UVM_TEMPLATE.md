@@ -100,6 +100,8 @@ replacement = "<number>"
 
 In both regressions every failure had the same symptom, a wrong word 0 in the completion entry. The first one was cut off after 580 s, before the tests that would show the other two bugs. One group means one symptom, and not one cause: read the representative run before you decide.
 
+The two rules do not help when an assertion fails. The runner then reports `the exit code is 1`, and failures of quite different assertions fall into one group. In a later trial of the same day this happened to nine of ten planted bugs. For such a group, read the first error in `out/run.log` or `out/result.json` of each member. The [proposal of 2026-12-24](notes/uvm-triage-proposal.md) is about this.
+
 In a workbook the rules stand in the sheet `about`, as a JSON array in the field `triage.signature_rules`. The template is asked to bring them along ([#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2)).
 
 ## Look at the results in VS Code
