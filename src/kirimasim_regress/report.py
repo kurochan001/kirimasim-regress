@@ -425,12 +425,13 @@ def functional_goal_rows(coverage):
     for number, measurement in enumerate(coverage["measurements"], 1):
         if measurement.get("error"):
             errors.append(("Measurement", number, measurement["item"], measurement["error"]))
-        for point in measurement["points"]:
-            if not point["hits"]:
-                misses.append((number, measurement["item"], measurement.get("configuration"), point["hierarchy"],
-                               point.get("source"), point.get("line"), point["hits"]))
+        errors.extend(("Note", number, measurement["item"], note) for note in measurement.get("notes", []))
+    for number, measurement, point in functional_coverage.missed_points(coverage):
+        misses.append((number, measurement["item"], measurement.get("configuration"), point["hierarchy"],
+                       point.get("source"), point.get("line"), point["hits"], point.get("at_least", 1)))
     if misses:
-        rows += [(), ("Measurement", "Item", "Configuration", "Unreached point", "Source", "Line", "Hits"), *misses]
+        rows += [(), ("Measurement", "Item", "Configuration", "Unreached point", "Source", "Line", "Hits", "Required hits"),
+                 *misses]
     errors.extend(("Observation", number, row["item"], error) for number, row, error in log_coverage.errors(coverage))
     if errors:
         rows += [(), ("Record type", "Evidence record", "Item", "Collection error"), *errors]

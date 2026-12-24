@@ -562,7 +562,9 @@ class Regression:
                                        (code_coverage.FILE, self.code_coverage)):
                     if evidence is not None:
                         evidence["interrupted"] = self.interrupted
-                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+                        # The long lists of counts beside point_sets would take a line for each number.
+                        indent = None if "point_sets" in evidence else 2
+                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, indent=indent) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -757,12 +759,12 @@ class Regression:
                         f"{score}/{goal['total']} bins" if goal["selector"] == "group" else f"{score} hits")
                     lines.append(f"- {scope} / {goal['goal']} — {goal['status']}, {score_text}")
             for measurement in evidence["measurements"]:
-                if measurement["error"]:
-                    lines.append(f"- {measurement['item']} / {measurement['configuration']} — {measurement['error']}")
-                for point in measurement["points"]:
-                    if not point["hits"]:
-                        lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
-                                     f"{point['hierarchy']} — 0 hits")
+                for text in filter(None, (measurement["error"], *measurement.get("notes", []))):
+                    lines.append(f"- {measurement['item']} / {measurement['configuration']} — {text}")
+            for _, measurement, point in functional_coverage.missed_points(evidence):
+                needed = f" of {point['at_least']}" if point.get("at_least", 1) > 1 else ""
+                lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
+                             f"{point['hierarchy']} — {point['hits']}{needed} hits")
             for _, row, error in log_coverage.errors(evidence):
                 lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]

@@ -19,7 +19,7 @@
 | 実行 | ランナーが kirimasim、UVM、検査器を起動する | シード、`-j`、時間の上限、すべてのプロセスの終了 | - |
 | シミュレーション 1 回の判定 | `scripts/verdict.py` がログと結果ファイルを読み、`junit.xml` を書く | 終了コードと `junit.xml` を使う | - |
 | 限界値とフォーマルの判定 | ランナーが `measurements.json` と `formal.json` を書く | 表の限界値と規則を当てはめる | - |
-| カバレッジ | `dv.py cov-report` が集計し、`evidence.py` が判定する | kirimasim のものはまだ読まない | シミュレーション 1 回のファイルを開く |
+| カバレッジ | `dv.py cov-report` が集計し、`evidence.py` が判定する | ランナーがマニフェストを書けば、カバーグループと cover 文を読む。コードカバレッジはまだ読まない | シミュレーション 1 回のファイルを開く |
 | トリアージ | もう一度実行するコマンドを示す | `triage`、`run --rerun`、`bisect`、`diff`、`view` | 試行の一覧と `output.log` を示す |
 | 報告書 | 1 つの要約、サインオフの記録 | `report.xlsx`、`junit.xml`、`summary.md` | - |
 
@@ -131,6 +131,7 @@ UVM のテストを `result.json` だけで判断しないでください。kiri
 | 始められなかった実行が、テストの失敗に見える。`error_exit_codes` と `build_exit_codes` は、[提案](notes/uvm-triage-proposal.ja.md)の手順 T1 でこのリポジトリに入った | テンプレート | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | 要約から証拠へのパス | テンプレート | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | このページの手順をテンプレートのマニュアルに載せる | テンプレート | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
-| kirimasim のカバレッジを計画の目標にする | このリポジトリ | F4 |
+| カバーグループと cover 文を計画の目標にする。ランナーがケースのマニフェストを書けば、このツールで[読める](PLAN.ja.md#kirimasim-の機能カバレッジ) | テンプレート | まだ依頼していない |
+| kirimasim のコードカバレッジを計画の目標にする | このリポジトリ | F4、手順 K2 |
 
 未確認：UVM 2020.3.2、macOS、`evidence` と `formal` の部分での手順と、Surfer のウィンドウでの `view` と `wave-diff`。これらのある環境で、このページのコマンドを繰り返して確かめてください。

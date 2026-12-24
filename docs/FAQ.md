@@ -235,7 +235,7 @@ Write the exclusion in the plan, with its reason, its evidence and the person wh
 
 ### Can kirimasim measure code coverage?
 
-Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool does not read that file yet, so a coverage goal run on kirimasim is "not measured". The reader needs a proposal here, which nothing blocks any more. Until then kirimasim-uvm-template adds up the coverage itself. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
+Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool reads the covergroups and the cover statements of that file, for runner scripts. It does not read the code coverage yet, which is the next step of the [proposal](notes/kirimasim-coverage-proposal.md), so a code coverage goal run on kirimasim is "not measured". Until then kirimasim-uvm-template adds up the code coverage itself. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
 
 ### When does seed exploration stop?
 

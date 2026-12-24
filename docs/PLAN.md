@@ -542,7 +542,7 @@ M3a counts named goals from testbench logs. M3b reads functional coverage from t
 | Kind | What it shows | Where the plan writes the goal | Where the numbers come from |
 | --- | --- | --- | --- |
 | Named goals in the log | That the testbench reached a condition it names, by printing a line such as `COVER reset/empty` | For each item, in Coverage goals | The run's log, through a pattern of the plan. It needs nothing from the simulator, so it works with Icarus Verilog and with kirimasim as it is today. The testbenches of the corpus report their goals in this way |
-| Functional coverage | The covergroups, with their coverpoints, crosses and bins, and the cover statements of assertions: what the specification asks to be reached | For each item, in Coverage goals | The simulator's coverage file. The tool reads that of Verilator 5.052 and 5.054, `coverage.dat`. It does not read the one of kirimasim yet |
+| Functional coverage | The covergroups, with their coverpoints, crosses and bins, and the cover statements of assertions: what the specification asks to be reached | For each item, in Coverage goals | The simulator's coverage file. The tool reads that of Verilator 5.052 and 5.054, `coverage.dat`, and the covergroups and cover statements of kirimasim, `kirimasim.coverage/1` |
 | Code coverage | Which lines, branches, expressions, signal toggles, and FSM states and transitions of the RTL ran | For each scope of the design, in the sheet `coverage` | A simulator that measures it. The tool reads these five from Verilator 5.052. kirimasim 0.7.1 measures them too, and the tool does not read them yet (see "What this tool needs from kirimasim") |
 
 The goals in TOML:
@@ -588,7 +588,7 @@ approved_by = "the name of the person who approved it"
 7. The report lists the points that are not reached, not only a rate, with the denominator and with the number of builds and runs that were not counted.
 8. Coverage is collected only when it is asked for (`run --coverage`, or by tag), as it slows a simulation down. A build with coverage is a different build from the one without.
 9. A runner script names the coverage files that it writes and the adapter that reads them. Without that, the script's coverage stays the script's own (see "Tests that are runner scripts").
-10. An adapter reads a coverage file only of the simulator versions that it was checked with, as the form of the file changes between versions: Verilator 5.052 and 5.054 write the name of a covergroup's bin under different keys and with different names. For any other version the adapter reads nothing and does not guess. The goals are then "not measured", and the report names the version that it found and the versions that the adapter knows. A newer version is added once it has been checked; the form of Verilator 5.054 is expected to continue in later versions (not confirmed).
+10. An adapter reads a coverage file only of the simulator versions that it was checked with, as the form of the file changes between versions: Verilator 5.052 and 5.054 write the name of a covergroup's bin under different keys and with different names. For any other version the adapter reads nothing and does not guess. The goals are then "not measured", and the report names the version that it found and the versions that the adapter knows. A newer version is added once it has been checked; the form of Verilator 5.054 is expected to continue in later versions (not confirmed). kirimasim specifies the format of its file and numbers it, so its files are chosen by that number, and the report names the version and the commit.
 
 For example, suppose one FIFO item requires at least one hit on each of three named log goals. The runs below use the same build and measurement settings. The table shows the hit counts from each log.
 
@@ -620,6 +620,27 @@ When `run --coverage` is enabled, a runner test can use `functional_coverage = {
 - The adapter reads 5.052 and 5.054. It counts only passing functional cases of primary passing attempts. A configuration and scope need identical versions, fingerprints and point sets to merge. `[simulator.verilator] coverage_command` selects the matching `verilator_coverage` if it is outside the default path. The adapter checks every merged counter against the sum of its inputs.
 - `coverage/functional.json` has schema `kirimasim-regress.functional-coverage/1`. It records individual case points, merged counts, required goals and their evidence. The Markdown summary and Excel Functional coverage sheet display results and missed points. An unavailable or incompatible source can leave a required goal unmeasured and gives exit 1.
 
+### kirimasim functional coverage
+
+A runner that starts kirimasim uses the same field, `functional_coverage`, with a manifest of its own. It names the result file of each case and nothing that the files already hold. [Proposal and record](notes/kirimasim-coverage-proposal.md)
+
+![Three files of one run are checked: the manifest of the runner, the result file with the SHA-256, and the coverage file with the hits. The points are saved once and the counts of each run, and their sum is judged against the goals. A failed run is not counted, and anything else that does not fit leaves the goal not measured, with the reason.](images/kirimasim-coverage.svg)
+
+```json
+{
+  "schema": "kirimasim-regress.kirimasim-cases/1",
+  "cases": [
+    {"configuration": "fifo_tb", "case": "smoke", "kind": "functional", "result": "pass", "run": "result.json"}
+  ]
+}
+```
+
+- `run` is the file of `--result`, relative to the attempt's `out/`. It has to name one coverage file, which has to lie in `out/` too. When the path in the result file does not lead there, the file of that name beside the result file or in `out/` is taken. The SHA-256 decides in every case.
+- `{ group = "p::holder::cg", percent = 100 }` names a covergroup as kirimasim does in `type`: with the path of the instance for a covergroup of a module, and with the package and the class for one of a class. A bin is reached when the sum of its hits is at least its own `at_least`. `default` bins and items with weight 0 are not counted.
+- `{ cover = "tb.dut.c_full", hits = 1 }` counts the successes of a `cover property`, without the vacuous ones, and the matches of a `cover sequence`.
+- Runs are added when their design, their measuring options and their list of covergroup instances are the same. Runs of another version of kirimasim are judged apart. When a covergroup has several instances without an `option.name`, the report notes that only the order of construction tells them apart.
+- `coverage/functional.json` then has the schema `kirimasim-regress.functional-coverage/2`: `point_sets` holds the points once, and each run and each sum has only its counts. Files with the number 1 are still read. The summary and the Excel sheet name the missed points of the goals, and the JSON has all points.
+
 ### Verilator RTL code coverage
 
 `run --coverage` checks `[[coverage.code]]` percentages for a build, a hierarchy scope and each specified kind. The `coverage` and `exclusions` sheets, or `coverage.csv` and `exclusions.csv` beside the plan CSV, hold the same records. Runner tests declare a manifest path and their coverage build names with `code_coverage`. [Input and exclusion fields](notes/m3c-proposal.md#recommended-input-and-rules)
@@ -627,9 +648,9 @@ When `run --coverage` is enabled, a runner test can use `functional_coverage = {
 - The adapter reads Verilator 5.052, checks each native merge and applies exclusions to the declared build, kind and point identifier. Scopes include their descendants. A partial regression checks its selected builds. Incompatible sources or a required kind with no applicable points give an unmeasured goal.
 - `coverage/code.json` retains native counters, excluded points with their review data and each goal's original and applicable counts. The RTL coverage sheet lists point identifiers and counts. An unreached or unmeasured required goal returns exit 1.
 
-### Planned kirimasim coverage and approved exclusions
+### kirimasim code coverage and approved exclusions
 
-kirimasim 0.7.1 (`e7a1e0c8`) writes covergroups, cover statements, lines, branches, toggles, expressions and FSMs into one file, `kirimasim.coverage/1`, and documents how such files are merged. This tool does not read it yet. The reader is the item A4 of the [handoff of 2026-12-14](notes/claude-code-handoff-2026-12-14.md), and its [proposal](notes/kirimasim-coverage-proposal.md) waits for the maintainer. Its numbers will stand apart from the formal results of M8. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
+kirimasim 0.7.1 (`e7a1e0c8`) writes covergroups, cover statements, lines, branches, toggles, expressions and FSMs into one file, `kirimasim.coverage/1`, and documents how such files are merged. This tool reads the covergroups and the cover statements (step K1 of the [proposal](notes/kirimasim-coverage-proposal.md)). The code coverage is step K2, and the builds that the plan gives to kirimasim itself are step K3. Its numbers will stand apart from the formal results of M8. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
 
 ### Random verification
 
@@ -746,7 +767,7 @@ The commands of this plan in one place, with the milestone that brought each of 
 | `run --wave-rerun` (M1b) | Reruns a failed attempt with waveforms in the same regression, as its next attempt | M1 |
 | `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |
 | `run --ci-commit <sha> --ci-run <id>` | Records the original Git commit and CI run in the saved regression | M2 |
-| `run --coverage` | Collects and checks named log goals and declared Verilator functional and RTL coverage. A missed or unmeasured required goal gives exit 1. | M3a to M3c |
+| `run --coverage` | Collects and checks named log goals and declared functional coverage of Verilator and kirimasim, and declared RTL coverage of Verilator. A missed or unmeasured required goal gives exit 1. | M3a to M3c |
 | `diff <earlier> <later> [--json]` | Compares original verdicts and saved coverage evidence. Marks changes without a matching design fingerprint or other provenance as unverified. The JSON names each side with `plan_digest` and `results_sha256`. | M4 |
 | `run --rerun <earlier> --root <sources> --out <new>` | Replays the saved non-passing primary test and seed pairs. It uses the saved plan or a matching explicit plan. | M4 |
 | `run <plan> --random-seeds --coverage --until-goals --out <directory>` | Runs complete rounds of random seeds until the coverage goals are reached or the plan's exploration budget runs out. | M4 |
@@ -776,7 +797,7 @@ M1e is proposed in [the M1e proposal](notes/m1e-proposal.md), which fixes how M1
 
 M1 is split into five parts and M3 into three. The table pairs each deliverable with the check that accepts it. [Acceptance corpus](#acceptance-corpus)
 
-![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from a reader for the coverage of kirimasim and the features of M6 that use kirimasim P9 and P11.](images/milestones.svg)
+![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from a reader for the code coverage of kirimasim and the features of M6 that use kirimasim P9 and P11.](images/milestones.svg)
 
 | Milestone | Content | Exit criteria |
 | --- | --- | --- |
@@ -790,7 +811,7 @@ M1 is split into five parts and M3 into three. The table pairs each deliverable 
 | L2 · Local acceptance | Run the M1e corpus on the Linux Runner with Icarus Verilog and kirimasim. Publish `junit.xml` via `artifacts:reports:junit` and the full result directory via `artifacts:paths` with `when: always`. Run the M1b JUnit check in a GitLab job as well. | At matching revisions, seeds and limits, compare all 166 configurations with the reference runner. Verdicts agree at `-j 1` and `-j N`, and a timed-out run leaves no child processes. GitLab displays the same case counts and failures as the saved JUnit file. For the M1b JUnit check, it displays the three attempts and keeps the original failure beside the passing rerun. For a completed failing job the exit status remains nonzero and the downloaded results include `results.jsonl`, logs and the first error. Retrieve an older run by SHA and pipeline ID. |
 | M2 | Excel reports from the plan workbook, the generic layout or a mapped template. Saved plan snapshot and `report` regeneration. CI publishes completed reports. | Verify the classifications and preserved primary attempts, package parts, Excel opening, literal text and template validation. Check a 22,773-test report and publication from passing and failing regressions, including retries and out-of-order completion. [M2 proposal](notes/m2-proposal.md#exit-criteria) |
 | M3a · Log goals | Count log hits against each item's named goals. In the corpus's `requirements.json` files a goal is a name with no count: it is met when a passing run reaches it once. The logs supply all the coverage data for this step. | For the 135 Icarus Verilog examples that have a `requirements.json`, the goals reached from the saved logs match the runner's `coverage.json`. The corpus's runners write the `COVER` lines to the logs of their cases under `out/`, not to their standard output, and credit them only from passing functional cases; the M3a proposal says how the tool reads those logs. |
-| M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5.5 and P10 M2b) and the Verilator adapter. The Verilator part is done. The kirimasim part is open. | Coverage merged across seeds matches kirimasim's documented merge rule. The Verilator adapter reads the coverage files of 5.052 and of 5.054, whose forms differ, as the same bins. |
+| M3b · Functional coverage | Read simulator coverage files through the kirimasim adapter (P5.5 and P10 M2b) and the Verilator adapter. Both parts are done for runner scripts. The builds that the plan gives to kirimasim are open (K3). | Coverage merged across seeds matches kirimasim's documented merge rule. The Verilator adapter reads the coverage files of 5.052 and of 5.054, whose forms differ, as the same bins. |
 | M3c · Code coverage | Read measured code coverage by design scope and apply the exclusions sheet. | For `local-code-coverage`, the merged counters equal the sums of the included runs' counters. |
 | M3 · All three | Apply the counting and merge rules and write a report sheet for each kind of coverage. Each part can be proposed separately. | Count only passing runs. Show excluded and unmeasured points separately. With all runs passing, a required goal at 90% against 100%, or an unmeasured required goal, gives exit 1. Meeting all required goals gives exit 0. A coverage file of a simulator version that the adapter was not checked with gives "not measured", not numbers. |
 | M4 · History and reruns | Compare regressions, flag different results for the same seed and track each coverage kind over time. Rerun tests that did not pass. | Detect the differences in a constructed pair of regressions. Keep each failed seed in the original regression, including when a diagnostic rerun passes. If the same test and seed fail in a later regression, report the failure separately from the earlier pass. |
@@ -869,8 +890,8 @@ On 2026-12-04 all eight examples matched the corpus runner with Verilator 5.052,
 | A result file for each run | P10 M1 (`--result=<file>`, CLI.md 2.3 and 2.8) | Verified on the latest main, `5e41c1d1` | M1 | Not needed: the adapter supports only a kirimasim with P10 M1 |
 | The option that makes `$error` fail a run | `--fail-on-error`, off by default (CLI.md 2.2; P10 M1) | Verified on the latest main, `5e41c1d1` | M1 | Not needed, as above |
 | A compiled model that many runs reuse, `build` and `run <model>` | CLI.md 1 lists them under P3; they are not implemented, and kirimasim's `p8-preparation.md` leaves them to whichever phase implements them. The reference manual lists them as planned, not as present commands | Planned, in no phase | Shorter regressions; nothing waits for it | Each run starts from the sources, or from a saved design: `--dump-sir=1` writes a verified design, and `--load-sir=<file>` runs it with the simulation options, plusargs and `--seed` (CLI.md 2.3). It has limits of its own: 64 MiB; condition diagnostics, nonstandard initial values and VPI are chosen when the design is saved; and `reports.assertion_failures` can be `null` (CLI.md 2.8). The adapter does not use it. With tier 2, parallel runs share the cache of generated modules safely (CODEGEN_SPEC: a finished module is published atomically), and the adapter starts one run of a build before the others, so that the same module is not compiled N times at once |
-| Functional coverage JSON and merge rules | P5.5 and P10 M2b. [Output specification](https://github.com/kurochan001/kirimasim/blob/v0.7.1/docs/spec/ASSERTION_COVERAGE_SPEC.md) | Exists in 0.7.1. The reader here is open (A4) | M3b | Named log goals and the coverage files of Verilator |
-| Design code coverage | [P12 plan](https://github.com/kurochan001/kirimasim/blob/v0.7.1/docs/notes/p12-code-coverage-plan.md) and P10 M2a | Exists in 0.7.1: lines, branches, toggles, expressions and FSMs. The reader here is open (A4) | M3c | Only the coverage of Verilator is read |
+| Functional coverage JSON and merge rules | P5.5 and P10 M2b. [Output specification](https://github.com/kurochan001/kirimasim/blob/v0.7.1/docs/spec/ASSERTION_COVERAGE_SPEC.md) | Exists in 0.7.1. Read here for runner scripts since step K1 | M3b | Named log goals and the coverage files of Verilator |
+| Design code coverage | [P12 plan](https://github.com/kurochan001/kirimasim/blob/v0.7.1/docs/notes/p12-code-coverage-plan.md) and P10 M2a | Exists in 0.7.1: lines, branches, toggles, expressions and FSMs. The reader here is open (step K2) | M3c | Only the coverage of Verilator is read |
 | A failed `randomize()` that fails the run, `--randomize-fail=warn\|error`; and `--assert-incomplete` for assertion attempts still pending at the end | CLI.md 2.3 | Exists. The adapter does not pass them; write them in the options of a build | Random tests on kirimasim | The testbench checks the result of `randomize()` itself |
 | Constrained randomization and the random state of objects | RANDOMIZE_SPEC, P5 | Exists. P5 is complete in 0.5.0 | Random tests with classes on kirimasim | `$urandom` and related functions with seeding from SYSTEM_TASKS 13 |
 | Design fingerprint | P8 M1b; in the result file, P10 M3 | Proposed | Any milestone | The SHA-256 of the input files (principle 4) |

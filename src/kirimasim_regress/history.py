@@ -162,7 +162,7 @@ def diagnostic_rows(snapshot, label):
 
 
 def coverage_index(coverage, kind):
-    index = defaultdict(dict)
+    index, point_lists = defaultdict(dict), {}
     fields = {"log": ("required", "observed", "counted"), "functional": ("required", "counted", "total"),
               "code": ("required", "raw_counted", "raw_total", "counted", "total")}
     for goal in (coverage or {}).get("goals", []):
@@ -180,9 +180,12 @@ def coverage_index(coverage, kind):
             proof.update({"log rule": coverage.get("pattern"), "design fingerprint": None})
         else:
             case = coverage["measurements"][goal["measurement"] - 1]
-            identities = [{key: value for key, value in point.items() if key != "hits"} for point in case["points"]]
+            if goal["measurement"] not in point_lists:
+                points = functional_coverage.saved_points(coverage, case)
+                point_lists[goal["measurement"]] = sorted(
+                    json.dumps({key: value for key, value in point.items() if key != "hits"}, sort_keys=True) for point in points)
             proof.update({"design fingerprint": case.get("fingerprint"),
-                          "point set": sorted(json.dumps(point, sort_keys=True) for point in identities) or None})
+                          "point set": point_lists[goal["measurement"]] or None})
             if kind == "code":
                 proof["exclusions"] = sorted(entry["point"] for entry in case["exclusions"])
             if kind == "code" or goal.get("selector") == "group":

@@ -41,9 +41,15 @@ def credited_rows(data, scope, primary):
         yield pair, row
 
 
-def read_point_counts(points, kind):
+def read_point_counts(data, row, kind):
+    """The hits of a measurement or a case by the identity of their points, which is a number in a point set of schema 2."""
+    if "point_set" in row:
+        number, counts = row["point_set"], row["counts"]
+        if number is None or any(type(hits) is not int or hits < 0 for hits in counts):
+            raise ValueError("invalid point set or counts")
+        return {(number, index): hits for index, hits in enumerate(counts)}
     counters = {}
-    for point in points:
+    for point in row["points"]:
         key = point["id"] if kind == "code" else tuple(point[field] for field in POINT_FIELDS)
         hits = point["hits"]
         if key in counters or type(hits) is not int or hits < 0:
@@ -146,7 +152,7 @@ class SavedCoverage:
                     limits[name] = max(limits.get(name, 1), min(goal["required"], goal["counted"]))
         for number, measurement in enumerate(data["measurements"], 1):
             try:
-                if measurement.get("error") or not measurement["points"]:
+                if measurement.get("error") or not (measurement["counts"] if "point_set" in measurement else measurement["points"]):
                     raise ValueError(measurement.get("error") or "no measurement")
                 self.native_points(data, number, measurement, covers[number])
             except (KeyError, TypeError, ValueError) as error:
@@ -154,7 +160,7 @@ class SavedCoverage:
 
     def native_points(self, data, number, scope, cover_limits):
         kind = data["kind"]
-        saved = read_point_counts(scope["points"], kind)
+        saved = read_point_counts(data, scope, kind)
         eligible = defaultdict(Counter)
         paths = set()
         for pair, row in credited_rows(data, scope, self.primary):
@@ -168,7 +174,7 @@ class SavedCoverage:
                     or case["path"] in paths):
                     raise ValueError("invalid or reused native case evidence")
                 paths.add(case["path"])
-                counts = read_point_counts(case["points"], kind)
+                counts = read_point_counts(data, case, kind)
                 if counts.keys() != saved.keys():
                     raise ValueError("the evidence and saved measurement have different point sets")
                 for point, hits in counts.items():
@@ -180,7 +186,13 @@ class SavedCoverage:
             raise ValueError("an excluded point is absent from the saved measurement")
         for point, total in saved.items():
             if total and point not in excluded:
-                if kind == "code":
+                if "point_set" in scope:
+                    entry = data["point_sets"][point[0]][point[1]]
+                    if not entry.get("counted", True):
+                        continue
+                    label = f"{entry['hierarchy']} ({entry['source']}:{entry['line']}:{entry['column']})"
+                    target = cover_limits.get(entry["hierarchy"], 1) if entry["kind"] == "user" else min(entry["at_least"], total)
+                elif kind == "code":
                     label, target = point, 1
                 else:
                     point_kind, hierarchy, source, line, column, _, _ = point
