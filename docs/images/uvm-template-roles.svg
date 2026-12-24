@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="508" viewBox="0 0 800 508">
+  <title id="title">Who does what: the template, this tool and the readers</title>
+  <desc id="desc">On the left kirimasim-uvm-template, in the middle kirimasim-regress, on the right the readers of the saved results. 1: the tool reads the TOML copy of the item table as its plan and checks it. 2: it starts one runner for each job. The four runners sim, build, evidence and formal run kirimasim, UVM and the formal checkers. 3: a runner leaves junit.xml, measurements.json and formal.json, and the tool judges them by the rules of the plan. 4: it saves results.jsonl. The summary and the sign-off record of dv.py, CI and Excel, and kirimasim-vscode read it. The readers do not judge again.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="507" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">Who does what: the template, this tool and the readers</text>
+  <text x="20" y="70" class="step">kirimasim-uvm-template</text>
+  <text x="282" y="70" class="step">kirimasim-regress</text>
+  <text x="562" y="70" class="step">Readers</text>
+  <rect x="282" y="84" width="236" height="362" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <rect x="20" y="84" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="110" class="step">Item table</text>
+  <text x="34" y="134" class="code">vplan/&lt;name&gt;_items.toml</text>
+  <text x="34" y="156" class="tiny">The copy of the workbook</text>
+  <rect x="20" y="210" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="236" class="step">Runners</text>
+  <text x="34" y="260" class="code">sim · build</text>
+  <text x="34" y="280" class="code">evidence · formal</text>
+  <text x="34" y="302" class="tiny">Run kirimasim, UVM, checkers</text>
+  <rect x="20" y="336" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="362" class="step">Evidence of a job</text>
+  <text x="34" y="386" class="code">junit.xml</text>
+  <text x="34" y="406" class="code">measurements.json</text>
+  <text x="34" y="426" class="code">formal.json</text>
+  <text x="298" y="124" class="step">1 · Check the plan</text>
+  <text x="298" y="146" class="tiny">An error starts nothing</text>
+  <text x="298" y="250" class="step">2 · Start the jobs</text>
+  <text x="298" y="272" class="tiny">In parallel, within -j</text>
+  <text x="298" y="292" class="tiny">Each with its time limit</text>
+  <text x="298" y="376" class="step">3 · Judge by the rules</text>
+  <text x="298" y="398" class="tiny">Exit code, JUnit,</text>
+  <text x="298" y="418" class="tiny">limits, formal rules</text>
+  <path d="M230 134h45" class="arrow"/>
+  <path d="M282 258h-45" class="arrow"/>
+  <path d="M125 320v9" class="arrow"/>
+  <path d="M230 392h45" class="arrow"/>
+  <rect x="562" y="84" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="124" class="step">dv.py regress</text>
+  <text x="578" y="146" class="tiny">One summary, coverage,</text>
+  <text x="578" y="166" class="tiny">sign-off record</text>
+  <rect x="562" y="210" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="250" class="step">CI · Excel</text>
+  <text x="578" y="272" class="tiny">junit.xml, report.xlsx</text>
+  <rect x="562" y="336" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="376" class="step">kirimasim-vscode</text>
+  <text x="578" y="398" class="tiny">Attempts, verdicts, logs</text>
+  <path d="M518 265h22" class="line"/>
+  <path d="M540 139v252" class="line"/>
+  <path d="M540 139h15" class="arrow"/>
+  <path d="M540 265h15" class="arrow"/>
+  <path d="M540 391h15" class="arrow"/>
+  <text x="20" y="474" class="small">4 · The results are saved in results.jsonl. The readers do not judge them again.</text>
+  <text x="20" y="494" class="tiny">dv.py regress goes through this up to three times: sim, then evidence, then formal.</text>
+</svg>

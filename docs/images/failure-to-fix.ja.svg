@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="520" viewBox="0 0 800 520">
+  <title id="title">失敗から修正までと、使うコマンド</title>
+  <desc id="desc">5 つの手順。1：triage で失敗を症状ごとにまとめ、代表の実行を選ぶ。2：run --rerun に --wave-rerun を付けて同じシードで波形を取り、view で開いて、最初のエラーから時間をさかのぼる。3：前は合格していたなら、bisect で最初に失敗したコミットを探す。4：直してから run --rerun で失敗したものだけを実行し、diff で変わった判定を見る。5：失敗したシードを計画の固定シードに足す。再実行が合格しても、元の失敗は元の回帰の結果に残る。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="519" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">失敗から修正までと、使うコマンド</text>
+  <rect x="20" y="54" width="214" height="76" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="86" class="step">1 · まとめる</text>
+  <text x="36" y="110" class="tiny">同じ症状は 1 つの代表から</text>
+  <rect x="250" y="54" width="530" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="266" y="80" class="code">triage &lt;regression&gt;</text>
+  <text x="266" y="100" class="tiny">多くの失敗を、少ない症状にまとめる</text>
+  <path d="M127 130v7" class="arrow"/>
+  <rect x="20" y="140" width="214" height="76" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="172" class="step">2 · 見る</text>
+  <text x="36" y="196" class="tiny">同じシードで、波形付き</text>
+  <rect x="250" y="140" width="530" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="266" y="166" class="code">run --rerun &lt;regression&gt; --test &lt;test&gt; --wave-rerun</text>
+  <text x="266" y="184" class="code">view &lt;new regression&gt; &lt;test&gt;/&lt;seed&gt;</text>
+  <text x="266" y="204" class="tiny">最初のエラーから時間をさかのぼる</text>
+  <path d="M127 216v7" class="arrow"/>
+  <rect x="20" y="226" width="214" height="76" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="258" class="step">3 · 変更を探す</text>
+  <text x="36" y="282" class="tiny">前は合格していたとき</text>
+  <rect x="250" y="226" width="530" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="266" y="252" class="code">bisect &lt;plan&gt; --good &lt;commit&gt; --bad &lt;commit&gt;</text>
+  <text x="266" y="270" class="code">       --failed &lt;regression&gt; --test &lt;test&gt;</text>
+  <text x="266" y="290" class="tiny">最初に失敗したコミットが分かる</text>
+  <path d="M127 302v7" class="arrow"/>
+  <rect x="20" y="312" width="214" height="76" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="344" class="step">4 · 直して確かめる</text>
+  <text x="36" y="368" class="tiny">失敗したものだけを実行</text>
+  <rect x="250" y="312" width="530" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="266" y="338" class="code">run --rerun &lt;regression&gt;</text>
+  <text x="266" y="356" class="code">diff &lt;regression&gt; &lt;new regression&gt;</text>
+  <text x="266" y="376" class="tiny">合格に変わったものと、残ったもの</text>
+  <path d="M127 388v7" class="arrow"/>
+  <rect x="20" y="398" width="214" height="76" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="430" class="step">5 · 残す</text>
+  <text x="36" y="454" class="tiny">不具合が戻れば見つかる</text>
+  <rect x="250" y="398" width="530" height="76" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="266" y="424" class="code">Seeds: [2476748179]</text>
+  <text x="266" y="444" class="tiny">失敗したシードを、計画の固定シードにする</text>
+  <text x="20" y="504" class="tiny">--root、--repo、--out などは省いた。再実行が合格しても、最初の回帰の失敗は結果に残る。</text>
+</svg>

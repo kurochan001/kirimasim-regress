@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="508" viewBox="0 0 800 508">
+  <title id="title">テンプレート、回帰ツール、結果を読む側の分担</title>
+  <desc id="desc">左は kirimasim-uvm-template、中央は kirimasim-regress、右は保存した結果を読む側。1：検証項目表の TOML の写しを、回帰ツールが計画として読んで検査する。2：回帰ツールがジョブごとにランナーを起動する。ランナーは sim、build、evidence、formal の 4 つで、kirimasim、UVM、フォーマルの検査器を動かす。3：ランナーは junit.xml、measurements.json、formal.json を残し、回帰ツールが計画の規則で判定する。4：結果を results.jsonl に保存する。それを dv.py regress の要約とサインオフ、CI と Excel、kirimasim-vscode が読む。読む側は判定し直さない。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="507" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">テンプレート、回帰ツール、結果を読む側の分担</text>
+  <text x="20" y="70" class="step">kirimasim-uvm-template</text>
+  <text x="282" y="70" class="step">kirimasim-regress</text>
+  <text x="562" y="70" class="step">結果を読む側</text>
+  <rect x="282" y="84" width="236" height="362" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <rect x="20" y="84" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="110" class="step">検証項目表</text>
+  <text x="34" y="134" class="code">vplan/&lt;name&gt;_items.toml</text>
+  <text x="34" y="156" class="tiny">Excel から書き出した写し</text>
+  <rect x="20" y="210" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="236" class="step">ランナー</text>
+  <text x="34" y="260" class="code">sim · build</text>
+  <text x="34" y="280" class="code">evidence · formal</text>
+  <text x="34" y="302" class="tiny">シミュレータなどを動かす</text>
+  <rect x="20" y="336" width="210" height="110" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="362" class="step">ジョブの証拠</text>
+  <text x="34" y="386" class="code">junit.xml</text>
+  <text x="34" y="406" class="code">measurements.json</text>
+  <text x="34" y="426" class="code">formal.json</text>
+  <text x="298" y="124" class="step">1 · 計画を検査する</text>
+  <text x="298" y="146" class="tiny">誤りがあれば何も起動しない</text>
+  <text x="298" y="250" class="step">2 · ジョブを起動する</text>
+  <text x="298" y="272" class="tiny">-j の枠の中で並列に</text>
+  <text x="298" y="292" class="tiny">時間の上限を適用する</text>
+  <text x="298" y="376" class="step">3 · 規則で判定する</text>
+  <text x="298" y="398" class="tiny">終了コード、JUnit、</text>
+  <text x="298" y="418" class="tiny">測定値の限界、フォーマル</text>
+  <path d="M230 134h45" class="arrow"/>
+  <path d="M282 258h-45" class="arrow"/>
+  <path d="M125 320v9" class="arrow"/>
+  <path d="M230 392h45" class="arrow"/>
+  <rect x="562" y="84" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="124" class="step">dv.py regress</text>
+  <text x="578" y="146" class="tiny">1 つの要約、カバレッジ、</text>
+  <text x="578" y="166" class="tiny">サインオフの記録</text>
+  <rect x="562" y="210" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="250" class="step">CI · Excel</text>
+  <text x="578" y="272" class="tiny">junit.xml、report.xlsx</text>
+  <rect x="562" y="336" width="218" height="110" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="578" y="376" class="step">kirimasim-vscode</text>
+  <text x="578" y="398" class="tiny">試行、判定、ログ</text>
+  <path d="M518 265h22" class="line"/>
+  <path d="M540 139v252" class="line"/>
+  <path d="M540 139h15" class="arrow"/>
+  <path d="M540 265h15" class="arrow"/>
+  <path d="M540 391h15" class="arrow"/>
+  <text x="20" y="474" class="small">4 · 結果は results.jsonl に保存する。読む側は判定し直さない。</text>
+  <text x="20" y="494" class="tiny">dv.py regress は、sim、evidence、formal の順に、この流れを最大 3 回まわす。</text>
+</svg>
