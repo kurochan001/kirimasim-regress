@@ -2,7 +2,9 @@
 
 [日本語](uvm-triage-proposal.ja.md) · [Design plan](../PLAN.md) · [Review of 2026-12-24](review-2026-12-24.md) · [Guide to the UVM template](../UVM_TEMPLATE.md)
 
-Status: proposed, awaits the maintainer's approval. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
+Status: approved, not implemented yet. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
+
+On 2026-12-24 the maintainer approved this proposal at `70fe91a` with its recommended choices.
 
 ## Purpose
 

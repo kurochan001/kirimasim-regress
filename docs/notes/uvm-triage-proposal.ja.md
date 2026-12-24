@@ -2,7 +2,9 @@
 
 [English](uvm-triage-proposal.md) · [設計計画](../PLAN.ja.md) · [2026-12-24 のレビュー](review-2026-12-24.ja.md) · [UVM テンプレートのガイド](../UVM_TEMPLATE.ja.md)
 
-状態：提案。保守者の承認待ち。2026-12-24 に `d4695ea` を対象に書きました。kirimasim は 0.7.1（`e7a1e0c8`）、kirimasim-uvm-template は `1c39c8a`、lsi-verification-handbook は `7293e38` です。
+状態：承認済み。実装はこれから。2026-12-24 に `d4695ea` を対象に書きました。kirimasim は 0.7.1（`e7a1e0c8`）、kirimasim-uvm-template は `1c39c8a`、lsi-verification-handbook は `7293e38` です。
+
+2026-12-24 に保守者は、`70fe91a` のこの提案を、推奨案のとおり承認しました。
 
 ## 目的
 
