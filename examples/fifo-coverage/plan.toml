@@ -1,0 +1,38 @@
+[plan]
+name = "FIFO coverage without a runner"
+
+[defaults]
+timeout = "1m"
+
+[[build]]
+name = "fifo_tb"
+simulator = "kirimasim"
+top = "tb"
+files = ["fifo.sv", "tb.sv"]
+
+[coverage]                       # the budget of --until-goals
+explore_rounds = 20
+explore_seeds = 60
+explore_time = "5m"
+
+[[coverage.code]]
+build = "fifo_tb"
+scope = "tb.dut"
+line = 100
+branch = 100
+expr = 90
+
+[[item]]
+id = "FIFO-001"
+title = "The FIFO is used at every level and refuses a push when it is full"
+
+  [item.coverage]
+  goals = [
+    { group = "tb.use_of_fifo", percent = 100 },
+    { cover = "tb.c_full_then_read", hits = 2 },
+  ]
+
+  [[item.test]]
+  name = "random"
+  build = "fifo_tb"
+  seeds = 3

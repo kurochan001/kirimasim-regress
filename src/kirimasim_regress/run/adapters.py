@@ -17,6 +17,7 @@ from pathlib import Path
 
 from kirimasim_regress.first_errors import from_root
 from kirimasim_regress.run.judge import judge, read_log
+from kirimasim_regress.run.kirimasim_coverage import PLAN_KINDS
 
 
 def absolute(words, root):
@@ -62,7 +63,7 @@ class Icarus:
         return command + absolute([fill(w) for w in build.get("options", [])], root) + \
             absolute([fill(w) for w in build.get("files", [])], root)
 
-    def run_command(self, run, build, build_directory, root, fill):
+    def run_command(self, run, build, build_directory, root, fill, code_goals=None):
         return [self.vvp, "-n", str(build_directory / "sim.vvp")] + [fill(a) for a in run.spec.get("args", [])]
 
     def classify_build(self, exit_code, log):
@@ -117,7 +118,18 @@ class Kirimasim:
                 return None
             return result.returncode == 0 and result_file.is_file()
 
-    def run_command(self, run, build, build_directory, root, fill):
+    def coverage_options(self, directory, root, code_goals, given):
+        """The options that make a run write its coverage, less those that the plan already gives."""
+        options = [f"--coverage={directory / 'coverage.json'}", f"--coverage-root={root}"]
+        if code_goals:
+            kinds = [name for name, fields in PLAN_KINDS.items() if any(field in goal for goal in code_goals for field in fields)]
+            options.append(f"--code-coverage={','.join(kinds)}")
+            options += [f"--coverage-scope={scope}" for scope in dict.fromkeys(goal["scope"] for goal in code_goals)]
+        names = {word.partition("=")[0] for word in given[:given.index("--run-args") if "--run-args" in given else None]}
+        return [option for option in options if option.partition("=")[0] not in names]
+
+    def run_command(self, run, build, build_directory, root, fill, code_goals=None):
+        """The command of a run. It writes its coverage when code_goals is a list, which can be empty."""
         command = [self.command]
         if build.get("top"):
             command.append(f"--top={build['top']}")
@@ -130,8 +142,10 @@ class Kirimasim:
             command.append(f"--max-wall-time={run.timeout}")
         if run.wave:
             command.append(f"--wave={run.directory / 'wave.vcd'}")
-        return command + absolute([fill(w) for w in build.get("options", [])], root) + \
-            absolute([fill(w) for w in build.get("files", [])], root) + [fill(a) for a in run.spec.get("args", [])]
+        options, args = [fill(w) for w in build.get("options", [])], [fill(a) for a in run.spec.get("args", [])]
+        if code_goals is not None:
+            command += self.coverage_options(run.directory, root, code_goals, options + args)
+        return command + absolute(options, root) + absolute([fill(w) for w in build.get("files", [])], root) + args
 
     def classify(self, run, log, deadline_reached):
         """The class of a run by the refined table of the M1c proposal."""

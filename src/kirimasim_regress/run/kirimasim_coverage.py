@@ -67,7 +67,9 @@ class PointSets:
 class Files:
     """The coverage files of a regression. Each is read once, also when a regression collects after every round."""
 
-    def __init__(self, functional=True, code=True):
+    def __init__(self, functional=True, code=True, version=None):
+        """version is what kirimasim --version prints. It stands for a build of the plan that left no result file."""
+        self.version = version and version.partition(",")[0]
         self.parts = [name for name, wanted in (("functional", functional), ("code", code)) if wanted]
         self.sets = {"functional": PointSets(), "code": PointSets()}
         self.seen = {}

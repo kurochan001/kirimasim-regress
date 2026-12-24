@@ -16,7 +16,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 4 つ。計画が kirimasim に直接渡すビルドのカバレッジ、kirimasim-unr を使ってレビューした除外、レビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
+![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 3 つ。kirimasim-unr を使ってレビューした除外、レビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
 
 リリースはまだありません。`main` のコミットを選び、固定して使ってください。[未対応の指摘を載せた 2026-12-24 のレビュー](docs/notes/review-2026-12-24.ja.md) · [検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
 
@@ -37,7 +37,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 - 各実行を、書かれた規則だけで判定します。合格とする終了コード、ログに必要なパターンと禁止するパターン、ランナースクリプトの JUnit のファイルです。スキップしたテスト、既知の失敗、一部だけの実行は、そのとおりに示し、合格には数えません（M1）。
 - シミュレータの場所のようにマシンごとに違うものは、環境設定ファイルで与えます。計画には、特定のマシンのパスを書きません（M1）。
 - 各実行を再現するのに必要なものを記録します。コマンドライン、シード、シミュレータとツールの版、時刻、デザインの指紋です（M1）。
-- 結果を計画のブックのコピーやチームの報告書のテンプレートに書いて、CI が共有フォルダに置き（M2）、Verilator のカバレッジとログの目標を、合格した実行の分だけ種類ごとに数え（M3）、目標に届くまで新しいシードを探索します（M4）。
+- 結果を計画のブックのコピーやチームの報告書のテンプレートに書いて、CI が共有フォルダに置き（M2）、kirimasim と Verilator のカバレッジとログの目標を、合格した実行の分だけ種類ごとに数え（M3）、目標に届くまで新しいシードを探索します（M4）。
 - 回帰のジョブを Slurm のクラスタで実行します（M5）。
 - 失敗を症状ごとにまとめ、2 つの回帰を比べ、失敗の波形を Surfer で開き、最初に失敗したコミットを探します（M4 と M6）。
 - ランナーが測った値を限界値と比べ（M7）、フォーマルの道具の結果を規則で判定します（M8）。
@@ -354,7 +354,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 
 ## マイルストーン
 
-![M0 から M8 までのマイルストーンの順序と、それぞれが使うもの、待つもの。計画が kirimasim に直接渡すビルドのカバレッジと、M6 のうち kirimasim の P9 と P11 を使う機能のほかは、すべて実装済み。](docs/images/milestones.ja.svg)
+![M0 から M8 までのマイルストーンの順序と、それぞれが使うもの、待つもの。M6 のうち kirimasim の P9 と P11 を使う機能のほかは、すべて実装済み。](docs/images/milestones.ja.svg)
 
 | マイルストーン | 内容と状態 |
 | --- | --- |
@@ -362,7 +362,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | M1 | Excel のブックとテキストからの計画の読み込み、計画の検査、ローカルでの並列実行、合否判定、比較元のランナーとの結果照合。計画の読み込みと検査の M1a、ランナースクリプトのテストを実行する M1b、判定と Icarus Verilog と kirimasim のアダプターの M1c、ブックの TOML の写しの M1d は 2026-12-01 に実装。M1e の受入の実行は、題材の比較元のランナーとジョブごとに一致した（[記録](docs/notes/m1e-acceptance.ja.md)）。2026-12-01 に保守者が M1 を受け入れた。kirimasim 自身のスイート kirimasim-tests も、その 22,773 のテストごとに 1 つのジョブで実行し、どのテストも夜間の実行と同じ結果になった（[記録](docs/notes/m1e-kirimasim-tests.ja.md)）。[M1a](docs/notes/m1a-proposal.ja.md) · [M1b](docs/notes/m1b-proposal.ja.md) · [M1c](docs/notes/m1c-proposal.ja.md) · [M1d](docs/notes/m1d-proposal.ja.md) |
 | L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | Excel 報告書と保存済み結果からの再生成を実装。GitLab は完了した回帰の報告書を成果物として保存でき、マウント先を指定すると公開する。[M2 の提案](docs/notes/m2-proposal.ja.md) |
-| M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator と kirimasim の機能カバレッジ（M3b）、Verilator 5.052 と kirimasim の RTL コードカバレッジ（M3c）を集計する。kirimasim のカバレッジには、今のところランナースクリプトが要る。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
+| M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator と kirimasim の機能カバレッジ（M3b）、Verilator 5.052 と kirimasim の RTL コードカバレッジ（M3c）を集計する。計画が kirimasim に直接渡すビルドでは、ランナースクリプトは要らない。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
 | M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` が予算内でシードを探索し、`seeds` が保存済みカバレッジから短い回帰の候補を示す。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
 | M5 | `run --backend slurm` がビルドとテストを配列で実行する。NFS を共有する Linux の 2 ノードで Slurm 23.11.4 を使い、ローカルとの判定の一致、ワーカーの障害と復旧を検証済み。[M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 | M6 | `triage` は失敗を症状ごとにまとめる。`wave-diff` は VCD または FST の最初の観測差を求め、その時刻に合わせて二つのファイルを Surfer で開ける。`view` は失敗の波形を開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) · [M6e の 2 波形表示](docs/notes/m6e-paired-surfer-proposal.ja.md) · [M6f の FST 比較](docs/notes/m6f-fst-comparison-proposal.ja.md) |
@@ -382,6 +382,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | `docs/images/` | 文書で使う図。英語版と日本語版がある |
 | `examples/lsi-verification-handbook/` | 受入用の計画の生成スクリプトとその説明 |
 | `examples/kirimasim-tests/` | テストごとに 1 つのジョブを持つ kirimasim-tests の計画の生成スクリプトとその説明 |
+| `examples/fifo-coverage/` | FIFO の例。ランナーなしで、シードのラウンドを重ねて kirimasim のカバレッジの目標に届く |
 | `examples/report-template/` | 報告書のテンプレートと、その欄の埋め方 |
 | `tests/` | コマンド、生成スクリプト、検査の単体テスト |
 | `src/kirimasim_regress/` | パッケージと、そのコマンド `kirimasim-regress` |

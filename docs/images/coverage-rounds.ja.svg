@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="408" viewBox="0 0 800 408">
+  <title id="title">目標に届くまで、シードのラウンドを重ねる</title>
+  <desc id="desc">上の段は流れ。計画の目標と予算から始まる。1 ラウンドのシードは始める前に決め、すべての実行が終わるのを待つ。合格した実行のカバレッジを足し、すべての目標に届けば止まる。届かず予算が残っていれば、次のラウンドに進む。下の段は examples/fifo-coverage の結果。1 ラウンドは 3 回の実行で、到達した目標は 5 つのうち、ラウンド 1 から 3 で 2、4 で 4、5 で 5。15 回の実行で終わった。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="407" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">目標に届くまで、シードのラウンドを重ねる</text>
+  <rect x="20" y="62" width="178" height="68" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="90" class="step">計画</text>
+  <text x="34" y="114" class="small">目標と予算</text>
+  <path d="M198 96H213" class="arrow"/>
+  <rect x="214" y="62" width="178" height="68" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="90" class="step">1 ラウンド</text>
+  <text x="228" y="114" class="small">シードは先に決める</text>
+  <path d="M392 96H407" class="arrow"/>
+  <rect x="408" y="62" width="178" height="68" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="422" y="90" class="step">カバレッジを足す</text>
+  <text x="422" y="114" class="small">合格した実行だけ</text>
+  <path d="M586 96H601" class="arrow"/>
+  <rect x="602" y="62" width="178" height="68" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="616" y="90" class="step">全目標に到達？</text>
+  <text x="616" y="114" class="small">はい：止まる</text>
+  <path d="M691 130V160H303V131" class="arrow"/>
+  <text x="497" y="154" text-anchor="middle" class="tiny">いいえ、予算あり：次のラウンド</text>
+  <text x="20" y="204" class="step">examples/fifo-coverage：到達した目標（全 5 つ）</text>
+  <path d="M20 350H780" class="line"/>
+  <rect x="48" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="92" y="298" text-anchor="middle" class="step">2</text>
+  <text x="92" y="371" text-anchor="middle" class="small">ラウンド 1</text>
+  <text x="92" y="391" text-anchor="middle" class="tiny">計 3 回</text>
+  <rect x="198" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="242" y="298" text-anchor="middle" class="step">2</text>
+  <text x="242" y="371" text-anchor="middle" class="small">ラウンド 2</text>
+  <text x="242" y="391" text-anchor="middle" class="tiny">計 6 回</text>
+  <rect x="348" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="392" y="298" text-anchor="middle" class="step">2</text>
+  <text x="392" y="371" text-anchor="middle" class="small">ラウンド 3</text>
+  <text x="392" y="391" text-anchor="middle" class="tiny">計 9 回</text>
+  <rect x="498" y="262" width="88" height="88" fill="#84aabc"/>
+  <text x="542" y="254" text-anchor="middle" class="step">4</text>
+  <text x="542" y="371" text-anchor="middle" class="small">ラウンド 4</text>
+  <text x="542" y="391" text-anchor="middle" class="tiny">計 12 回</text>
+  <rect x="648" y="240" width="88" height="110" fill="#5d9b84"/>
+  <text x="692" y="232" text-anchor="middle" class="step">5</text>
+  <text x="692" y="371" text-anchor="middle" class="small">ラウンド 5</text>
+  <text x="692" y="391" text-anchor="middle" class="tiny">計 15 回</text>
+</svg>

@@ -48,13 +48,44 @@ def point_rows(points):
     return [dict(asdict(point), hits=count) for point, count in sorted(points.items())]
 
 
-def observation(run, configuration=None, version=None, simulator="verilator"):
+def observation(run, configuration=None, version=None, simulator="verilator", origin="manifest"):
     return {"item": run.item, "test": run.test, "seed": run.seed, "attempt": run.attempt, "diagnostic": run.wave,
-            "result": run.klass, "origin": "manifest", "simulator": simulator, "configuration": configuration,
+            "result": run.klass, "origin": origin, "simulator": simulator, "configuration": configuration,
             "version": version, "cases": [], "errors": [], "incomplete": False}
 
 
-def observe(run, directory, *, code=False, files=None):
+def kirimasim_builds(model):
+    return {build["name"].casefold(): build["name"] for build in model["build"] if build.get("simulator") == "kirimasim"}
+
+
+def observe_build(run, directory, build, files, kind):
+    """The observation of a build that the plan gives to kirimasim itself. Its result file lies in the attempt. Nothing
+    of a run that did not pass is counted, so what is wrong with its files is not reported beside its verdict."""
+    def row(*fields):
+        return observation(*fields, origin="build")
+
+    found, sources = row(run, build, files.version, "kirimasim"), {}
+    if run.start is None or run.directory is None:
+        return [(found, sources)]
+    case = {"configuration": build, "case": run.test, "kind": "functional", "result": run.klass, "run": "result.json"}
+    try:
+        attempt = run.directory.resolve()
+        if not attempt.is_relative_to(directory):
+            raise ValueError("the attempt is outside the regression")
+        found, sources = kirimasim_coverage.observe(run, directory, attempt, {"cases": [case]}, row, files, kind)[build]
+        found["version"] = found["version"] or files.version
+    except (OSError, ValueError, RuntimeError) as error:
+        found["errors"].append(str(error))
+        found["incomplete"] = not run.wave and run.klass == "pass"
+    if run.klass != "pass":
+        found["errors"].clear()
+    return [(found, sources)]
+
+
+def observe(run, directory, *, code=False, files=None, builds=None):
+    """builds has the names of the plan's own builds for kirimasim."""
+    if build := (builds or {}).get(run.spec.get("build", "").casefold()):
+        return observe_build(run, directory, build, files, "code" if code else "functional")
     source = run.spec.get("code_coverage" if code else "functional_coverage")
     declared = source.get("builds", []) if code and source else []
     if code and not declared and "build" in run.spec:
@@ -187,10 +218,10 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
             "interrupted": interrupted, "goals": [], "measurements": [], "observations": []}
     by_item, sources = defaultdict(list), {}
     merger, files = VerilatorMerge(command), files or kirimasim_coverage.Files(code=False)
-    point_sets = files.sets["functional"].rows
+    point_sets, builds = files.sets["functional"].rows, kirimasim_builds(model)
     for run in sorted(attempts, key=lambda row: (row.order, row.seed is not None, row.seed or 0, row.attempt)):
         if run.kind == "test" and run.item in requirements:
-            for row, cases in observe(run, directory, files=files):
+            for row, cases in observe(run, directory, files=files, builds=builds):
                 data["observations"].append(row)
                 index = len(data["observations"])
                 by_item[run.item].append((index, row))
@@ -201,9 +232,11 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
             if not required:
                 continue
             for group, primary, diagnostics in scopes(by_item[item], over):
-                _, configuration, simulator, version, test, seed = group
+                origin, configuration, simulator, version, test, seed = group
                 scope = {"item": item, "over": over, "configuration": configuration, "simulator": simulator,
                          "version": version, "test": test, "seed": seed}
+                if origin == "build":  # a runner can use the name of a build of the plan for its own configuration
+                    scope["origin"] = origin
                 if simulator == "kirimasim":
                     chosen, counts, fingerprint, error = kirimasim_coverage.measure(primary, sources, "functional")
                     points = [] if chosen is None else point_sets[chosen]

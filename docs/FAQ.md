@@ -235,7 +235,7 @@ Write the exclusion in the plan, with its reason, its evidence and the person wh
 
 ### Can kirimasim measure code coverage?
 
-Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool reads all of them for runner scripts, and judges the goals of the plan with them. [How a code goal is counted](PLAN.md#kirimasim-code-coverage-and-approved-exclusions) · [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
+Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool reads all of them, for runner scripts and for the builds of the plan, and judges the goals of the plan with them. [Coverage without a runner](PLAN.md#coverage-without-a-runner) · [How a code goal is counted](PLAN.md#kirimasim-code-coverage-and-approved-exclusions) · [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
 
 ### Why is a code coverage goal of kirimasim not measured?
 
@@ -243,12 +243,13 @@ The line of the goal in `summary.md` has a note, or the build has an error below
 
 | Text | What to do |
 | --- | --- |
-| `the file has no code coverage` | Start kirimasim with `--code-coverage=<kinds>` |
+| `the file has no code coverage` | Let the runner start kirimasim with `--code-coverage=<kinds>`. For a build of the plan the tool adds it |
 | `the runs did not measure expr` | Add the kind to `--code-coverage`. `expr` is `expression` there, and both FSM kinds are `fsm` |
 | `the runs measured only tb.dut.u_core` | Widen `--coverage-scope`, or take a scope inside it for the goal |
-| `the source of tb.dut has no name` | Give `--coverage-root` the directory above the sources |
+| `the source of tb.dut has no name` | Give `--coverage-root` the directory above the sources, in the runner or in the options of the build |
 | `no point lies in the scope and the sources` | Compare the scope and the patterns of `sources` with the paths in `coverage/code.json` |
 | `different versions for this build` | Run the whole build again with one version of kirimasim |
+| `the runs measured different kinds, scopes or points` | Look for a build that loads a saved design, and for runs with other parameters |
 | `different designs or measuring options in the scope` | Give all runs of a build the same sources, parameters and coverage options |
 
 ### When does seed exploration stop?

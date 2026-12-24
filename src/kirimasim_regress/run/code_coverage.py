@@ -9,7 +9,7 @@ import json
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.run import kirimasim_coverage
-from kirimasim_regress.run.functional_coverage import measure, observe, point_rows, saved_points, valid_point_sets
+from kirimasim_regress.run.functional_coverage import kirimasim_builds, measure, observe, point_rows, saved_points, valid_point_sets
 from kirimasim_regress.run.log_coverage import STATES
 from kirimasim_regress.run.rtl_counters import matching_exclusions, merge_code, score
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge
@@ -95,10 +95,10 @@ def collect(model, attempts, directory, partial, interrupted, command, files=Non
             "interrupted": interrupted, "unselected_builds": [], "goals": [], "measurements": [], "observations": []}
     by_build, sources = defaultdict(list), {}
     merger, files = VerilatorMerge(command), files or kirimasim_coverage.Files(functional=False)
-    sets = files.sets["code"]
+    sets, builds = files.sets["code"], kirimasim_builds(model)
     for run in sorted(attempts, key=lambda row: (row.order, row.seed is not None, row.seed or 0, row.attempt)):
         if run.kind == "test" and any(build in requirements for build in declared_builds(run)):
-            for row, cases in observe(run, directory, code=True, files=files):
+            for row, cases in observe(run, directory, code=True, files=files, builds=builds):
                 build = row["configuration"]
                 if build in requirements:
                     data["observations"].append(row)

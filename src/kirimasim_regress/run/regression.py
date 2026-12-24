@@ -154,6 +154,11 @@ def is_selected(item, test, merged, options):
             or bool(set(merged.get("tags", [])) & set(options.tags)))
 
 
+def error_source(row):
+    seed = "" if row["seed"] is None else f" seed {row['seed']}"
+    return f"{row['test']}{seed} attempt {row['attempt']}"
+
+
 class Regression:
     def __init__(self, plan, settings, options, out=print):
         self.plan, self.settings, self.options, self.say = plan, settings, options, out
@@ -178,6 +183,7 @@ class Regression:
         self.functional_coverage = None
         self.code_coverage = None
         self.kirimasim_files = None
+        self.functional_goals = functional_coverage.requirements_for(self.model) if options.coverage else {}
         self.design_fingerprints = {}
         self.experiment_notes = []
         self.slurm = None
@@ -263,6 +269,13 @@ class Regression:
     def words(self, template, **names):
         return [self.fill(word, **names) for word in shlex.split(template)]
 
+    def measured_goals(self, run):
+        """The code goals of the build of a run that has to measure coverage, or None when no goal needs its coverage."""
+        if not self.options.coverage:
+            return None
+        goals = [goal for goal in self.model.get("coverage", {}).get("code", []) if goal["build"] == run.build["name"]]
+        return goals if goals or run.item in self.functional_goals else None
+
     def prepare(self, run):
         """The command, the settings files and the parameters of a run; or its class if it cannot start."""
         spec = run.spec
@@ -295,7 +308,8 @@ class Regression:
         run.directory = self.options.out / "runs" / run.test / run.seed_name / f"attempt-{run.attempt}"
         run.timeout = v.seconds(spec["timeout"]) if "timeout" in spec else None
         if run.adapter is not None:
-            command = run.adapter.run_command(run, run.build, self.build_directory(run.build), self.root, self.fill)
+            command = run.adapter.run_command(run, run.build, self.build_directory(run.build), self.root, self.fill,
+                                              self.measured_goals(run))
         else:
             script = self.root / self.fill(spec["script"])
             if "interpreter" in spec:
@@ -471,11 +485,12 @@ class Regression:
         options = self.options
         self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                              self.partial, self.interrupted)
-        functional_goals = functional_coverage.requirements_for(self.model)
+        functional_goals = self.functional_goals
         code_goals = self.model.get("coverage", {}).get("code")
         merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
         # Kept between the rounds of an exploration, so that a file of kirimasim is read once.
-        self.kirimasim_files = self.kirimasim_files or kirimasim_coverage.Files(bool(functional_goals), bool(code_goals))
+        self.kirimasim_files = self.kirimasim_files or kirimasim_coverage.Files(
+            bool(functional_goals), bool(code_goals), simulators.get("kirimasim"))
         if functional_goals:
             self.functional_coverage = functional_coverage.collect(
                 self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool,
@@ -748,7 +763,7 @@ class Regression:
                     lines.append(f"- {goal['item']} / {goal['goal']}{suffix} — "
                                  f"{goal['status']}, {goal['counted']} of {goal['required']} hits")
             for _, row, error in log_coverage.errors(self.coverage):
-                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+                lines.append(f"- {error_source(row)} — {error}")
             lines += ["", f"[Saved log coverage]({log_coverage.FILE})"]
         if self.functional_coverage is not None:
             evidence = self.functional_coverage
@@ -772,7 +787,7 @@ class Regression:
                 lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
                              f"{point['hierarchy']} — {point['hits']}{needed} hits")
             for _, row, error in log_coverage.errors(evidence):
-                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+                lines.append(f"- {error_source(row)} — {error}")
             lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]
         if self.code_coverage is not None:
             evidence = self.code_coverage
@@ -784,7 +799,7 @@ class Regression:
                 if measurement["error"]:
                     lines.append(f"- {measurement['build']} — {measurement['error']}")
             for _, row, error in log_coverage.errors(evidence):
-                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
+                lines.append(f"- {error_source(row)} — {error}")
             lines += ["", f"[Saved RTL coverage]({code_coverage.FILE})"]
         if self.experiment_notes:
             lines += ["", "## Experiment evidence", ""]

@@ -16,7 +16,7 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 ## Development progress
 
-![As of 2026-12-24, M0 to M8 are implemented, but for four open points: the coverage of builds that the plan gives to kirimasim itself, exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
+![As of 2026-12-24, M0 to M8 are implemented, but for three open points: exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
 
 There is no release yet. Use a commit of `main` and pin it. [Review of 2026-12-24, with the findings that are open](docs/notes/review-2026-12-24.md) · [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
@@ -37,7 +37,7 @@ A change that fixes one thing can break another. A bug fix, an optimization for 
 - Judge each run by written rules only: the accepted exit codes, the required and forbidden log patterns, and the JUnit file of a runner script. Skipped tests, known failures and partial runs are shown as what they are and never counted as passes (M1).
 - Take what differs between machines, such as where a simulator is, from a configuration file, so that a plan holds no path of one machine (M1).
 - Record what it takes to reproduce each run: the command line, the seed, the simulator and tool versions, the times and a fingerprint of the design (M1).
-- Write the results into a copy of the plan's workbook or a team's report template, which CI places in a shared folder (M2), count the coverage of Verilator and of goals in the log from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
+- Write the results into a copy of the plan's workbook or a team's report template, which CI places in a shared folder (M2), count the coverage of kirimasim, of Verilator and of goals in the log from passing runs only and kind by kind (M3), and explore new seeds until the goals are met (M4).
 - Run the jobs of a regression on a cluster with Slurm (M5).
 - Group failures by symptom, compare two regressions, open the waveform of a failure in Surfer, and find the first failing commit (M4 and M6).
 - Judge numbers that a runner measured against limits (M7), and the answers of a formal tool against rules (M8).
@@ -354,7 +354,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 
 ## Milestones
 
-![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from the coverage of builds that the plan gives to kirimasim itself and the features of M6 that use kirimasim P9 and P11.](docs/images/milestones.svg)
+![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from the features of M6 that use kirimasim P9 and P11.](docs/images/milestones.svg)
 
 | Milestone | Scope and state |
 | --- | --- |
@@ -362,7 +362,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner. M1a, reading and checking plans, M1b, running runner-script tests, M1c, judging and the adapters of Icarus Verilog and kirimasim, and M1d, the TOML copy of a workbook, were implemented on 2026-12-01, and the acceptance runs of M1e agree job by job with the corpus's reference runner ([record](docs/notes/m1e-acceptance.md)); the maintainer accepted M1 on 2026-12-01. The tool also runs kirimasim's own suite, kirimasim-tests, one job for each of its 22,773 tests, with the result of its nightly for each ([record](docs/notes/m1e-kirimasim-tests.md)). [M1a](docs/notes/m1a-proposal.md) · [M1b](docs/notes/m1b-proposal.md) · [M1c](docs/notes/m1c-proposal.md) · [M1d](docs/notes/m1d-proposal.md) |
 | L1 and L2 | The local GitLab checks matched GitHub on Linux and macOS. The Linux acceptance regressions matched their references and kept the JUnit results and full artifacts. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
-| M3 | `run --coverage` collects named log goals (M3a), functional coverage of Verilator and kirimasim (M3b) and RTL code coverage of Verilator 5.052 and kirimasim (M3c). The coverage of kirimasim needs a runner script for now. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
+| M3 | `run --coverage` collects named log goals (M3a), functional coverage of Verilator and kirimasim (M3b) and RTL code coverage of Verilator 5.052 and kirimasim (M3c). The builds that the plan gives to kirimasim need no runner script for it. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
 | M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` runs builds and tests in Slurm arrays. The backend matched local verdicts across two Linux nodes sharing NFS with Slurm 23.11.4. Worker loss and recovery were checked. [M5a command transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
 | M6 | `triage` groups failure symptoms. `wave-diff` finds the first observed difference in VCD or FST and can open both files in Surfer at that time. `view` opens a saved failure, and `bisect` finds where it began in Git history. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) · [M6b VCD comparison](docs/notes/m6b-wave-diff-proposal.md) · [M6c Surfer](docs/notes/m6c-surfer-view-proposal.md) · [M6d bisection](docs/notes/m6d-bisect-proposal.md) · [M6e paired views](docs/notes/m6e-paired-surfer-proposal.md) · [M6f FST comparison](docs/notes/m6f-fst-comparison-proposal.md) |
@@ -382,6 +382,7 @@ The design plan gives the acceptance criteria for each milestone and lists the d
 | `docs/images/` | The diagrams of the documents, in English and Japanese |
 | `examples/lsi-verification-handbook/` | The generator of the acceptance plan, and its guide |
 | `examples/kirimasim-tests/` | The generator of the plan of kirimasim-tests, one job for each test, and its guide |
+| `examples/fifo-coverage/` | A FIFO whose coverage goals are reached in rounds of seeds on kirimasim, without a runner |
 | `examples/report-template/` | A report template, and how its fields are filled |
 | `tests/` | Unit tests of the command, the generator and the checks |
 | `src/kirimasim_regress/` | The package and its command `kirimasim-regress` |

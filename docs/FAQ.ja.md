@@ -235,7 +235,7 @@ UVM が最後に出す要約には `UVM_ERROR :    0` と `UVM_FATAL :    0` と
 
 ### kirimasim でコードカバレッジを計測できますか？
 
-できます。0.6.2 で行、分岐、トグルが、0.7.1 で式と FSM が加わりました。すべて、カバーグループや cover 文と一緒に 1 つのファイルに書かれます。このツールは、ランナースクリプトの分について、そのすべてを読み、計画の目標を判定します。[コードの目標の数え方](PLAN.ja.md#kirimasim-のコードカバレッジと承認済み除外) · [このツールが求めるもの](PLAN.ja.md#このツールが-kirimasim-のコードカバレッジに求めるもの) · [指摘 F4](notes/review-2026-12-24.ja.md#f4kirimasim-のカバレッジ)
+できます。0.6.2 で行、分岐、トグルが、0.7.1 で式と FSM が加わりました。すべて、カバーグループや cover 文と一緒に 1 つのファイルに書かれます。このツールは、ランナースクリプトの分も計画のビルドの分も、そのすべてを読み、計画の目標を判定します。[ランナーなしのカバレッジ](PLAN.ja.md#ランナーなしのカバレッジ) · [コードの目標の数え方](PLAN.ja.md#kirimasim-のコードカバレッジと承認済み除外) · [このツールが求めるもの](PLAN.ja.md#このツールが-kirimasim-のコードカバレッジに求めるもの) · [指摘 F4](notes/review-2026-12-24.ja.md#f4kirimasim-のカバレッジ)
 
 ### kirimasim のコードカバレッジの目標が「未計測」になるのはなぜですか？
 
@@ -243,12 +243,13 @@ UVM が最後に出す要約には `UVM_ERROR :    0` と `UVM_FATAL :    0` と
 
 | 表示 | すること |
 | --- | --- |
-| `the file has no code coverage` | kirimasim に `--code-coverage=<kinds>` を付ける |
+| `the file has no code coverage` | ランナーが kirimasim に `--code-coverage=<kinds>` を付ける。計画のビルドでは、ツールが付ける |
 | `the runs did not measure expr` | `--code-coverage` にその種類を足す。`expr` は `expression`、2 つの FSM の種類は `fsm` と書く |
 | `the runs measured only tb.dut.u_core` | `--coverage-scope` を広げるか、その内側の範囲を目標にする |
-| `the source of tb.dut has no name` | `--coverage-root` に、ソースより上のディレクトリを渡す |
+| `the source of tb.dut has no name` | `--coverage-root` に、ソースより上のディレクトリを渡す。ランナーか、ビルドのオプションに書く |
 | `no point lies in the scope and the sources` | 範囲と `sources` のパターンを、`coverage/code.json` のパスと見比べる |
 | `different versions for this build` | ビルド全体を、kirimasim の 1 つの版で実行し直す |
+| `the runs measured different kinds, scopes or points` | 保存した設計を読むビルドや、パラメータの違う実行がないかを見る |
 | `different designs or measuring options in the scope` | 1 つのビルドの実行で、ソース、パラメータ、カバレッジのオプションをそろえる |
 
 ### シードの探索はいつ止まりますか？

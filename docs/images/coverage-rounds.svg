@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="408" viewBox="0 0 800 408">
+  <title id="title">Rounds of seeds until the goals are reached</title>
+  <desc id="desc">The upper row is the flow. It starts from the goals and the budget of the plan. The seeds of a round are fixed before it starts, and all its runs end. The coverage of the passing runs is added. When every goal is reached, the regression stops. Otherwise, while the budget lasts, the next round follows. The lower part is the result of examples/fifo-coverage with three runs in each round: of five goals, two are reached after the rounds 1 to 3, four after round 4 and five after round 5. It ended after 15 runs.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="407" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">Rounds of seeds until the goals are reached</text>
+  <rect x="20" y="62" width="178" height="68" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="90" class="step">Plan</text>
+  <text x="34" y="114" class="small">Goals and budget</text>
+  <path d="M198 96H213" class="arrow"/>
+  <rect x="214" y="62" width="178" height="68" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="90" class="step">One round</text>
+  <text x="228" y="114" class="small">Its seeds are fixed first</text>
+  <path d="M392 96H407" class="arrow"/>
+  <rect x="408" y="62" width="178" height="68" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="422" y="90" class="step">Add the coverage</text>
+  <text x="422" y="114" class="small">Of the passing runs</text>
+  <path d="M586 96H601" class="arrow"/>
+  <rect x="602" y="62" width="178" height="68" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="616" y="90" class="step">All goals reached?</text>
+  <text x="616" y="114" class="small">Yes: stop</text>
+  <path d="M691 130V160H303V131" class="arrow"/>
+  <text x="497" y="154" text-anchor="middle" class="tiny">No, and budget left: next round</text>
+  <text x="20" y="204" class="step">examples/fifo-coverage: goals reached, of 5</text>
+  <path d="M20 350H780" class="line"/>
+  <rect x="48" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="92" y="298" text-anchor="middle" class="step">2</text>
+  <text x="92" y="371" text-anchor="middle" class="small">Round 1</text>
+  <text x="92" y="391" text-anchor="middle" class="tiny">3 runs</text>
+  <rect x="198" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="242" y="298" text-anchor="middle" class="step">2</text>
+  <text x="242" y="371" text-anchor="middle" class="small">Round 2</text>
+  <text x="242" y="391" text-anchor="middle" class="tiny">6 runs</text>
+  <rect x="348" y="306" width="88" height="44" fill="#84aabc"/>
+  <text x="392" y="298" text-anchor="middle" class="step">2</text>
+  <text x="392" y="371" text-anchor="middle" class="small">Round 3</text>
+  <text x="392" y="391" text-anchor="middle" class="tiny">9 runs</text>
+  <rect x="498" y="262" width="88" height="88" fill="#84aabc"/>
+  <text x="542" y="254" text-anchor="middle" class="step">4</text>
+  <text x="542" y="371" text-anchor="middle" class="small">Round 4</text>
+  <text x="542" y="391" text-anchor="middle" class="tiny">12 runs</text>
+  <rect x="648" y="240" width="88" height="110" fill="#5d9b84"/>
+  <text x="692" y="232" text-anchor="middle" class="step">5</text>
+  <text x="692" y="371" text-anchor="middle" class="small">Round 5</text>
+  <text x="692" y="391" text-anchor="middle" class="tiny">15 runs</text>
+</svg>
