@@ -162,7 +162,7 @@ def add_sheet(sections, groups, occupied=()):
 
 def describe(triage):
     groups = triage["groups"]
-    lines = [f"{len(groups)} failure groups in {triage['regression']['directory']}"]
+    lines = [f"{len(groups)} failure group{'' if len(groups) == 1 else 's'} in {triage['regression']['directory']}"]
     for group in groups:
         sample = group["representative"]
         first = group["first_seen"]

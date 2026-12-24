@@ -100,7 +100,7 @@ kirimasim-regress report out/first
 Seeds 2, 5 and 6 fail, so `run` ends with exit code 1. `triage` finds that the three have one symptom:
 
 ```text
-1 failure groups in out/first
+1 failure group in out/first
 - 998e091c300e fail, 3 — ERROR: <number> + <number> does not fit eight bits
   First observed 2026-12-24T00:18:50Z in out/first
   SUM-001 / sum_random / 2 / attempt 1

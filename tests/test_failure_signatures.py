@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from kirimasim_regress import cli  # noqa: E402
-from kirimasim_regress.failure_signatures import GROUP_SHEET, add_sheet, group_failures  # noqa: E402
+from kirimasim_regress.failure_signatures import GROUP_SHEET, add_sheet, describe, group_failures  # noqa: E402
 from kirimasim_regress.report_workbook import FAILURE  # noqa: E402
 
 PLAN = """
@@ -118,6 +118,8 @@ class FailureSignatureTests(unittest.TestCase):
         self.assertIn("/tmp/new_tree/", combined["representative"]["message"])
         self.assertTrue((current / combined["representative"]["log"]).is_file())
         self.assertEqual(saved["groups"][2]["known_issue"], "issue 9")
+        self.assertTrue(describe(saved)[0].startswith("3 failure groups in "))
+        self.assertTrue(describe({**saved, "groups": saved["groups"][:1]})[0].startswith("1 failure group in "))
         for directory in (earlier, current):
             status, _, error = self.invoke("report", directory)
             self.assertEqual(status, 0, error)

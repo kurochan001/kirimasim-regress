@@ -100,7 +100,7 @@ kirimasim-regress report out/first
 シード 2、5、6 が失敗するので、`run` は終了コード 1 で終わります。`triage` を使うと、3 件が同じ症状だと分かります。
 
 ```text
-1 failure groups in out/first
+1 failure group in out/first
 - 998e091c300e fail, 3 — ERROR: <number> + <number> does not fit eight bits
   First observed 2026-12-24T00:18:50Z in out/first
   SUM-001 / sum_random / 2 / attempt 1

@@ -537,7 +537,8 @@ class Regression:
                 if job is not None and job.klass != "pass":
                     pending.remove(run)
                     run.klass = "fail" if job.klass == "fail" else ("not run" if job.klass == "not run" else "error")
-                    run.reason, run.first_error = f"build {job.reason}".strip(), job.first_error
+                    run.reason = job.reason if job.reason.startswith("build") else f"build {job.reason}".strip()
+                    run.first_error = job.first_error
                     self.record(run)
             templates = ({run.test: run for run in pending if isinstance(run.spec.get("seeds"), int)}
                          if self.exploration else {})

@@ -154,7 +154,7 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(found["finish"], ("pass", "", ""))
         self.assertEqual(found["fatal"], ("fail", "exit code 1", "FATAL: fatal.sv:1: bad"))
         self.assertEqual(found["error"], ("fail", "error message", "ERROR: error.sv:1: oops"))
-        self.assertEqual(found["broken"][:2], ("fail", "build build failed"))
+        self.assertEqual(found["broken"][:2], ("fail", "build failed"))
         self.assertIn("error: Could not find variable x", found["broken"][2])
         self.assertEqual(rows["broken_tb/build"]["class"], "fail")
         cases = {c.get("name"): c for c in ET.parse(out / "junit.xml").getroot().iter("testcase")}
