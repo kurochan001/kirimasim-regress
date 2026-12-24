@@ -101,11 +101,15 @@ id = "FIFO-001"
 
 
 def alive(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    return True
+    """Whether a process still runs. A zombie has ended, and stays only until its parent or PID 1 asks for its status."""
+    if sys.platform.startswith("linux"):
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace").rpartition(")")[2].split()[0]
+        except (FileNotFoundError, ProcessLookupError):
+            return False
+    else:
+        state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return bool(state) and state[0] not in "ZX"
 
 
 class RunTests(unittest.TestCase):
@@ -439,6 +443,21 @@ first_error_pattern = "^different line$"
         self.assertIn("pass 1  fail 0  error 0  timeout 1", stdout)
         self.assertTrue(pids.exists(), "the stop handler did not start its child")
         self.assertFalse(alive(int(pids.read_text())), "the child in a new session outlived its job")
+
+    def test_a_zombie_counts_as_an_ended_process(self):
+        process = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+        try:
+            self.assertTrue(alive(process.pid))
+            process.stdin.write(b"\n")
+            process.stdin.close()
+            deadline = time.monotonic() + 15
+            while alive(process.pid) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            os.kill(process.pid, 0)  # nobody has asked for its status, so its number is still taken
+            self.assertFalse(alive(process.pid))
+        finally:
+            process.kill()
+            process.wait(timeout=15)
 
     def test_stop_signals_group_members_once_and_also_signals_escaped_children(self):
         with (patch("os.getpgid", side_effect=[10, 10, 30]), patch("os.killpg") as kill_group,
