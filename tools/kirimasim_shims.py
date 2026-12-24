@@ -46,8 +46,13 @@ def write(root, kirimasim, out, command_timeout):
     events = out / "events"
     events.mkdir()
     version = subprocess.check_output([binary, "--version"], text=True, timeout=30, cwd=out).strip()
-    config = dict(binary=str(binary), binary_sha256=corpus.digest(binary), version=version, events=str(events),
-                  timeout=command_timeout)
+    # Since 025dfa7 the corpus also compares the identity of the binary, and its binary_config records it.
+    # The pinned 2a9aa2f has no such function and reads the path and the SHA-256 alone.
+    if hasattr(corpus, "binary_config"):
+        config = corpus.binary_config(binary)
+    else:
+        config = dict(binary=str(binary), binary_sha256=corpus.digest(binary))
+    config.update(version=version, events=str(events), timeout=command_timeout)
     corpus.write(out / "adapter.json", config)
     for name, mode in (("iverilog", "compile"), ("vvp", "run")):
         corpus.write_shim(binary.parent / name, mode)
