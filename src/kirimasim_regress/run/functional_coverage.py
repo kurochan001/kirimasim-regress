@@ -54,13 +54,13 @@ def observation(run, configuration=None, version=None, simulator="verilator"):
             "version": version, "cases": [], "errors": [], "incomplete": False}
 
 
-def observe(run, directory, *, code=False, point_sets=None):
+def observe(run, directory, *, code=False, files=None):
     source = run.spec.get("code_coverage" if code else "functional_coverage")
     declared = source.get("builds", []) if code and source else []
     if code and not declared and "build" in run.spec:
         declared = [run.build["name"] if run.build else run.spec["build"]]
     # Without a manifest nobody has said yet which simulator ran.
-    waiting = [(observation(run, build, simulator="verilator" if code else "unknown"), {}) for build in (declared or [None])]
+    waiting = [(observation(run, build, simulator="unknown"), {}) for build in (declared or [None])]
     if run.start is None or run.directory is None:
         return waiting
     kind = "code" if code else "functional"
@@ -73,9 +73,8 @@ def observe(run, directory, *, code=False, point_sets=None):
             raise ValueError("attempt output is outside the regression")
         data = json.loads(file_inside(out, source["manifest"]).read_text(encoding="utf-8"))
         if isinstance(data, dict) and data.get("schema") == kirimasim_coverage.MANIFEST_SCHEMA:
-            if code:
-                raise ValueError("the RTL coverage of kirimasim is not read yet")
-            return kirimasim_coverage.observe(run, directory, out, data, observation, point_sets)
+            configurations = kirimasim_coverage.observe(run, directory, out, data, observation, files, kind, declared)
+            return with_missing_builds(run, configurations, declared)
         manifest, cases = read_manifest(data, CODE_MANIFEST_SCHEMA if code else MANIFEST_SCHEMA)
         version = manifest["version"]
         source_root = manifest.get("source_root")
@@ -112,9 +111,15 @@ def observe(run, directory, *, code=False, point_sets=None):
             entry["points"] = point_rows(points)
             if credited:
                 sources[path] = (case["fingerprint"], points)
+    return with_missing_builds(run, configurations, declared)
+
+
+def with_missing_builds(run, configurations, declared):
+    """The observations of a manifest, with one that says so for each declared build without a case."""
+    found = next(row for row, _ in configurations.values())
     for build in declared:
         if build not in configurations:
-            row = observation(run, build, version)
+            row = observation(run, build, found["version"], found["simulator"])
             row["errors"].append("no case is present for this declared build")
             row["incomplete"] = not run.wave and run.klass == "pass"
             configurations[build] = (row, {})
@@ -177,14 +182,15 @@ def requirements_for(model):
             if (functional := goal_specs(item["coverage"]["goals"])[1])}
 
 
-def collect(model, requirements, attempts, directory, partial, interrupted, command):
+def collect(model, requirements, attempts, directory, partial, interrupted, command, files=None):
     data = {"schema": SCHEMA, "kind": "functional", "plan_digest": digest(model), "partial": partial,
             "interrupted": interrupted, "goals": [], "measurements": [], "observations": []}
     by_item, sources = defaultdict(list), {}
-    merger, point_sets = VerilatorMerge(command), kirimasim_coverage.PointSets()
+    merger, files = VerilatorMerge(command), files or kirimasim_coverage.Files(code=False)
+    point_sets = files.sets["functional"].rows
     for run in sorted(attempts, key=lambda row: (row.order, row.seed is not None, row.seed or 0, row.attempt)):
         if run.kind == "test" and run.item in requirements:
-            for row, cases in observe(run, directory, point_sets=point_sets):
+            for row, cases in observe(run, directory, files=files):
                 data["observations"].append(row)
                 index = len(data["observations"])
                 by_item[run.item].append((index, row))
@@ -199,8 +205,8 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
                 scope = {"item": item, "over": over, "configuration": configuration, "simulator": simulator,
                          "version": version, "test": test, "seed": seed}
                 if simulator == "kirimasim":
-                    chosen, counts, fingerprint, error = kirimasim_coverage.measure(primary, sources)
-                    points = [] if chosen is None else point_sets.rows[chosen]
+                    chosen, counts, fingerprint, error = kirimasim_coverage.measure(primary, sources, "functional")
+                    points = [] if chosen is None else point_sets[chosen]
                     groups = {name for selector, name, _ in required if selector == "group"}
                     measured = {"point_set": chosen, "counts": counts, "notes": kirimasim_coverage.notes(points, groups)}
                 else:
@@ -215,16 +221,18 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
                     data["goals"].append({**scope, "selector": selector, "goal": name, "required": minimum,
                                           "counted": count, "total": total, "status": status, "measurement": number})
     if any(row["simulator"] == "kirimasim" for row in data["observations"]):
-        data.update(schema=POINT_SET_SCHEMA, point_sets=point_sets.rows)
+        data["schema"] = POINT_SET_SCHEMA
+        kirimasim_coverage.number_sets(data, point_sets)
     return data
 
 
-def valid_point_sets(data):
-    """Whether the point sets of schema 2 are complete and every row that names one has a count for each point."""
+def valid_point_sets(data, own_fields):
+    """Whether the point sets of schema 2 are complete and every row that names one has a count for each point. own_fields
+    says whether a point has the fields that only its kind of coverage needs."""
     sets = data.get("point_sets")
     if (not isinstance(sets, list) or any(not isinstance(points, list) or not points for points in sets)
         or any(not isinstance(point, dict) or any(not isinstance(point.get(key), str) for key in ("kind", "hierarchy", "source", "label"))
-               or type(point.get("line")) is not int or type(point.get("at_least", 1)) is not int or "group" not in point
+               or any(type(point.get(key)) is not int for key in ("line", "column")) or not own_fields(point)
                for points in sets for point in points)):
         return False
     rows = [*data["measurements"], *(case for row in data["observations"] for case in row.get("cases", []))]
@@ -268,7 +276,8 @@ def read_saved(directory, plan_digest, required=False):
             raise ValueError(f"{FILE}: invalid functional observation")
         if not isinstance(row.get("cases", []), list) or any(not isinstance(case, dict) for case in row.get("cases", [])):
             raise ValueError(f"{FILE}: invalid functional observation")
-    if data["schema"] == POINT_SET_SCHEMA and not valid_point_sets(data):
+    if data["schema"] == POINT_SET_SCHEMA and not valid_point_sets(
+            data, lambda point: type(point.get("at_least", 1)) is int and "group" in point):
         raise ValueError(f"{FILE}: invalid point set or counts")
     if data["schema"] == SCHEMA and any("point_set" in row for row in data["measurements"]):
         raise ValueError(f"{FILE}: a point set needs schema 2")

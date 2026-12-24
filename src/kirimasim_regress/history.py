@@ -167,7 +167,7 @@ def coverage_index(coverage, kind):
               "code": ("required", "raw_counted", "raw_total", "counted", "total")}
     for goal in (coverage or {}).get("goals", []):
         if kind == "code":
-            key = (goal["build"], goal["scope"], goal["kind"])
+            key = (goal["build"], goal["scope"], goal["kind"], *(["; ".join(goal["sources"])] if "sources" in goal else []))
         else:
             key = tuple(goal.get(field) for field in ("item", "configuration", "over", "test", "seed", "origin", "selector", "goal"))
         tool = (goal.get("simulator", "verilator"), goal.get("version"))
@@ -208,7 +208,7 @@ def coverage_rows(earlier, later):
                 pairs = [(old.get(tool), new.get(tool)) for tool in sorted(set(old) | set(new), key=json.dumps)]
             for left, right in pairs:
                 comparison, reasons = compare_proof(left[1], right[1]) if left and right else ("unverified", ["missing evidence"])
-                names = ("build", "scope", "metric") if kind == "code" else (
+                names = ("build", "scope", "metric", "sources") if kind == "code" else (
                     "item", "configuration", "scope", "test", "seed", "origin", "selector", "goal")
                 yield {"kind": kind, **dict(zip(names, key)), "earlier": left[0] if left else None,
                        "later": right[0] if right else None, "comparison": comparison, "reasons": reasons}
@@ -249,8 +249,8 @@ def describe(comparison):
         for row in records:
             if row["earlier"] == row["later"]:
                 continue
-            name = " / ".join(str(row[key]) for key in ("build", "item", "configuration", "scope", "test", "seed", "metric", "goal")
-                              if row.get(key) is not None)
+            fields = ("build", "item", "configuration", "scope", "sources", "test", "seed", "metric", "goal")
+            name = " / ".join(str(row[key]) for key in fields if row.get(key) is not None)
             values = []
             for side in ("earlier", "later"):
                 goal = row[side]

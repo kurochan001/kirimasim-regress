@@ -87,14 +87,9 @@ raise SystemExit(int(args.problem == "failure" and second))
 '''
 
 
-def content(*args, **extra):
-    return json.dumps(document(*args, **extra)).encode()
-
-
 class ReaderTests(unittest.TestCase):
     def points(self, *args, **extra):
-        _, points, counts = kc.functional_points(content(*args, **extra))
-        return points, counts
+        return kc.functional_points(kc.document(json.dumps(document(*args, **extra))))
 
     def test_a_goal_counts_the_bins_of_the_language(self):
         rows = [*bins(0, [1, 2, 5], at_least=2, default=9), *bins(0, [0, 0], label="helper", point=1, weight=0)]
@@ -138,7 +133,7 @@ class ReaderTests(unittest.TestCase):
             "no functional coverage points": document([], []),
         }.items():
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
-                kc.functional_points(json.dumps(data).encode())
+                kc.functional_points(kc.document(json.dumps(data)))
         empty = dict(good[0], point=1, bins=0, reason="no-bins")
         points, _ = self.points([instance(0, items=2)], good, unmeasured=[empty])
         self.assertEqual(len(points), 2)

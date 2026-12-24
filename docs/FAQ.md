@@ -235,7 +235,21 @@ Write the exclusion in the plan, with its reason, its evidence and the person wh
 
 ### Can kirimasim measure code coverage?
 
-Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool reads the covergroups and the cover statements of that file, for runner scripts. It does not read the code coverage yet, which is the next step of the [proposal](notes/kirimasim-coverage-proposal.md), so a code coverage goal run on kirimasim is "not measured". Until then kirimasim-uvm-template adds up the code coverage itself. [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
+Yes. 0.6.2 added lines, branches and toggles, and 0.7.1 expressions and FSMs. All go into one file with the covergroups and cover statements. This tool reads all of them for runner scripts, and judges the goals of the plan with them. [How a code goal is counted](PLAN.md#kirimasim-code-coverage-and-approved-exclusions) · [What this tool asks of it](PLAN.md#what-this-tool-asks-of-a-code-coverage-in-kirimasim) · [Finding F4](notes/review-2026-12-24.md#f4-the-coverage-of-kirimasim)
+
+### Why is a code coverage goal of kirimasim not measured?
+
+The line of the goal in `summary.md` has a note, or the build has an error below the goals. The usual reasons:
+
+| Text | What to do |
+| --- | --- |
+| `the file has no code coverage` | Start kirimasim with `--code-coverage=<kinds>` |
+| `the runs did not measure expr` | Add the kind to `--code-coverage`. `expr` is `expression` there, and both FSM kinds are `fsm` |
+| `the runs measured only tb.dut.u_core` | Widen `--coverage-scope`, or take a scope inside it for the goal |
+| `the source of tb.dut has no name` | Give `--coverage-root` the directory above the sources |
+| `no point lies in the scope and the sources` | Compare the scope and the patterns of `sources` with the paths in `coverage/code.json` |
+| `different versions for this build` | Run the whole build again with one version of kirimasim |
+| `different designs or measuring options in the scope` | Give all runs of a build the same sources, parameters and coverage options |
 
 ### When does seed exploration stop?
 
@@ -247,7 +261,7 @@ No. `seeds` ranks the passing runs by the goals and points that only they reach,
 
 ### Why did coverage checks fail after the simulator was updated?
 
-The form of a simulator's coverage file can change between versions, while the counts stay right. Two UVM examples of the corpus fail with Verilator 5.054 and pass with 5.052 for this reason: 5.054 writes the name of a covergroup's bin under another key and with another name. The tool reads the coverage files only of the versions it was checked with: functional coverage of Verilator 5.052 and 5.054, and RTL coverage of 5.052. It gives "not measured" for another version, with the version in the report. Results are compared only between runs of the same simulator version. [How coverage is counted](PLAN.md#how-coverage-is-counted) · [The additional check with UVM](PLAN.md#an-additional-check-with-uvm)
+The form of a simulator's coverage file can change between versions, while the counts stay right. Two UVM examples of the corpus fail with Verilator 5.054 and pass with 5.052 for this reason: 5.054 writes the name of a covergroup's bin under another key and with another name. The tool reads the coverage files only of the versions it was checked with: functional coverage of Verilator 5.052 and 5.054, and RTL coverage of 5.052. The files of kirimasim have a format number, and the tool goes by it. It gives "not measured" for another version, with the version in the report. Results are compared only between runs of the same simulator version. [How coverage is counted](PLAN.md#how-coverage-is-counted) · [The additional check with UVM](PLAN.md#an-additional-check-with-uvm)
 
 ## CI and cluster execution
 

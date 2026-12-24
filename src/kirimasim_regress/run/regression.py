@@ -34,7 +34,8 @@ from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import code_coverage, experiment, formal, functional_coverage, log_coverage, measurements
+from kirimasim_regress.run import (code_coverage, experiment, formal, functional_coverage, kirimasim_coverage, log_coverage,
+                                   measurements)
 from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
@@ -176,6 +177,7 @@ class Regression:
         self.coverage = None
         self.functional_coverage = None
         self.code_coverage = None
+        self.kirimasim_files = None
         self.design_fingerprints = {}
         self.experiment_notes = []
         self.slurm = None
@@ -470,13 +472,17 @@ class Regression:
         self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                              self.partial, self.interrupted)
         functional_goals = functional_coverage.requirements_for(self.model)
+        code_goals = self.model.get("coverage", {}).get("code")
         merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
+        # Kept between the rounds of an exploration, so that a file of kirimasim is read once.
+        self.kirimasim_files = self.kirimasim_files or kirimasim_coverage.Files(bool(functional_goals), bool(code_goals))
         if functional_goals:
             self.functional_coverage = functional_coverage.collect(
-                self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
-        if self.model.get("coverage", {}).get("code"):
+                self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool,
+                self.kirimasim_files)
+        if code_goals:
             self.code_coverage = code_coverage.collect(
-                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool)
+                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool, self.kirimasim_files)
 
     def explore(self, templates, simulators):
         count = sum(run.spec["seeds"] for run in templates.values())
@@ -563,8 +569,8 @@ class Regression:
                     if evidence is not None:
                         evidence["interrupted"] = self.interrupted
                         # The long lists of counts beside point_sets would take a line for each number.
-                        indent = None if "point_sets" in evidence else 2
-                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, indent=indent) + "\n")
+                        form = {"separators": (",", ":")} if "point_sets" in evidence else {"indent": 2}
+                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, **form) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -771,11 +777,7 @@ class Regression:
         if self.code_coverage is not None:
             evidence = self.code_coverage
             lines += ["", "## RTL coverage", ""]
-            for goal in evidence["goals"]:
-                lines.append(f"- {goal['build']} / {goal['scope']} / {goal['kind']} — {goal['status']}, "
-                             f"{goal['counted']}/{goal['total']} applicable, {goal['raw_counted']}/{goal['raw_total']} raw")
-                for identifier in goal["missed"]:
-                    lines.append(f"  - Unreached point `{identifier}`")
+            lines.extend(code_coverage.summary_lines(evidence))
             if evidence["unselected_builds"]:
                 lines.append(f"Unselected builds — {', '.join(evidence['unselected_builds'])}")
             for measurement in evidence["measurements"]:

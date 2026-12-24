@@ -48,7 +48,7 @@ class RtlCounterTests(unittest.TestCase):
         points = code_points(path, VERSION, "/design")
         excluded = next(point for point in points if point.line == 6)
         entry = {"kind": "line", "point": excluded.id, "reason": "defensive", "evidence": "review", "approved_by": "owner"}
-        exclusions = matching_exclusions(points, [entry])
+        exclusions = matching_exclusions({point.id: point.kind for point in points}, [entry])
         raw = score(points, "TOP.unit", "line", 100, {})
         self.assertEqual((raw["status"], raw["counted"], raw["total"]), ("not reached", 1, 2))
         reviewed = score(points, "TOP.unit", "line", 100, exclusions)
@@ -57,9 +57,9 @@ class RtlCounterTests(unittest.TestCase):
         self.assertEqual(reviewed["excluded"], [excluded.id])
         self.assertEqual(score(points, "TOP.unit", "toggle", 100, exclusions)["status"], "not measured")
         with self.assertRaisesRegex(ValueError, "unknown branch exclusion"):
-            matching_exclusions(points, [dict(entry, kind="branch")])
+            matching_exclusions({point.id: point.kind for point in points}, [dict(entry, kind="branch")])
         with self.assertRaisesRegex(ValueError, "duplicate exclusion"):
-            matching_exclusions(points, [entry, entry])
+            matching_exclusions({point.id: point.kind for point in points}, [entry, entry])
 
     def test_merge_checks_rtl_counters_through_native_writer(self):
         first = database(self.root / "first.dat", line(1), line(0, number=6))

@@ -4,13 +4,13 @@
 """Identify, merge and filter native RTL points without equating coverage kinds."""
 
 from dataclasses import dataclass
-from functools import partial
+from functools import cache, partial
 from hashlib import sha256
 import json
 from pathlib import PurePosixPath
 import re
 
-from kirimasim_regress.plan.rtl_goals import KINDS
+from kirimasim_regress.plan.rtl_goals import KINDS, source_pattern
 from kirimasim_regress.run.verilator_coverage import records, release
 
 
@@ -72,8 +72,8 @@ def merge_code(merger, sources, version, source_root):
     return merger.merge(sources, version, read=partial(code_points, source_root=source_root), kind="RTL")
 
 
-def matching_exclusions(points, entries):
-    available = {point.id: point.kind for point in points}
+def matching_exclusions(available, entries):
+    """The approved exclusions by their point. available has the kind of each point that can be excluded."""
     found = {}
     for entry in entries:
         identifier = entry["point"]
@@ -85,9 +85,22 @@ def matching_exclusions(points, entries):
     return found
 
 
-def score(points, scope, kind, minimum, excluded):
+def selector(scope, sources=()):
+    """Whether an instance and its source file lie in a code goal. The answers are kept, as a design has few instances and
+    files for its many points."""
+    patterns = [source_pattern(text) for text in sources]
+
+    @cache
+    def fits(hierarchy, source):
+        return ((hierarchy == scope or hierarchy.startswith(f"{scope}."))
+                and (not patterns or any(pattern.fullmatch(source) for pattern in patterns)))
+    return fits
+
+
+def score(points, scope, kind, minimum, excluded, sources=()):
+    fits = selector(scope, sources)
     included = [(point, hits) for point, hits in sorted(points.items())
-                if point.kind == kind and (point.hierarchy == scope or point.hierarchy.startswith(f"{scope}."))]
+                if point.kind == kind and fits(point.hierarchy, point.source)]
     counted, missed = 0, []
     excluded_ids = []
     for point, hits in included:

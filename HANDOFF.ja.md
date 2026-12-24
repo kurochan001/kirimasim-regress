@@ -24,7 +24,7 @@
 | M1e | 2026-12-01 に実行。題材でも kirimasim-tests でも、すべてのジョブが比較元と同じ判定。2026-12-01 に保守者が M1 を受け入れた | [m1e-acceptance.ja.md](docs/notes/m1e-acceptance.ja.md) · [m1e-kirimasim-tests.ja.md](docs/notes/m1e-kirimasim-tests.ja.md) |
 | L1・L2 | 2026-12-02 に終了条件を満たしました。GitHub と GitLab の検査結果は一致しました。Linux の回帰は比較元と一致し、GitLab に JUnit と結果ディレクトリ全体を保存しました | [ローカル CI の提案](docs/notes/local-gitlab-ci-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
 | M2 | Excel 報告書を実装済み。GitLab CI で、合格・不合格の回帰の報告書を一時共有フォルダに公開した | [M2 の提案](docs/notes/m2-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
-| M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 と kirimasim の機能カバレッジ、Verilator 5.052 の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。kirimasim のコードカバレッジはこれから | [kirimasim の提案](docs/notes/kirimasim-coverage-proposal.ja.md) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
+| M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 と kirimasim の機能カバレッジ、Verilator 5.052 と kirimasim の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。計画が kirimasim に直接渡すビルドはこれから（K3） | [kirimasim の提案](docs/notes/kirimasim-coverage-proposal.ja.md) · [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
 | M4 | 保存済み回帰の比較、実験の証跡、不合格シードの再実行、予算内でのシード探索、短い回帰の候補表示を実装済み | [比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [実験の識別情報](docs/notes/m4-identity-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
 | M5 | Ubuntu 24.04 arm64 と Slurm 23.11.4 で `run --backend slurm` を検証済み。NFS を共有する 2 ノードで判定の一致、ワーカーの障害と復旧を確認した | [M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 | M6a | `triage` と Excel が保存済みの失敗を症状ごとにまとめ、代表試行を示す | [失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) |
@@ -66,7 +66,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 194 件 |
+| `tests/` | `unittest` のテスト 208 件 |
 
 ## 準備と検査
 
@@ -95,7 +95,7 @@ python3 -m venv .venv
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
 1. Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
-2. 保守者の了承を得て、[kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)の手順 K2（コードカバレッジ）と K3（計画のビルド）を実装し、kirimasim-uvm-template にマニフェストを依頼します。並行アサーションのあるスコープの行の目標 100% は、[kirimasim の Issue 357](https://github.com/kurochan001/kirimasim/issues/357) を待ちます
+2. 保守者の了承を得て、[kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)の手順 K3（計画のビルド）を実装します。K1 と K2 は済みです。マニフェストはテンプレートの [Issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) で依頼しました。[Issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) は、テンプレートの報告が数える `default` ビンについてです。並行アサーションのあるスコープの行の目標 100% は、[kirimasim の Issue 357](https://github.com/kurochan001/kirimasim/issues/357) を待ちます
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。
 

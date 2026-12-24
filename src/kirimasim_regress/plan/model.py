@@ -159,7 +159,9 @@ def check_model(plan, problems, named_paths=None, root=None):
                 for field in fields:
                     if field not in row:
                         continue
-                    identity = (row["build"], row["scope"], field) if key == "code" else (row["build"], row["point"])
+                    # Two goals for one scope can differ in the sources that they count.
+                    identity = ((row["build"], row["scope"], *row.get("sources", []), field) if key == "code"
+                                else (row["build"], row["point"]))
                     if identity in seen:
                         problems.error(here, f"coverage.{key}: duplicate {' / '.join(identity)}")
                     seen.add(identity)

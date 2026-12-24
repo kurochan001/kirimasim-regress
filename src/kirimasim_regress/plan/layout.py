@@ -121,8 +121,8 @@ BUILD_HEADINGS = {"en": {"Name": "name", "Simulator": "simulator", "Files": "fil
                          "オプション": "options", "デザイン入力": "design_inputs"}}
 PAIR_HEADINGS = {"en": {"Field": "field", "Value": "value"}, "ja": {"フィールド": "field", "値": "value"}}
 CODE_HEADINGS = {
-    "en": dict(zip(("Build", "Scope", "Line", "Branch", "Expression", "Toggle", "FSM state", "FSM arc"), CODE_FIELDS)),
-    "ja": dict(zip(("ビルド", "範囲", "行", "分岐", "式", "トグル", "FSM 状態", "FSM 遷移"), CODE_FIELDS)),
+    "en": dict(zip(("Build", "Scope", "Sources", "Line", "Branch", "Expression", "Toggle", "FSM state", "FSM arc"), CODE_FIELDS)),
+    "ja": dict(zip(("ビルド", "範囲", "ソース", "行", "分岐", "式", "トグル", "FSM 状態", "FSM 遷移"), CODE_FIELDS)),
 }
 EXCLUSION_HEADINGS = {
     "en": dict(zip(("Build", "Kind", "Point", "Reason", "Evidence", "Approved by"), EXCLUSION_FIELDS)),

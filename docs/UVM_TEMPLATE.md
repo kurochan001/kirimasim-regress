@@ -19,7 +19,7 @@ Everything here was tried on 2026-12-24, unless a line says otherwise: template 
 | Running | The runners start kirimasim, UVM and the checkers | Seeds, `-j`, time limits, ending every process | - |
 | Judging one simulation | `scripts/verdict.py` reads the log and the result file, and writes `junit.xml` | Takes the exit code and `junit.xml` | - |
 | Judging limits and formal checks | The runner writes `measurements.json` and `formal.json` | Applies the limits and rules of the table | - |
-| Coverage | `dv.py cov-report` adds it up. `evidence.py` judges it | Reads covergroups and cover statements when the runner writes a manifest. No code coverage yet | Opens the file of one simulation |
+| Coverage | `dv.py cov-report` adds it up. `evidence.py` judges it | Reads covergroups, cover statements and code coverage when the runner writes a manifest | Opens the file of one simulation |
 | Triage | Prints the command that repeats a run | `triage`, `run --rerun`, `bisect`, `diff`, `view` | Lists the attempts, shows `output.log` |
 | Reports | One summary, the sign-off record | `report.xlsx`, `junit.xml`, `summary.md` | - |
 
@@ -131,7 +131,7 @@ The [review of 2026-12-24](notes/review-2026-12-24.md) has the findings on this 
 | A run that could not start looks like a failed test. The fields `error_exit_codes` and `build_exit_codes` are here since step T1 of the [proposal](notes/uvm-triage-proposal.md) | Template | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | Paths from the summary to the evidence | Template | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | The steps of this page in the template's manual | Template | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
-| Covergroups and cover statements as goals of the plan. This tool [reads them](PLAN.md#kirimasim-functional-coverage) once the runner writes a manifest of its cases | Template | Not asked for yet |
-| Code coverage of kirimasim as goals of the plan | Here | F4, step K2 |
+| Covergroups, cover statements and code coverage as goals of the plan. This tool [reads them](PLAN.md#kirimasim-functional-coverage) once the runner writes a manifest of its cases | Template | [#9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) |
+| One `default` bin more in the report of the template than in the specification of kirimasim | Template | [#8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) |
 
 Not confirmed: the steps with UVM 2020.3.2, on macOS, and with the parts `evidence` and `formal`; `view` and `wave-diff` with a window of Surfer. Repeat the commands of this page on a machine that has them.

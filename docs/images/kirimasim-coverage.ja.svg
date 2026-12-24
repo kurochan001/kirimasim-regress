@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="404" viewBox="0 0 800 404">
   <title id="title">kirimasim のカバレッジを足して、目標を判定する</title>
-  <desc id="desc">左に、1 回の実行の out/ にある 3 つのファイル。cases.json はランナーが書き、ビルド、ケース、判定、結果ファイルの名前を持つ。result.json には kirimasim の版とコミット、カバレッジファイルの SHA-256 がある。coverage.json にはビンと cover 文の回数がある。中央で 3 つを確かめる。SHA-256 が合うこと、実行が合格したこと、設計とインスタンスの一覧がほかの実行と同じこと。版の違う実行は、別の目標として判定する。右で、点を 1 回だけ、回数を実行ごとに functional.json に保存し、回数を足して目標を判定する。下の段は、確かめられなかった場合。不合格の実行は数えず、ほかの場合は目標を理由付きの未計測とする。</desc>
+  <desc id="desc">左に、1 回の実行の out/ にある 3 つのファイル。cases.json はランナーが書き、ビルド、ケース、判定、結果ファイルの名前を持つ。result.json には kirimasim の版とコミット、カバレッジファイルの SHA-256 がある。coverage.json にはビン、cover 文、コードの点の回数がある。中央で 3 つを確かめる。SHA-256 が合うこと、実行が合格したこと、設計と点の一覧がほかの実行と同じこと。右で、点を 1 回だけ、回数を実行ごとに functional.json と code.json に保存し、回数を足して目標を判定する。下の段は、確かめられなかった場合。不合格の実行は数えず、ほかの場合は目標を理由付きの未計測とする。</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -28,7 +28,7 @@
   <path d="M260 178H284" class="line"/>
   <rect x="20" y="230" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
   <text x="36" y="257" class="code">coverage.json</text>
-  <text x="36" y="279" class="small">ビンと cover 文の回数</text>
+  <text x="36" y="279" class="small">ビン、cover 文、コードの回数</text>
   <path d="M260 262H284" class="line"/>
   <path d="M284 94V262" class="line"/>
   <path d="M284 178H305" class="arrow"/>
@@ -36,11 +36,11 @@
   <text x="322" y="124" class="step">確かめること</text>
   <text x="322" y="154" class="small">SHA-256 が合う</text>
   <text x="322" y="178" class="small">実行が合格した</text>
-  <text x="322" y="202" class="small">設計とインスタンスの一覧が</text>
+  <text x="322" y="202" class="small">設計と点の一覧が</text>
   <text x="322" y="226" class="small">ほかの実行と同じ</text>
   <path d="M522 178H543" class="arrow"/>
   <rect x="544" y="62" width="236" height="232" rx="8" fill="#edf6f1" stroke="#96bbad"/>
-  <text x="560" y="90" class="code">functional.json</text>
+  <text x="560" y="90" class="code">functional.json, code.json</text>
   <text x="560" y="118" class="small">点は 1 回だけ保存</text>
   <text x="560" y="142" class="small">各実行は回数だけ保存</text>
   <text x="560" y="166" class="small">回数を足す</text>
@@ -48,7 +48,7 @@
   <text x="560" y="212" class="step">目標</text>
   <text x="560" y="236" class="small">ビンは at_least 以上で到達</text>
   <text x="560" y="258" class="small">cover 文は必要な回数で到達</text>
-  <text x="560" y="280" class="small">そのほかは未達</text>
+  <text x="560" y="280" class="small">コードの点は 1 回で到達</text>
   <path d="M414 262V325" class="arrow"/>
   <rect x="306" y="326" width="216" height="58" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
   <text x="322" y="350" class="step">不合格の実行</text>

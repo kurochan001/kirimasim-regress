@@ -24,6 +24,16 @@ def cover(name, hits, kind="cover-property"):
     return dict(row, matches=hits) if kind == "cover-sequence" else dict(row, successes=hits, vacuous=7)
 
 
+def row(kind, arm, count, instance="top.u", line=3, column=5, ordinal=0, source=0):
+    return dict(kind=kind, instance=instance, source=[source, line, column], ordinal=ordinal, arm=arm, count=count)
+
+
+def code(points, kinds=("line", "branch", "toggle", "expression", "fsm"), scopes=("top.u",), unmeasured=(), **extra):
+    return dict(dict(definitions="code-4", kinds=list(kinds), scopes=list(scopes), points=list(points),
+                     unmeasured=[dict(kind=kind, instance=instance, source=[0, number, 3], ordinal=0, arm="", reason=reason)
+                                 for number, (kind, instance, reason) in enumerate(unmeasured, 1)]), **extra)
+
+
 def document(instances, points, directives=(), design="a", **extra):
     return dict(dict(schema="kirimasim.coverage/1", definitions="functional-1", design=design * 64, sources=["top.sv", ""],
                      instances=instances, points=points, unmeasured=[], directives=list(directives)), **extra)

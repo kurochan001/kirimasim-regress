@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="392" viewBox="0 0 800 392">
+  <title id="title">ファイルの行からコードの目標まで</title>
+  <desc id="desc">テンプレートのビルド cmd_dma の 11 回の実行を例にした、トグルの目標 1 つの分母。ファイルには 27,516 行ある。範囲 tb_top.u_dut と種類 toggle で 19,664 行になる。sources の rtl/** で、テストベンチのチェッカーの 4,206 行が外れ、15,458 行になる。承認された除外があれば、その分だけ分母が減る。この例にはない。13,026 点が到達し、84.3% になる。目標の横には、判定に数えない行、kirimasim が計測しなかった行の理由と数、除外の前の数を示す。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="391" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">ファイルの行からコードの目標まで</text>
+  <rect x="20" y="62" width="178" height="128" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="90" class="step">ファイルの行</text>
+  <text x="34" y="114" class="code">cmd_dma</text>
+  <text x="34" y="146" class="heading">27,516</text>
+  <text x="34" y="174" class="tiny">1 ビルド、全種類</text>
+  <path d="M198 126H213" class="arrow"/>
+  <rect x="214" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="90" class="step">範囲と種類</text>
+  <text x="228" y="114" class="code">tb_top.u_dut, toggle</text>
+  <text x="228" y="146" class="heading">19,664</text>
+  <text x="228" y="174" class="tiny">配下もすべて含む</text>
+  <path d="M392 126H407" class="arrow"/>
+  <rect x="408" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="422" y="90" class="step">ソース</text>
+  <text x="422" y="114" class="code">rtl/**</text>
+  <text x="422" y="146" class="heading">15,458</text>
+  <text x="422" y="174" class="tiny">チェッカー 4,206 が外れる</text>
+  <path d="M586 126H601" class="arrow"/>
+  <rect x="602" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="616" y="90" class="step">除外</text>
+  <text x="616" y="114" class="code">point = "…"</text>
+  <text x="616" y="146" class="heading">15,458</text>
+  <text x="616" y="174" class="tiny">承認した点。この例は 0</text>
+  <path d="M691 190V217" class="arrow"/>
+  <rect x="20" y="218" width="760" height="70" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="36" y="246" class="step">到達した点</text>
+  <text x="764" y="246" text-anchor="end" class="step">13,026 / 15,458 = 84.3 %</text>
+  <rect x="36" y="260" width="728" height="12" rx="6" fill="#ffffff" stroke="#96bbad"/>
+  <rect x="36" y="260" width="614" height="12" rx="6" fill="#5d9b84"/>
+  <text x="20" y="320" class="step">目標の横に示すもの</text>
+  <rect x="20" y="334" width="310" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="32" y="358" class="tiny">数えない行（結果を決めなかった項など）</text>
+  <rect x="340" y="334" width="216" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="352" y="358" class="tiny">計測していない行（理由と数）</text>
+  <rect x="566" y="334" width="214" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="578" y="358" class="tiny">除外の前の数</text>
+</svg>

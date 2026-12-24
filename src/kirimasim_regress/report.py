@@ -445,9 +445,14 @@ def code_goal_rows(coverage):
              coverage["partial"], coverage["interrupted"]), (),
             ("Build", "Scope", "Kind", "Required %", "Raw reached", "Raw total", "Applicable reached",
              "Applicable total", "Status", "Version", "Measurement")]
+    by_sources = any("sources" in goal for goal in coverage["goals"])
+    remarks = any(goal.get("simulator") == "kirimasim" for goal in coverage["goals"])
+    rows[-1] += ("Sources",) * by_sources + tuple(code_coverage.goal_remarks({})) * remarks
     for goal in coverage["goals"]:
-        rows.append(tuple(goal.get(key) for key in ("build", "scope", "kind", "required", "raw_counted", "raw_total",
-                                                   "counted", "total", "status", "version", "measurement")))
+        rows.append((*(goal.get(key) for key in ("build", "scope", "kind", "required", "raw_counted", "raw_total",
+                                                 "counted", "total", "status", "version", "measurement")),
+                     *("; ".join(goal.get("sources", [])) or None,) * by_sources,
+                     *tuple(code_coverage.goal_remarks(goal).values()) * remarks))
     if coverage["unselected_builds"]:
         rows += [(), ("Unselected builds", ", ".join(coverage["unselected_builds"]))]
     rows += [(), ("Measurement", "Build", "Kind", "Hierarchy", "Source", "Line", "Label", "Point", "Hits",
@@ -457,7 +462,7 @@ def code_goal_rows(coverage):
         excluded = {entry["point"]: entry for entry in measurement["exclusions"]}
         if measurement.get("error"):
             errors.append(("Measurement", number, measurement["build"], measurement["error"]))
-        for point in measurement["points"]:
+        for point in code_coverage.listed_points(coverage, number):
             entry = excluded.get(point["id"], {})
             state = "excluded" if entry else ("reached" if point["hits"] else "not reached")
             identity = tuple(point[key] for key in ("kind", "hierarchy", "source", "line", "label", "id", "hits"))

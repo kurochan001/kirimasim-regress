@@ -24,7 +24,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M1e | Runs made on 2026-12-01. Every job had the verdict of the reference, on the corpus and on kirimasim-tests. The maintainer accepted M1 on 2026-12-01 | [m1e-acceptance.md](docs/notes/m1e-acceptance.md) · [m1e-kirimasim-tests.md](docs/notes/m1e-kirimasim-tests.md) |
 | L1 and L2 | Met their exit criteria on 2026-12-02. The GitHub and GitLab checks matched. The Linux regressions matched their references, and GitLab retained the JUnit reports and full result directories | [Local CI proposal](docs/notes/local-gitlab-ci-proposal.md) · [Review record](docs/PLAN.md#review-record) |
 | M2 | Excel reports are implemented. GitLab CI generated and published reports for passing and failing regressions on a temporary share | [M2 proposal](docs/notes/m2-proposal.md) · [Review record](docs/PLAN.md#review-record) |
-| M3 | `run --coverage` collects named log goals, functional coverage of Verilator 5.052 and 5.054 and of kirimasim, and RTL code coverage of Verilator 5.052. `report` adds each kind to Excel. The code coverage of kirimasim is open | [Proposal for kirimasim](docs/notes/kirimasim-coverage-proposal.md) · [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md) |
+| M3 | `run --coverage` collects named log goals, functional coverage of Verilator 5.052 and 5.054 and of kirimasim, and RTL code coverage of Verilator 5.052 and kirimasim. `report` adds each kind to Excel. The builds that the plan gives to kirimasim itself are open (K3) | [Proposal for kirimasim](docs/notes/kirimasim-coverage-proposal.md) · [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md) |
 | M4 | Implemented saved comparison, experiment evidence, failed-seed replay, bounded seed exploration and advice on a short regression | [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Experiment identity](docs/notes/m4-identity-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` verified on Ubuntu 24.04 arm64 with Slurm 23.11.4. The two-node NFS check matched local verdicts and recorded worker loss and recovery | [M5a transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
 | M6a | `triage` and Excel group saved failure symptoms and identify a representative attempt | [Failure groups](docs/notes/m6a-failure-signatures-proposal.md) |
@@ -66,7 +66,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 194 tests with `unittest` |
+| `tests/` | 208 tests with `unittest` |
 
 ## Set up and check
 
@@ -95,7 +95,7 @@ python3 -m venv .venv
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
 1. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
-2. With the maintainer's go, implement the steps K2 (code coverage) and K3 (builds of the plan) of the [proposal for the coverage of kirimasim](docs/notes/kirimasim-coverage-proposal.md), and ask kirimasim-uvm-template for the manifest. A goal of 100% for lines waits for [kirimasim issue 357](https://github.com/kurochan001/kirimasim/issues/357) where the scope has concurrent assertions
+2. With the maintainer's go, implement the step K3 (builds of the plan) of the [proposal for the coverage of kirimasim](docs/notes/kirimasim-coverage-proposal.md). K1 and K2 are done. The template was asked for the manifest in its [issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9), and its [issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) is about a `default` bin that its report counts. A goal of 100% for lines waits for [kirimasim issue 357](https://github.com/kurochan001/kirimasim/issues/357) where the scope has concurrent assertions
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.
 

@@ -16,7 +16,7 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 ## Development progress
 
-![As of 2026-12-24, M0 to M8 are implemented, but for four open points: a reader for the code coverage of kirimasim, exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
+![As of 2026-12-24, M0 to M8 are implemented, but for four open points: the coverage of builds that the plan gives to kirimasim itself, exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
 
 There is no release yet. Use a commit of `main` and pin it. [Review of 2026-12-24, with the findings that are open](docs/notes/review-2026-12-24.md) · [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
@@ -354,7 +354,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 
 ## Milestones
 
-![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from a reader for the code coverage of kirimasim and the features of M6 that use kirimasim P9 and P11.](docs/images/milestones.svg)
+![The milestones from M0 to M8 in order, with what each uses or waits for. All are implemented, apart from the coverage of builds that the plan gives to kirimasim itself and the features of M6 that use kirimasim P9 and P11.](docs/images/milestones.svg)
 
 | Milestone | Scope and state |
 | --- | --- |
@@ -362,7 +362,7 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | M1 | Plans read from Excel workbooks and text files, plan validation, local parallel runs, judging, and acceptance against the reference runner. M1a, reading and checking plans, M1b, running runner-script tests, M1c, judging and the adapters of Icarus Verilog and kirimasim, and M1d, the TOML copy of a workbook, were implemented on 2026-12-01, and the acceptance runs of M1e agree job by job with the corpus's reference runner ([record](docs/notes/m1e-acceptance.md)); the maintainer accepted M1 on 2026-12-01. The tool also runs kirimasim's own suite, kirimasim-tests, one job for each of its 22,773 tests, with the result of its nightly for each ([record](docs/notes/m1e-kirimasim-tests.md)). [M1a](docs/notes/m1a-proposal.md) · [M1b](docs/notes/m1b-proposal.md) · [M1c](docs/notes/m1c-proposal.md) · [M1d](docs/notes/m1d-proposal.md) |
 | L1 and L2 | The local GitLab checks matched GitHub on Linux and macOS. The Linux acceptance regressions matched their references and kept the JUnit results and full artifacts. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
-| M3 | `run --coverage` collects named log goals (M3a), functional coverage of Verilator and kirimasim (M3b) and Verilator 5.052 RTL code coverage (M3c). The code coverage of kirimasim 0.7.1 is not read yet. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
+| M3 | `run --coverage` collects named log goals (M3a), functional coverage of Verilator and kirimasim (M3b) and RTL code coverage of Verilator 5.052 and kirimasim (M3c). The coverage of kirimasim needs a runner script for now. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
 | M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` runs builds and tests in Slurm arrays. The backend matched local verdicts across two Linux nodes sharing NFS with Slurm 23.11.4. Worker loss and recovery were checked. [M5a command transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
 | M6 | `triage` groups failure symptoms. `wave-diff` finds the first observed difference in VCD or FST and can open both files in Surfer at that time. `view` opens a saved failure, and `bisect` finds where it began in Git history. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) · [M6b VCD comparison](docs/notes/m6b-wave-diff-proposal.md) · [M6c Surfer](docs/notes/m6c-surfer-view-proposal.md) · [M6d bisection](docs/notes/m6d-bisect-proposal.md) · [M6e paired views](docs/notes/m6e-paired-surfer-proposal.md) · [M6f FST comparison](docs/notes/m6f-fst-comparison-proposal.md) |

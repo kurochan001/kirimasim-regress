@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="392" viewBox="0 0 800 392">
+  <title id="title">From the rows of a file to a code goal</title>
+  <desc id="desc">The denominator of one toggle goal, with the 11 runs of the build cmd_dma of the template as an example. The file has 27,516 rows. The scope tb_top.u_dut and the kind toggle leave 19,664. The sources rtl/** take away the 4,206 rows of the checkers of the testbench and leave 15,458. An approved exclusion would lower the denominator by one, and this example has none. 13,026 points are reached, which is 84.3 %. Beside the goal stand the rows that are shown apart, the rows that kirimasim did not measure with their reasons, and the numbers before the exclusions.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="391" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">From the rows of a file to a code goal</text>
+  <rect x="20" y="62" width="178" height="128" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="90" class="step">Rows of the file</text>
+  <text x="34" y="114" class="code">cmd_dma</text>
+  <text x="34" y="146" class="heading">27,516</text>
+  <text x="34" y="174" class="tiny">One build, all kinds</text>
+  <path d="M198 126H213" class="arrow"/>
+  <rect x="214" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="90" class="step">Scope and kind</text>
+  <text x="228" y="114" class="code">tb_top.u_dut, toggle</text>
+  <text x="228" y="146" class="heading">19,664</text>
+  <text x="228" y="174" class="tiny">With all below it</text>
+  <path d="M392 126H407" class="arrow"/>
+  <rect x="408" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="422" y="90" class="step">Sources</text>
+  <text x="422" y="114" class="code">rtl/**</text>
+  <text x="422" y="146" class="heading">15,458</text>
+  <text x="422" y="174" class="tiny">Less 4,206 of checkers</text>
+  <path d="M586 126H601" class="arrow"/>
+  <rect x="602" y="62" width="178" height="128" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="616" y="90" class="step">Exclusions</text>
+  <text x="616" y="114" class="code">point = "…"</text>
+  <text x="616" y="146" class="heading">15,458</text>
+  <text x="616" y="174" class="tiny">Approved, here none</text>
+  <path d="M691 190V217" class="arrow"/>
+  <rect x="20" y="218" width="760" height="70" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="36" y="246" class="step">Reached points</text>
+  <text x="764" y="246" text-anchor="end" class="step">13,026 / 15,458 = 84.3 %</text>
+  <rect x="36" y="260" width="728" height="12" rx="6" fill="#ffffff" stroke="#96bbad"/>
+  <rect x="36" y="260" width="614" height="12" rx="6" fill="#5d9b84"/>
+  <text x="20" y="320" class="step">Shown beside the goal</text>
+  <rect x="20" y="334" width="310" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="32" y="358" class="tiny">Rows that do not count, such as masked terms</text>
+  <rect x="340" y="334" width="216" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="352" y="358" class="tiny">Rows not measured, by reason</text>
+  <rect x="566" y="334" width="214" height="38" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="578" y="358" class="tiny">Numbers before exclusions</text>
+</svg>

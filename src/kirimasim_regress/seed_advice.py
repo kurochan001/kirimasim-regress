@@ -11,6 +11,7 @@ from kirimasim_regress.plan.log_goals import goal_specs
 from kirimasim_regress.plan.model import effective, tests
 from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.report import result_label, seed_text, summarize
+from kirimasim_regress.run.kirimasim_coverage import LARGEST
 from kirimasim_regress.run.log_coverage import scopes
 
 SCHEMA = "kirimasim-regress.seeds/1"
@@ -98,8 +99,9 @@ def required_goals(snapshot, notes):
     code = snapshot.model.get("coverage", {}).get("code", [])
     if code:
         data = snapshot.coverage["code"]
-        expected = Counter((row["build"], row["scope"], kind, row[kind]) for row in code for kind in KINDS if kind in row)
-        saved = Counter((row["build"], row["scope"], row["kind"], row.get("required"))
+        expected = Counter((row["build"], row["scope"], tuple(row.get("sources", ())), kind, row[kind])
+                           for row in code for kind in KINDS if kind in row)
+        saved = Counter((row["build"], row["scope"], tuple(row.get("sources", ())), row["kind"], row.get("required"))
                         for row in data["goals"] if row["status"] == "reached") if data else Counter()
         if expected != saved:
             notes.append("some required code coverage goals are missing or unmet")
@@ -179,9 +181,17 @@ class SavedCoverage:
                     raise ValueError("the evidence and saved measurement have different point sets")
                 for point, hits in counts.items():
                     eligible[point][pair] += hits
-        if any(sum(eligible[point].values()) != hits for point, hits in saved.items()):
-            raise ValueError("the credited native counters do not match the saved merge")
+        # A code count of kirimasim stops at the largest number that a file can hold.
+        limit = LARGEST if kind == "code" and "point_set" in scope else None
+        for point, hits in saved.items():
+            total = sum(eligible[point].values())
+            if hits != (total if limit is None else min(total, limit)):
+                raise ValueError("the credited native counters do not match the saved merge")
+            saved[point] = total
         excluded = {entry["point"] for entry in scope.get("exclusions", [])}
+        if "point_set" in scope:
+            number = scope["point_set"]
+            excluded = {(number, index) for index, entry in enumerate(data["point_sets"][number]) if entry.get("id") in excluded}
         if not excluded <= saved.keys():
             raise ValueError("an excluded point is absent from the saved measurement")
         for point, total in saved.items():
@@ -190,8 +200,10 @@ class SavedCoverage:
                     entry = data["point_sets"][point[0]][point[1]]
                     if not entry.get("counted", True):
                         continue
-                    label = f"{entry['hierarchy']} ({entry['source']}:{entry['line']}:{entry['column']})"
-                    target = cover_limits.get(entry["hierarchy"], 1) if entry["kind"] == "user" else min(entry["at_least"], total)
+                    name = f"{entry['hierarchy']} {entry['kind']} {entry['label']}" if kind == "code" else entry["hierarchy"]
+                    label = f"{name} ({entry['source']}:{entry['line']}:{entry['column']})"
+                    target = (cover_limits.get(entry["hierarchy"], 1) if entry["kind"] == "user"
+                              else min(entry.get("at_least", 1), total))
                 elif kind == "code":
                     label, target = point, 1
                 else:

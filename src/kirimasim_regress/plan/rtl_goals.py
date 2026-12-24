@@ -10,7 +10,7 @@ from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.log_goals import relative_path
 
 KINDS = ("line", "branch", "expr", "toggle", "fsm_state", "fsm_arc")
-CODE_FIELDS = ("build", "scope", *KINDS)
+CODE_FIELDS = ("build", "scope", "sources", *KINDS)
 EXCLUSION_FIELDS = ("build", "kind", "point", "reason", "evidence", "approved_by")
 
 
@@ -29,6 +29,13 @@ def code_source(value):
     return {"manifest": relative_path(value["manifest"]).as_posix(), "builds": builds}
 
 
+def source_pattern(value):
+    """The expression of a pattern for source files: * and ? stay in one directory, and ** crosses directories."""
+    parts = re.split(r"(\*\*/|\*\*|\*|\?)", relative_path(value).as_posix())
+    wild = {"**/": "(?:[^/]+/)*", "**": ".*", "*": "[^/]*", "?": "[^/]"}
+    return re.compile("".join(wild.get(part) or re.escape(part) for part in parts))
+
+
 def code_goal(value):
     if value.keys() - set(CODE_FIELDS) or not {"build", "scope"} <= value.keys() or not value.keys() & set(KINDS):
         raise ValueError("give build, scope and at least one known code coverage kind")
@@ -36,6 +43,15 @@ def code_goal(value):
     if not re.fullmatch(r"[^\s.*?]+(?:\.[^\s.*?]+)*", scope):
         raise ValueError("give a hierarchy without wildcards")
     goal = {"build": v.name(value["build"]), "scope": scope}
+    if "sources" in value:
+        goal["sources"] = v.text_list(value["sources"])
+        if not goal["sources"]:
+            raise ValueError("sources: give at least one pattern")
+        for pattern in goal["sources"]:
+            try:
+                source_pattern(pattern)
+            except ValueError as error:
+                raise ValueError(f"sources: {pattern}: {error}") from None
     for kind in KINDS:
         if kind in value:
             raw = value[kind]

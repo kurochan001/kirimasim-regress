@@ -237,7 +237,8 @@ def workbook_rows(model, headings="en"):
                                              ("exclude", "exclusions", L.EXCLUSION_HEADINGS)):
         if coverage.get(key):
             columns = headings_by_language[headings]
-            sheets[name] = [list(columns)] + [[entry.get(field) for field in columns.values()] for entry in coverage[key]]
+            sheets[name] = [list(columns)] + [[cell(field, entry[field]) if field in entry else None
+                                               for field in columns.values()] for entry in coverage[key]]
     return sheets
 
 
