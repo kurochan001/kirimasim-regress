@@ -126,6 +126,8 @@ def read_file(path):
                     fail(f"paths.{name}: a name is lower-case letters, digits and _, starting with a letter or _")
                 if name in v.RESERVED:
                     fail(f"paths.{name}: {{{name}}} is reserved for the fields of the plan; give the path another name")
+                if name in v.PLACES:
+                    fail(f"paths.{name}: {{{name}}} is a name of the tool in its summary and report; give the path another name")
                 settings[f"paths.{name}"] = str(base / v.text(value))
         else:
             fail(f"the key {section} is not known")

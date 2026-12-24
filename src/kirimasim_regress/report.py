@@ -12,7 +12,7 @@ import re
 import shlex
 import tomllib
 
-from kirimasim_regress import failure_signatures, first_errors
+from kirimasim_regress import failure_signatures, first_errors, place_names
 from kirimasim_regress.wave_artifacts import report_command
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.measurement_rules import LIMIT_FIELDS
@@ -578,6 +578,21 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
         sheets["Measurements"] = measured
     if checked := formal_rows(records):
         sheets["Formal"] = checked
+    names = place_names.of_regression(metadata, directory)
+    if names is not None:
+        for rows in data.values():
+            for row in rows:
+                row.update({key: names.put(value) for key, value in row.items()})
+
+    def with_groups(sheets, entries=()):
+        """The new sheets with the failure groups, and the meaning of the names that stand for paths."""
+        sheets = failure_signatures.add_sheet(sheets, found, entries)
+        if names is not None:
+            sheets = names.sheets(sheets)
+            end = sheets[SUMMARY].index(())
+            sheets[SUMMARY][end:end] = names.explained()
+        return sheets
+
     with TemporaryDirectory(prefix=f".{out.name}.", dir=out.parent) as temporary:
         workbook = Path(temporary) / "report.xlsx"
         if copying or template is not None:
@@ -592,15 +607,14 @@ def create_report(directory, out=None, source=None, mapping=None, generic=False,
                         row, _ = sheet.coordinate(plan.place("item", i, "test", j).where.rsplit("!", 1)[1])
                         for offset, field in enumerate(TEST_FIELDS, 1):
                             sheet.write(row, last + offset, values[field])
-                    copy.save(workbook, failure_signatures.add_sheet(sheets, found, copy.entries))
+                    copy.save(workbook, with_groups(sheets, copy.entries))
             else:
                 with Copy(template) as copy:
                     mapped_cells(copy, report_map, data, summary)
-                    copy.save(workbook, failure_signatures.add_sheet(sheets, found, copy.entries))
+                    copy.save(workbook, with_groups(sheets, copy.entries))
         else:
             rows = display_rows(data["tests"], ("item", "test", *TEST_FIELDS))
-            write_workbook(workbook, failure_signatures.add_sheet({SUMMARY: sheets.pop(SUMMARY), "Tests": rows, **sheets},
-                                                                  found))
+            write_workbook(workbook, with_groups({SUMMARY: sheets.pop(SUMMARY), "Tests": rows, **sheets}))
         try:
             os.link(workbook, out)
         except FileExistsError:

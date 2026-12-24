@@ -377,7 +377,7 @@ Settings come from three places, by what they are.
 - A key that the tool does not know is an error, so that a misspelt key is not ignored in silence.
 - The settings that a run used, each with the place it came from, are written to `regression.json`, and `run --list` prints them. Nothing is a hidden default (principle 5), and a run can be repeated (principle 4).
 - What a machine needs before a simulator runs, such as `module load` or a licence variable, is prepared in the shell that starts the tool, and the jobs inherit it. The tool starts no shell. Of its own, the tool reads at most one environment variable, which names the configuration file for CI. Secrets do not go in a committed file.
-- A path that differs between machines, such as where the UVM library is, has a name in the configuration file. The plan refers to it by that name in braces, as in `{uvm_home}`, in a build's files and options, in a test's arguments, and in `env` and `path`. A name that the configuration does not define is an error before any job starts. Such a path is recorded as the configuration file writes it.
+- A path that differs between machines, such as where the UVM library is, has a name in the configuration file. The plan refers to it by that name in braces, as in `{uvm_home}`, in a build's files and options, in a test's arguments, and in `env` and `path`. A name that the configuration does not define is an error before any job starts. Such a path is recorded as an absolute path, as the run used it. The names `root` and `out` are kept for the tool (see "Outputs of a regression").
 - M1a fixed the files: `kirimasim-regress.toml` of the project, found from the plan's directory up to the top of its git work tree; the personal file that `KIRIMASIM_REGRESS_CONFIG` names, or else `~/.config/kirimasim-regress/config.toml`; and `--config`, which replaces the personal file. A relative path in a file is relative to that file. M1b added `[run] log_limit` and `[run] record_env`; the keys of a backend come with M5.
 
 ```toml
@@ -753,7 +753,23 @@ For the M1b JUnit check, let `fifo_order/1/attempt-1` pass, `fifo_order/2/attemp
 - Each file has a schema name with a number. Fields are only added under the same number; removing a field or changing its meaning raises it. Readers ignore fields they do not know. These are the rules of kirimasim's own outputs (kirimasim P10).
 - A line of `results.jsonl` is written when its run ends, so an interrupted regression leaves a file that can be read. The other files are written under a temporary name and renamed when they are complete.
 - The digest of the plan's content is the one in the header of the TOML copy, so a report can be traced to the copy that was reviewed in git.
-- Paths in these files are relative to the regression's directory or to the plan's root. A path that the configuration file gives is written as it stands there. The commands are the exception today: they hold absolute paths, which can contain a user name (finding F6 of the [review of 2026-12-24](notes/review-2026-12-24.md)). The tool writes no host name unless it is asked to, and it never writes the whole environment, which can hold secrets: it writes only the variables that the plan sets.
+- Paths of the tool's own files and of the design are relative to the regression's directory or to the plan's root. The exceptions are in the table below. The tool writes no host name unless it is asked to, and it never writes the whole environment, which can hold secrets: it writes only the variables that the plan sets.
+
+Absolute paths can hold a user name. So the files that are written for people have names in their place ([proposal](notes/report-paths-proposal.md)):
+
+| Files | Paths |
+| --- | --- |
+| `summary.md`, `junit.xml`, the Excel report | Names. `{root}` is the root of the plan, `{out}` the directory of the regression, and `~` the home directory of the person who ran it. A path of the configuration has its name, such as `{uvm_home}` |
+| `results.jsonl`, `regression.json` | Exact. The commands, the messages, the paths of the configuration and the field `places` hold absolute paths |
+| Logs, and the files of simulators and runners | As they were written. The tool does not change evidence |
+| The terminal and every `--json` output | Exact |
+
+![On the left are the records: results.jsonl, regression.json, the logs and the files of the simulator stay exact. On the right are the texts that the tool writes for people: summary.md, junit.xml and the Excel report. There names stand for paths. Below is one command before and after.](images/report-path-names.svg)
+
+- `regression.json` keeps the absolute paths of the root, the directory and the home directory in `places`. So `report` finds the names again after the directory was moved. The report of a regression from before this field keeps its paths.
+- A path outside of all these places stays as it is, such as `/opt/tools/bin/vvp`.
+- `summary.md` and the sheet `Regression summary` say what the names mean.
+- A recorded command writes into the regression that it belongs to. To repeat a failure, use `run --rerun` with a new directory, as `summary.md` shows.
 
 ### Regression exit codes
 
@@ -772,7 +788,7 @@ Known failures alone, and skipped tests, give 1 unless `run --allow-known` or `r
 
 - The default report is a copy of the plan's own workbook with result columns added to the right of each test's row (result, passed seeds, failed seeds, first error, rerun command, waveform), and a summary sheet, so that each plan item and its results are read on the same row. The original workbook is never changed. A plan written as CSV, TOML or JSON gets the same report built from the generic layout.
 - A company's own report format is filled from its template and a mapping file (see "Report template and mapping").
-- `Regression summary` gives run, test and item counts by class and priority, the selection and interruption status, the times and versions, and original provenance. The initial attempts determine the totals. `Regression failures` preserves nonpassing attempts, diagnostic reruns and failed builds, with their error text, reasons, commands and log paths. Known failures and skips have their own counts. Tests outside the selection are marked `not selected`.
+- `Regression summary` gives run, test and item counts by class and priority, the selection and interruption status, the times and versions, and original provenance. The initial attempts determine the totals. `Regression failures` preserves nonpassing attempts, diagnostic reruns and failed builds, with their error text, reasons, commands and log paths. Names stand for absolute paths (see "Outputs of a regression"). Known failures and skips have their own counts. Tests outside the selection are marked `not selected`.
 - When the plan has Refs, a sheet lists each reference with its items and their results, and the items that have no reference.
 - From M3, coverage has sheets of its own, one for each kind and never one total: the goals of each item with what was needed and what was reached; and code coverage for each build, scope and metric, with the numbers of points reached, not reached, excluded and not measured, before and after the exclusions, and the list of the points not reached. Each sheet names the simulator and its version, and the runs that were not counted.
 - From M4, a sheet of seeds: the master seed, the fixed and the exploring seeds of each test, and the failed seeds with their commands.

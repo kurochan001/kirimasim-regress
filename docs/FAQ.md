@@ -207,6 +207,14 @@ It compares their first errors after numbers, times and paths have been replaced
 
 No. `--out` must name a directory that does not exist yet. Each attempt has its own directory under `runs/`, and `results.jsonl` gains a line as each run ends, so an interrupted regression still leaves a file that can be read. [Outputs of a regression](PLAN.md#outputs-of-a-regression)
 
+### Do the summary and the report show my user name?
+
+Not through the usual paths. `summary.md`, `junit.xml` and the Excel report write `{root}`, `{out}`, the names of the configuration and `~` in place of absolute paths. A path elsewhere, such as `/data/<name>/tools`, stays: give it a name under `[paths]` in the configuration. `results.jsonl`, `regression.json` and the logs keep the exact paths. To publish the whole directory, run the regression as a user without a personal name, such as that of CI. [Outputs of a regression](PLAN.md#outputs-of-a-regression)
+
+### Can I paste a command of the report into a shell?
+
+Not as it stands, because of the names. The exact command is in `results.jsonl`, but it writes into the saved regression and can replace its evidence. `kirimasim-regress run --rerun <earlier> --root <root> --test <test> --out <new directory>` repeats the failed seeds of a test in a new directory. [Command line](PLAN.md#command-line)
+
 ### Is there a GUI to watch a regression?
 
 Not to watch one that runs. The tool prints its progress in the terminal: the runs finished, the count of each class and the jobs running, and each new failure as one line with its test, seed and attempt directory. CI logs keep these lines. After the run, the Excel report, `summary.md` and the JUnit view of GitLab show the results, and [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) lists the attempts in VS Code. `view` opens a waveform in Surfer. A web server or dashboard is out of scope. [Look at the results in VS Code](UVM_TEMPLATE.md#look-at-the-results-in-vs-code) · [Report](PLAN.md#report)

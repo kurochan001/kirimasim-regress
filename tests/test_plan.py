@@ -497,6 +497,8 @@ class ConfigTests(unittest.TestCase):
             for text, message in (("[run]\ncolour = 1\n", "the key run.colour is not known"),
                                   ("[colour]\nx = 1\n", "the key colour is not known"),
                                   ('[paths]\nseed = "/x"\n', "{seed} is reserved"),
+                                  ('[paths]\nroot = "/x"\n', "{root} is a name of the tool"),
+                                  ('[paths]\nout = "/x"\n', "{out} is a name of the tool"),
                                   ("[run]\njobs = 0\n", "run.jobs: 0 is out of its range")):
                 other.write_text(text, encoding="utf-8")
                 with self.subTest(message=message), self.assertRaisesRegex(config.ConfigError, message):

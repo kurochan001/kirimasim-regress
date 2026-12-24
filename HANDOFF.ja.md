@@ -62,11 +62,11 @@
 | `src/kirimasim_regress/config.py` | 環境設定のファイルと、有効な設定 |
 | `src/kirimasim_regress/plan/` | ブック、CSV、TOML、JSON からの計画の読み込み（`read.py`）、配置とマッピング（`layout.py`）、値（`values.py`）、問題（`check.py`）、計画全体の検査と正規形とダイジェスト（`model.py`）、TOML の写しとダンプとブックの書き出し（`export.py`） |
 | `src/kirimasim_regress/run/` | 回帰テストの実行（`regression.py`）、ジョブが起動したすべてのプロセスの終了（`processes.py`）、書かれた合格の規則（`judge.py`）、Icarus Verilog と kirimasim のアダプター（`adapters.py`） |
-| `src/kirimasim_regress/report*.py` | 報告書のデータと集計、ブックの生成、共有フォルダへの公開 |
+| `src/kirimasim_regress/report*.py` | 報告書のデータと集計、ブックの生成、共有フォルダへの公開。隣の `place_names.py` が、絶対パスを名前にする |
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
-| `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 214 件 |
+| `examples/` | 計画の生成スクリプトと手引き、kirimasim でカバレッジの目標に届く FIFO、Excel 報告書のテンプレートおよび対応づけの見本 |
+| `tests/` | `unittest` のテスト 224 件 |
 
 ## 準備と検査
 
@@ -96,7 +96,7 @@ python3 -m venv .venv
 
 1. Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. [kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)の 3 つの手順は、すべて済みです。テンプレートのランナーがマニフェストを書くようになったら、その回帰全体を判定します。マニフェストはテンプレートの [Issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) で依頼しました。[Issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) は、テンプレートの報告が数える `default` ビンについてです。並行アサーションのあるスコープの行の目標 100% は、[kirimasim の Issue 357](https://github.com/kurochan001/kirimasim/issues/357) を待ちます
-3. [要約と報告書に出るパスの提案](docs/notes/report-paths-proposal.ja.md)（F6）は、保守者の回答待ちです。承認されたら、その手順のとおりに実装します。その後は[レビュー](docs/notes/review-2026-12-24.ja.md)の F7、F8、F10、F14 で、それぞれに提案が要ります。
+3. [レビュー](docs/notes/review-2026-12-24.ja.md)の F7、F8、F10、F14 が残っています。それぞれ、提案から始めます。F6 は済みです（[記録](docs/notes/report-paths-proposal.ja.md)）。
 4. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 5. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。
 

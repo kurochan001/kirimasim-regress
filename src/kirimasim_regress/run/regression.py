@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from kirimasim_regress import __version__, first_errors
+from kirimasim_regress import __version__, first_errors, place_names
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
@@ -663,6 +663,7 @@ class Regression:
                                 "priority": self.options.priority, "not_selected": len(self.unselected),
                                 "random_seeds": self.options.random_seeds},
                   "jobs": self.options.jobs, "settings": settings,
+                  "places": place_names.places(self.root, self.options.out),
                   "simulators": simulators or {},
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
@@ -740,8 +741,14 @@ class Regression:
         lines += ["", "| Item | Verdict |", "| --- | --- |"]
         lines += [f"| {item} | {verdict} |" for item, verdict in self.item_verdicts().items()]
         failures = [r for r in self.records if r.klass != "pass"]
+        explained = None  # where the names of the paths are explained, above the first of them
         if failures:
             lines += ["", "## Runs that did not pass", ""]
+            if any(r.command for r in failures):
+                lines += [f"To repeat them in a new directory: `kirimasim-regress run --rerun {self.options.out} "
+                          f"--root {self.root} --out <new directory>`, with `--test <test>` for one test. The commands "
+                          "below can write over the evidence of this regression."]
+            explained = len(lines)
             for r in failures:
                 known = f" known failure ({r.spec.get('known_issue')})" if r.known else ""
                 lines.append(f"- {r.klass}{known} {r.label} ({r.item}): {r.first_error or r.reason}")
@@ -804,9 +811,20 @@ class Regression:
         if self.experiment_notes:
             lines += ["", "## Experiment evidence", ""]
             lines.extend(f"- {source} — {message}" for source, message in self.experiment_notes)
+        names = self.place_names()
+        lines = [names.put(line) for line in lines]
+        if names.used:
+            explained = len(lines) if explained is None else explained
+            meanings = [f"`{name}` is {meaning}" for name, meaning in names.explained()]
+            lines[explained:explained] = [""] * (lines[explained - 1] != "") + [f"Names of paths: {', '.join(meanings)}.", ""]
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
+    def place_names(self):
+        """The names that stand for paths in the files for people."""
+        return place_names.PlaceNames(place_names.places(self.root, self.options.out), self.settings.paths)
+
     def write_junit(self):
+        names = self.place_names()
         suite = ET.Element("testsuite", name=self.model["plan"].get("name", "plan"), tests=str(len(self.records)))
         written = Counter()
         for r in self.records:
@@ -825,8 +843,8 @@ class Regression:
                         ET.SubElement(properties, "property", name=f"formal:{entry['name']}",
                                       value=f"{entry['verdict']}: {entry['status'] or 'missing'}")
             if element:
-                child = ET.SubElement(case, element, message=message)
-                child.text = r.first_error or None
+                child = ET.SubElement(case, element, message=names.put(message))
+                child.text = names.put(r.first_error) or None
                 written[element] += 1
         # The totals count the elements, so that a reader of the totals and a reader of the cases agree.
         for total, element in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):

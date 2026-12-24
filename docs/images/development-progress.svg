@@ -97,7 +97,7 @@
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">Review</text>
     <text x="90" y="24" class="label">Smaller findings</text>
-    <text x="90" y="45" class="state">F6 to F8, F10 and F14</text>
+    <text x="90" y="45" class="state">F7, F8, F10 and F14</text>
   </g>
   <g transform="translate(392 220)" class="future">
     <rect width="354" height="60" rx="8"/>

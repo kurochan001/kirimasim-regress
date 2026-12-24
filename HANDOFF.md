@@ -62,11 +62,11 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `src/kirimasim_regress/config.py` | The configuration files and the settings in effect |
 | `src/kirimasim_regress/plan/` | Reading a plan from a workbook, CSV, TOML or JSON (`read.py`), the layout and mappings (`layout.py`), the values (`values.py`), the problems (`check.py`), the checks across a plan, its normal form and digest (`model.py`), and the TOML copy, the dump and the workbook writer (`export.py`) |
 | `src/kirimasim_regress/run/` | Running a regression (`regression.py`), ending a job with every process it started (`processes.py`), the written pass rules (`judge.py`), and the adapters of Icarus Verilog and kirimasim (`adapters.py`) |
-| `src/kirimasim_regress/report*.py` | Report data and totals, workbook generation, and publication to a shared folder |
+| `src/kirimasim_regress/report*.py` | Report data and totals, workbook generation, and publication to a shared folder. `place_names.py` beside them puts names in place of absolute paths |
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
-| `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 214 tests with `unittest` |
+| `examples/` | Plan generators with guides, a FIFO with coverage goals on kirimasim, and an example Excel report template with its map |
+| `tests/` | 224 tests with `unittest` |
 
 ## Set up and check
 
@@ -96,7 +96,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 
 1. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
 2. The three steps of the [proposal for the coverage of kirimasim](docs/notes/kirimasim-coverage-proposal.md) are done. When the runner of the template writes the manifest, judge its whole regression with it. The template was asked for it in its [issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9), and its [issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) is about a `default` bin that its report counts. A goal of 100% for lines waits for [kirimasim issue 357](https://github.com/kurochan001/kirimasim/issues/357) where the scope has concurrent assertions
-3. The [proposal for the paths in the summary and the report](docs/notes/report-paths-proposal.md) (F6) waits for the maintainer. After an approval implement it as its steps say. F7, F8, F10 and F14 of the [review](docs/notes/review-2026-12-24.md) follow, each with a proposal of its own.
+3. F7, F8, F10 and F14 of the [review](docs/notes/review-2026-12-24.md) are open. Each starts with a proposal of its own. F6 is done ([record](docs/notes/report-paths-proposal.md)).
 4. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 5. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.
 

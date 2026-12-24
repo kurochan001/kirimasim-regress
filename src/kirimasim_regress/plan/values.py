@@ -16,6 +16,7 @@ TAG = re.compile(r"[A-Za-z0-9_.-]+")
 BRACE_NAME = re.compile(r"[a-z_][a-z0-9_]*")
 DURATION = re.compile(r"([1-9][0-9]*)([smh])")
 RESERVED = ("name", "value", "path", "seed")
+PLACES = ("root", "out")  # what these names stand for in the summary and the report
 MAX_SEED = 2**32 - 1
 # Full-width digits, the separators of a cell and of a list, and the ideographic space.
 FULL_WIDTH = re.compile("[０-９；［］，．－　]")

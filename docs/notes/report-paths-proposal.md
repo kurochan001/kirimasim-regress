@@ -2,7 +2,9 @@
 
 [日本語](report-paths-proposal.ja.md) · [Design plan](../PLAN.md#outputs-of-a-regression) · [Review of 2026-12-24](review-2026-12-24.md#f6-absolute-paths-in-the-results)
 
-Status: proposed, not approved and not implemented. Written on 2026-12-24 at `cf0532e`. It answers F6 of the review.
+Status: approved and implemented (see "Acceptance record"). Written on 2026-12-24 at `cf0532e`. It answers F6 of the review.
+
+On 2026-12-24 the maintainer approved this proposal at `979e2f0` with its recommended choices.
 
 ## Purpose
 
