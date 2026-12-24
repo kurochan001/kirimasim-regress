@@ -93,7 +93,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Ask the maintainer about the findings F1 to F14. The recommendation is one proposal for F1 to F3 first, then the small corrections F5, F9, F11, F12 and F13. [Order](docs/notes/review-2026-12-24.md#order)
+1. Get the maintainer's answer to the [proposal for F1 to F3](docs/notes/uvm-triage-proposal.md), then implement its steps T1 to T3. After it come the small corrections F5, F9, F11, F12 and F13. [Order](docs/notes/review-2026-12-24.md#order)
 2. Write the proposal A4 for the coverage of kirimasim, for all kinds of `kirimasim.coverage/1` at once. [Handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md)
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.

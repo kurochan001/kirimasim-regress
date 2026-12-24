@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="420" viewBox="0 0 800 420">
+  <title id="title">Where the first error and the exit code go</title>
+  <desc id="desc">Three sources on the left: the message, the scope and the time in the result file result.json of kirimasim; the message of UVM with its time in junit.xml; and the last line of output.log. In the middle, the first of them that exists, in this order, becomes the one first error, saved in the result row. Three commands on the right use it: report for the list of failures, triage for the groups by symptom, and view for the time and the scope of the waveform. In the lower row the exit code of the runner tells an error and a failed build from a failed test, and bisect skips the commits of both.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="419" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">Where the first error and the exit code go</text>
+  <rect x="20" y="62" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="89" class="code">1  result.json</text>
+  <text x="36" y="111" class="small">Error and time of the simulator</text>
+  <path d="M260 94H284" class="line"/>
+  <rect x="20" y="146" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="173" class="code">2  junit.xml</text>
+  <text x="36" y="195" class="small">Message and time of UVM</text>
+  <path d="M260 178H284" class="line"/>
+  <rect x="20" y="230" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="257" class="code">3  output.log</text>
+  <text x="36" y="279" class="small">Why it could not run</text>
+  <path d="M260 262H284" class="line"/>
+  <path d="M284 94V262" class="line"/>
+  <path d="M284 178H305" class="arrow"/>
+  <rect x="306" y="118" width="188" height="120" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="322" y="148" class="step">The first error</text>
+  <text x="322" y="174" class="small">The first of 1, 2, 3</text>
+  <text x="322" y="195" class="small">that exists. Saved in</text>
+  <text x="322" y="216" class="small">the result row.</text>
+  <path d="M494 178H518" class="line"/>
+  <path d="M518 94V262" class="line"/>
+  <rect x="540" y="62" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="89" class="code">report</text>
+  <text x="556" y="111" class="small">The list of failures</text>
+  <path d="M518 94H539" class="arrow"/>
+  <rect x="540" y="146" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="173" class="code">triage</text>
+  <text x="556" y="195" class="small">Groups by symptom</text>
+  <path d="M518 178H539" class="arrow"/>
+  <rect x="540" y="230" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="257" class="code">view</text>
+  <text x="556" y="279" class="small">Time and scope</text>
+  <path d="M518 262H539" class="arrow"/>
+  <path d="M20 312H780" class="line"/>
+  <rect x="20" y="336" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="363" class="step">Exit code</text>
+  <text x="36" y="385" class="small">From the runner</text>
+  <path d="M260 368H305" class="arrow"/>
+  <rect x="306" y="336" width="188" height="64" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="322" y="363" class="step">Class and reason</text>
+  <text x="322" y="385" class="small">Error, or build</text>
+  <path d="M494 368H539" class="arrow"/>
+  <rect x="540" y="336" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="363" class="code">bisect</text>
+  <text x="556" y="385" class="small">Skips such a commit</text>
+</svg>

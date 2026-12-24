@@ -93,7 +93,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 指摘 F1〜F14 について保守者に確認します。推奨は、まず F1〜F3 を 1 つの提案にまとめ、次に小さな修正の F5、F9、F11、F12、F13 を行うことです。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+1. [F1〜F3 の提案](docs/notes/uvm-triage-proposal.ja.md)への保守者の回答を得て、手順 T1〜T3 を実装します。その後は、小さな修正の F5、F9、F11、F12、F13 です。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。

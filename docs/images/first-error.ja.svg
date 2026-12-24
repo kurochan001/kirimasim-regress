@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="420" viewBox="0 0 800 420">
+  <title id="title">最初のエラーと終了コードの行き先</title>
+  <desc id="desc">左に 3 つの出どころ。kirimasim の結果ファイル result.json にあるメッセージ、スコープ、時刻。junit.xml にある UVM のメッセージと時刻。output.log の最後の行。中央で、この順に最初に見つかったものを 1 つの最初のエラーとし、結果の行に保存する。右の 3 つのコマンドがそれを使う。report は失敗の一覧、triage は症状ごとのグループ、view は波形の時刻とスコープ。下の段では、ランナーの終了コードから、エラーかビルドの失敗かを決める。bisect は、そのどちらのコミットも飛ばす。</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="419" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">最初のエラーと終了コードの行き先</text>
+  <rect x="20" y="62" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="89" class="code">1  result.json</text>
+  <text x="36" y="111" class="small">シミュレータのエラーと時刻</text>
+  <path d="M260 94H284" class="line"/>
+  <rect x="20" y="146" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="173" class="code">2  junit.xml</text>
+  <text x="36" y="195" class="small">UVM のメッセージと時刻</text>
+  <path d="M260 178H284" class="line"/>
+  <rect x="20" y="230" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="257" class="code">3  output.log</text>
+  <text x="36" y="279" class="small">実行できなかった理由</text>
+  <path d="M260 262H284" class="line"/>
+  <path d="M284 94V262" class="line"/>
+  <path d="M284 178H305" class="arrow"/>
+  <rect x="306" y="118" width="188" height="120" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="322" y="148" class="step">最初のエラー</text>
+  <text x="322" y="174" class="small">1、2、3 の順に探し、</text>
+  <text x="322" y="195" class="small">最初にあるものを使う。</text>
+  <text x="322" y="216" class="small">結果の行に保存する。</text>
+  <path d="M494 178H518" class="line"/>
+  <path d="M518 94V262" class="line"/>
+  <rect x="540" y="62" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="89" class="code">report</text>
+  <text x="556" y="111" class="small">失敗の一覧</text>
+  <path d="M518 94H539" class="arrow"/>
+  <rect x="540" y="146" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="173" class="code">triage</text>
+  <text x="556" y="195" class="small">症状ごとのグループ</text>
+  <path d="M518 178H539" class="arrow"/>
+  <rect x="540" y="230" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="257" class="code">view</text>
+  <text x="556" y="279" class="small">波形の時刻とスコープ</text>
+  <path d="M518 262H539" class="arrow"/>
+  <path d="M20 312H780" class="line"/>
+  <rect x="20" y="336" width="240" height="64" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="363" class="step">終了コード</text>
+  <text x="36" y="385" class="small">ランナーが返す</text>
+  <path d="M260 368H305" class="arrow"/>
+  <rect x="306" y="336" width="188" height="64" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="322" y="363" class="step">分類と理由</text>
+  <text x="322" y="385" class="small">エラー、ビルドの失敗</text>
+  <path d="M494 368H539" class="arrow"/>
+  <rect x="540" y="336" width="240" height="64" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="556" y="363" class="code">bisect</text>
+  <text x="556" y="385" class="small">そのコミットを飛ばす</text>
+</svg>
