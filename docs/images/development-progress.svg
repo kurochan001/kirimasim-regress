@@ -103,7 +103,7 @@
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">Review</text>
     <text x="90" y="24" class="label">Smaller findings</text>
-    <text x="90" y="45" class="state">F6 to F10 and F14 of the review</text>
+    <text x="90" y="45" class="state">F6 to F8, F10 and F14</text>
   </g>
   <g transform="translate(392 294)" class="future">
     <rect width="354" height="60" rx="8"/>

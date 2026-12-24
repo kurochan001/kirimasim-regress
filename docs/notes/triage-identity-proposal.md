@@ -2,7 +2,9 @@
 
 [日本語](triage-identity-proposal.ja.md) · [Design plan](../PLAN.md) · [Review of 2026-12-24](review-2026-12-24.md) · [Proposal of `triage`](m6a-failure-signatures-proposal.md) · [Proposal of `diff`](m4-diff-proposal.md)
 
-Status: proposed, waiting for the maintainer. Nothing is implemented. Written on 2026-12-24 at `bebeb0c`.
+Status: approved and implemented (see "Acceptance record"). Written on 2026-12-24 at `bebeb0c`.
+
+On 2026-12-24 the maintainer approved this proposal at `840f0a2` with its recommended choices.
 
 ## Purpose
 
@@ -20,7 +22,7 @@ Three regressions of the README example ran on 2026-12-24. The second repeats th
 | Second, the same plan | 02:29:35Z | `8eec17a7` | `e2558459` |
 | Third, another plan | 02:29:35Z | `65d9d0fc` | `5e85a61d` |
 
-- The digest is the same for two regressions of one plan, as on two nights. The start time has a resolution of one second, and two regressions can share it. The SHA-256 of `results.jsonl` differs in all three, as each line holds its times.
+- The digest is the same for two regressions of one plan, as on two nights. The start time has a resolution of one second, and two regressions can share it. The SHA-256 of `results.jsonl` differs in all three, as each line holds its times. This is not always so: see the correction in the acceptance record.
 - `run --rerun` and `bisect` already record the SHA-256 of the earlier `results.jsonl`, as `results_sha256` and `source_results_sha256`.
 - `diff/1` has the plan digests of both sides and the same gap: for two nights of one plan the digests are equal.
 - A scratch copy with the recommended choices wrote the new fields. Its existing tests passed, but for one that needs a file which the copy did not have. The hash of the results of 1,391 tests (1.1 MB) took 5 ms.
@@ -64,3 +66,21 @@ The entries on `triage` and `diff` name the new fields. The FAQ, the glossary an
 ## Not confirmed
 
 - That kirimasim-vscode can use the fields as described. No reader of `triage/1` exists yet. Check it with the first version of that view.
+
+## Acceptance record
+
+Implemented on 2026-12-24 in `5133ed7`, and checked on Ubuntu 24.04 (x86-64) with Python 3.13.
+
+| Checked | Result |
+| --- | --- |
+| Two regressions of one plan, and two of different plans with the same start | Unit test. The plan digest separates the plans, and the hash the runs of one plan |
+| `--earlier` | Unit test. Each entry has the values of its own regression, and `first_seen` has none |
+| `diff --json` | Unit test. Both sides have the hash of their own file |
+| Two smoke regressions of kirimasim-uvm-template with the same planted bug | Equal plan digests and no changed verdict. The hash names the right one of the two |
+| A copy of the directory in another place | The same hash and the same group IDs |
+
+Correction: the evidence above says that the hash differs for every run. The times in the rows have a resolution of one second. Of twelve regressions of a plan with two short runs, some had the same file, byte for byte, and there were 5 hashes. The groups were then the same too, apart from the directory. So a reader that finds both values equal shows the right groups. The values do not tell such regressions apart, and are no unique ID of a run.
+
+- `seeds --json` names its regression as before, without the hash. It was not part of this proposal.
+- For a regression that still runs, the hash is that of the file at the moment it was read.
+- Not checked: a reader in kirimasim-vscode, as none exists yet.

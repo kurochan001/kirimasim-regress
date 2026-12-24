@@ -66,7 +66,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 184 件 |
+| `tests/` | `unittest` のテスト 185 件 |
 
 ## 準備と検査
 
@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. [F9 の提案](docs/notes/triage-identity-proposal.ja.md)への保守者の回答を得て、実装します。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+1. 保守者の了承を得て、kirimasim-vscode の Issue 5 に [`triage` と `diff` のフィールド](docs/notes/triage-identity-proposal.ja.md)を知らせます。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。

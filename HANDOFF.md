@@ -66,7 +66,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 184 tests with `unittest` |
+| `tests/` | 185 tests with `unittest` |
 
 ## Set up and check
 
@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Get the maintainer's answer to the [proposal for F9](docs/notes/triage-identity-proposal.md), then implement it. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
+1. With the maintainer's go, tell kirimasim-vscode of the fields of [`triage` and `diff`](docs/notes/triage-identity-proposal.md) in its issue 5. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
 2. Write the proposal A4 for the coverage of kirimasim, for all kinds of `kirimasim.coverage/1` at once. [Handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md)
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.
