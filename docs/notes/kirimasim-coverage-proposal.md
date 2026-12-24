@@ -2,7 +2,7 @@
 
 [日本語](kirimasim-coverage-proposal.ja.md) · [Design plan](../PLAN.md#coverage-and-random-verification) · [Review of 2026-12-24](review-2026-12-24.md) · [Handoff of 2026-12-14](claude-code-handoff-2026-12-14.md) · [Functional coverage of Verilator](m3b-verilator-proposal.md) · [Code coverage of Verilator](m3c-proposal.md)
 
-Status: approved. The steps K1 and K2 are implemented (see "Acceptance record"), and K3 is open. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
+Status: approved. The steps K1 to K3 are implemented (see "Acceptance record"). Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
 
 On 2026-12-24 the maintainer approved this proposal at `b5c0c29` with its recommended choices, and gave the go for K1.
 
@@ -121,7 +121,7 @@ expr = 90
 - A goal for a kind that was not selected, or for a scope outside the measured ones, is not measured. The rows that kirimasim lists as unmeasured are counted by their reason beside the goal. They do not block it, as nearly every design has continuous assignments.
 - The identifier of a point is a SHA-256 over kind, instance, source name, line, column, ordinal and arm. So an exclusion works as for Verilator. A code point whose source has no name is refused with a hint at `--coverage-root`.
 - The bins have numbers and no names, as the file has none ([kirimasim issue 205](https://github.com/kurochan001/kirimasim/issues/205)).
-- `--until-goals` reads each file once and keeps the sums between the rounds.
+- `--until-goals` reads each file once. Keeping the sums between the rounds was planned and turned out not to be needed (see step K3).
 - For a build of the plan the tool adds `--coverage` and `--coverage-root`, and, when a code goal names the build, `--code-coverage` and `--coverage-scope` for its goals. It adds no option that the plan already gives.
 - The numbers of kirimasim and of Verilator are never added or compared.
 
@@ -210,3 +210,28 @@ Details that the proposal left open, and how they were settled:
 - `seeds` counts every point of the kinds in the table above, also outside the goals, as it does for Verilator.
 
 Not checked: macOS, a development build of kirimasim, a design with thousands of FSM arcs, and a whole regression of the template with its own files.
+
+### Step K3
+
+Implemented on 2026-12-24 in `54edc86`, and checked on the same system with the same versions.
+
+| Checked | Result |
+| --- | --- |
+| [examples/fifo-coverage](../../examples/fifo-coverage/README.md), a plan without a runner, with `--until-goals --random-seeds --master-seed 7` | It reached its five goals in the fifth round, after 15 runs. `-j 1` and `-j 2` ran the same seeds in the same rounds and wrote the same bytes in `functional.json` and `code.json` |
+| The same plan with the seeds 1 to 3 | Two of five goals, exit code 1. The missed points are those of a full FIFO |
+| The nine runs of `local-functional-coverage` of the handbook (`7293e38`) as builds of a plan | The hits of every bin and the six goals equal those of step K1, which used a runner |
+| The FIFO on `--tier=native` | The same counts as on the VM |
+| A planted failure, a compile error, a scope that is not in the design, a diagnostic rerun with waveforms | Nothing of these runs is counted. The wrong scope gives `error` with the message of kirimasim |
+| The options `--code-coverage` and `--coverage` in the plan | They are used, and the tool adds the others alone |
+| A design outside the root of the regression, and a saved design loaded with `--load-sir` | Not measured, with the reason |
+| A crash without a result file, a skipped test, a run without a coverage file, a runner that names its configuration like a build of the plan | Unit tests with a stand-in for kirimasim |
+| The regressions of K1 and K2, and a plan for Verilator | The same bytes as before |
+
+Details that the proposal left open, and how they were settled:
+
+- The sums are made anew after each round. For 323 runs with 27,516 points this takes 0.3 s, so keeping them would not pay.
+- A run gets the options only when a goal needs its coverage. The other tests of the plan run as before.
+- A goal of a build that the plan gives to kirimasim has `origin` `build` in `functional.json`.
+- The summary names the seed beside a problem with the evidence of an attempt, for all kinds of coverage. Before, the lines of several seeds were the same.
+
+Not checked: macOS, a development build of kirimasim, and the Slurm backend with coverage.
