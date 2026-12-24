@@ -2,7 +2,7 @@
 
 [日本語](HANDOFF.ja.md) · [README](README.md) · [Design plan](docs/PLAN.md)
 
-The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Claude Code (claude-opus-5-5) took the work back from Codex on 2026-12-04 at `1301ea1`, and handed it again, to Codex or opencode, the same day. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
+The English text is the original. Claude Code (claude-opus-5-5) wrote this note on 2026-12-02. Codex updated it on 2026-12-04 after the log, Verilator functional and Verilator RTL coverage checks. Claude Code (claude-opus-5-5) took the work back from Codex on 2026-12-04 at `1301ea1`, and handed it again, to Codex or opencode, the same day. Claude Code (claude-opus-5-6) updated the state, the next steps and the list of what is not confirmed on 2026-12-24, after a review. Follow [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Use README.md and docs/PLAN.md for the current state as work goes on.
 
 ## Read first
 
@@ -12,6 +12,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 - [README.md](README.md): the present state, and the example of operation.
 - [The handoff of 2026-12-07](docs/notes/claude-code-handoff-2026-12-07.md): the corpus's new name, lsi-verification-handbook, and what the review of the kirimasim series left here.
 - [The handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md): the next work on equivalence checks, after M8, and on an adapter that reads kirimasim's coverage.
+- [The review of 2026-12-24](docs/notes/review-2026-12-24.md): the findings F1 to F14 with the recommended order, and [the guide](docs/UVM_TEMPLATE.md) to the use with kirimasim-uvm-template and kirimasim-vscode.
 - [docs/notes/](docs/notes/): one proposal for each decision, and the records of the acceptance runs.
 
 ## Where the work stands
@@ -23,7 +24,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M1e | Runs made on 2026-12-01. Every job had the verdict of the reference, on the corpus and on kirimasim-tests. The maintainer accepted M1 on 2026-12-01 | [m1e-acceptance.md](docs/notes/m1e-acceptance.md) · [m1e-kirimasim-tests.md](docs/notes/m1e-kirimasim-tests.md) |
 | L1 and L2 | Met their exit criteria on 2026-12-02. The GitHub and GitLab checks matched. The Linux regressions matched their references, and GitLab retained the JUnit reports and full result directories | [Local CI proposal](docs/notes/local-gitlab-ci-proposal.md) · [Review record](docs/PLAN.md#review-record) |
 | M2 | Excel reports are implemented. GitLab CI generated and published reports for passing and failing regressions on a temporary share | [M2 proposal](docs/notes/m2-proposal.md) · [Review record](docs/PLAN.md#review-record) |
-| M3 | `run --coverage` collects named log goals, Verilator functional coverage for 5.052 and 5.054, and RTL code coverage for 5.052. `report` adds each kind to Excel. The kirimasim part of M3b awaits P5.5 and P10 M2b | [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md) |
+| M3 | `run --coverage` collects named log goals, Verilator functional coverage for 5.052 and 5.054, and RTL code coverage for 5.052. `report` adds each kind to Excel. The reader for kirimasim is open. Nothing upstream blocks it since 0.7.1 | [M3a proposal](docs/notes/m3a-proposal.md) · [M3b Verilator proposal](docs/notes/m3b-verilator-proposal.md) · [M3c proposal](docs/notes/m3c-proposal.md) |
 | M4 | Implemented saved comparison, experiment evidence, failed-seed replay, bounded seed exploration and advice on a short regression | [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Experiment identity](docs/notes/m4-identity-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
 | M5 | `run --backend slurm` verified on Ubuntu 24.04 arm64 with Slurm 23.11.4. The two-node NFS check matched local verdicts and recorded worker loss and recovery | [M5a transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
 | M6a | `triage` and Excel group saved failure symptoms and identify a representative attempt | [Failure groups](docs/notes/m6a-failure-signatures-proposal.md) |
@@ -33,8 +34,11 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6e | `wave-diff --view` opened two Icarus VCD files at the same 5 ns in separate Surfer 0.7.0 views | [Paired views acceptance](docs/notes/m6e-paired-surfer-proposal.md#acceptance-record) |
 | M6f | `wave-diff` compared native Icarus, Verilator and kirimasim FST, and opened original Icarus and kirimasim files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
 | M7 | Runner measurements appeared in Excel with their unit and decimal limits. A real ngspice regression verified the pass, failure and evidence-error paths | [Measurement acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
+| M8 | Formal checks that runners record are judged by rules. 27 formal jobs of the corpus passed, and 384 checks agreed with the runners' summaries | [Formal acceptance](docs/notes/m8-formal-proposal.md#acceptance-record) |
 
-- At 14:29 UTC on 2026-12-04, `main` on GitHub was `71ffea7`. GitLab's `main` was `1301ea1` by the last fetch: `71ffea7` was not pushed there, for want of valid credentials. The last GitHub run that passed is at `b970b26`: all ten checks, ubuntu-24.04 and macos-26 with Python 3.11 through 3.15. From 05:09 UTC on 2026-12-04, every job of the GitHub runs, those of `1301ea1` and `71ffea7` among them, stayed queued, as did the runs of kirimasim, while GitHub's status page reported no incident. The 13 commits after `b970b26` change code, that of M7 among it, which GitHub has not checked yet. Codex reported that GitLab pipeline 67 passed its five Linux jobs at `1301ea1` while its macOS job waited; GitLab's API needs credentials, so this was not read again. [GitHub CI at b970b26](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
+- On 2026-12-24 `main` was `ee3f6af`. Nine of its ten GitHub jobs passed on 2026-12-18. The job of macos-26 with Python 3.13 was cancelled without a runner and no step ran. All ten passed at `1ecc11f`. [GitHub CI at ee3f6af](https://github.com/kurochan001/kirimasim-regress/actions/runs/50293462669)
+- The review of 2026-12-24 ran the regressions of kirimasim-uvm-template `1c39c8a` with kirimasim 0.7.1. The verdicts and the ending of processes were right. The weak place is the triage of UVM failures (F1 to F3). It filed the issues 1 to 6 of kirimasim-uvm-template and 3 to 7 of kirimasim-vscode. No code changed. [Review](docs/notes/review-2026-12-24.md)
+- GitLab's `main` was `1301ea1` by the fetch of 2026-12-04. Whether later commits were pushed there was not checked in this session.
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
 - M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
 - The Verilator part of M3b was integrated in `8b51e22`. The RTL comparison for M3c found 159 and 239 points across the two builds and matched the archived counters. The end-to-end fixture reached all 12 goals with four reviewed exclusions and regenerated its report. [Review record](docs/PLAN.md#review-record)
@@ -61,7 +65,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 156 tests with `unittest` |
+| `tests/` | 167 tests with `unittest` |
 
 ## Set up and check
 
@@ -89,16 +93,16 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Confirm CI at the newest commit. No GitHub job had run since 05:09 UTC on 2026-12-04, and the maintainer was asked to check the account's Actions settings and billing. When jobs run, check that all ten pass, and rerun a macOS job that is cancelled without a runner.
-2. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit, its macOS job among them.
+1. Ask the maintainer about the findings F1 to F14. The recommendation is one proposal for F1 to F3 first, then the small corrections F5, F9, F11, F12 and F13. [Order](docs/notes/review-2026-12-24.md#order)
+2. Write the proposal A4 for the coverage of kirimasim, for all kinds of `kirimasim.coverage/1` at once. [Handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md)
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
-4. Check the final JSON and command when kirimasim publishes its public functional coverage writer. [Upstream coverage specification](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.
 
 ## Not confirmed
 
 - The team's workbooks. The M2 fixture saved in Excel for Mac opened without repair and retained its picture, shape and chart. Repeat the check with a representative team workbook. [Review record](docs/PLAN.md#review-record)
 - The complete kirimasim-uvm-tests suite against kirimasim `90d23767`. The UVM acceptance records the short set and the published 1,000-input subset. [kirimasim UVM acceptance](docs/notes/m1e-uvm-acceptance.md#kirimasim-short-set)
-- CI at `1301ea1` and `71ffea7`. No GitHub job had run by 14:29 UTC on 2026-12-04. Codex reported that GitLab's macOS job at `1301ea1` waited.
+- `view` and `wave-diff` with a window of Surfer on a regression of kirimasim-uvm-template, and the steps of the [guide](docs/UVM_TEMPLATE.md) with UVM 2020.3.2 and on macOS. The guide says what was tried.
 - Each note in docs/notes lists its own items that are not confirmed.
 
 ## How the work was done
@@ -122,16 +126,19 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 - GitLab can return HTTP 413 while uploading a passing regression. In L2 the per-artifact cap of 100 MiB rejected the full result directories. The retries uploaded them at the 2 GiB cap.
 - A GitLab job can display canceled while the regression still runs. One zero count of marked processes can fall between attempts. For the fixed job, verify several consecutive counts of all processes with that CI job ID. The L2 supervisor at `2ae6769` sends SIGTERM when the Runner group leader exits.
 - `git fetch --all` and `git ls-remote gitlab` hung with the osxkeychain helper in use; what it waited for was not confirmed. Without the helper, GitLab refused at once for want of credentials. Fetch `origin` alone. `GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` fails at once when GitLab needs credentials.
+- Where nothing reaps orphaned processes at once, as in some containers, three tests of `tests/test_run.py` fail: a killed child stays a zombie for a few seconds, and the tests take it for a living process. Finding F12 has the details.
 - A temporary directory of one session was cleared, including builds and raw results. Keep the reproduction details in the repository and the evidence in the protected archive and backup.
 
 ## Other repositories
 
 | Repository | Role | Commit used |
 | --- | --- | --- |
-| [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests |
+| [kirimasim](https://github.com/kurochan001/kirimasim) | The simulator | `4f29ce63` for the corpus, `5ae30099` for kirimasim-tests, 0.7.1 (`e7a1e0c8`) for the review of 2026-12-24 |
 | [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | The acceptance corpus | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim's IEEE 1800 suite, with nightly results on its `results` branch | `974102c` and `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim's UVM suite | `2e7f084d` for the short set and `2fee0671` for the 1,000-input comparison |
+| [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) | A UVM environment whose regressions run with this tool. It pins a commit of this repository | `1c39c8a` |
+| [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) | The extension that opens the saved regressions | `cbd4c20` |
 | Icarus Verilog | The other simulator of M1 | `ca6b8d376`, 14.0 (devel) |
 
 - Before writing about kirimasim or the corpus, fetch it, read the file again, and name the commit.

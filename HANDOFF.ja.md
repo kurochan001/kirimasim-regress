@@ -2,7 +2,7 @@
 
 [English](HANDOFF.md) · [README](README.ja.md) · [設計計画](docs/PLAN.ja.md)
 
-英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。2026-12-04 に `1301ea1` で、Claude Code（claude-opus-5-5）が Codex から作業を引き継ぎ、同じ日に、再び Codex か opencode に引き継ぎました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
+英語版が原文です。2026-12-02 に Claude Code（claude-opus-5-5）がこのノートを書き、ログ、Verilator の機能・RTL カバレッジの検査を経て、2026-12-04 に Codex が更新しました。2026-12-04 に `1301ea1` で、Claude Code（claude-opus-5-5）が Codex から作業を引き継ぎ、同じ日に、再び Codex か opencode に引き継ぎました。2026-12-24 に、レビューの後で、Claude Code（claude-opus-5-6）が状態、次にすること、未確認のことを更新しました。[AGENTS.ja.md](AGENTS.ja.md) と [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) に従ってください。作業が進んだ後の状態は README と設計計画で確認できます。
 
 ## 最初に読むもの
 
@@ -12,6 +12,7 @@
 - [README.ja.md](README.ja.md)：今の状態と運用の例。
 - [2026-12-07 のハンドオフ](docs/notes/claude-code-handoff-2026-12-07.ja.md)：題材の新しい名前 lsi-verification-handbook と、kirimasim シリーズのレビューがここに残したこと。
 - [2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)：M8 の後の等価性検証と、kirimasim のカバレッジを読むアダプターについての次の作業。
+- [2026-12-24 のレビュー](docs/notes/review-2026-12-24.ja.md)：指摘 F1〜F14 と推奨する順序。kirimasim-uvm-template、kirimasim-vscode と組み合わせた使い方は[ガイド](docs/UVM_TEMPLATE.ja.md)。
 - [docs/notes/](docs/notes/)：決定ごとの提案と、受入の実行の記録。
 
 ## 作業の状態
@@ -23,7 +24,7 @@
 | M1e | 2026-12-01 に実行。題材でも kirimasim-tests でも、すべてのジョブが比較元と同じ判定。2026-12-01 に保守者が M1 を受け入れた | [m1e-acceptance.ja.md](docs/notes/m1e-acceptance.ja.md) · [m1e-kirimasim-tests.ja.md](docs/notes/m1e-kirimasim-tests.ja.md) |
 | L1・L2 | 2026-12-02 に終了条件を満たしました。GitHub と GitLab の検査結果は一致しました。Linux の回帰は比較元と一致し、GitLab に JUnit と結果ディレクトリ全体を保存しました | [ローカル CI の提案](docs/notes/local-gitlab-ci-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
 | M2 | Excel 報告書を実装済み。GitLab CI で、合格・不合格の回帰の報告書を一時共有フォルダに公開した | [M2 の提案](docs/notes/m2-proposal.ja.md) · [レビューの記録](docs/PLAN.ja.md#レビューの記録) |
-| M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 の機能カバレッジと、5.052 の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。M3b の kirimasim 対応は P5.5 と P10 M2b 待ち | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
+| M3 | `run --coverage` が名前付きログ目標、Verilator 5.052・5.054 の機能カバレッジと、5.052 の RTL コードカバレッジを集計する。`report` が各種類を Excel に出力する。kirimasim の読み取りはこれから。0.7.1 で上流の待ちはなくなった | [M3a の提案](docs/notes/m3a-proposal.ja.md) · [M3b の Verilator 対応の提案](docs/notes/m3b-verilator-proposal.ja.md) · [M3c の提案](docs/notes/m3c-proposal.ja.md) |
 | M4 | 保存済み回帰の比較、実験の証跡、不合格シードの再実行、予算内でのシード探索、短い回帰の候補表示を実装済み | [比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [実験の識別情報](docs/notes/m4-identity-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
 | M5 | Ubuntu 24.04 arm64 と Slurm 23.11.4 で `run --backend slurm` を検証済み。NFS を共有する 2 ノードで判定の一致、ワーカーの障害と復旧を確認した | [M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
 | M6a | `triage` と Excel が保存済みの失敗を症状ごとにまとめ、代表試行を示す | [失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) |
@@ -33,8 +34,11 @@
 | M6e | `wave-diff --view` で Icarus の二つの VCD を別々の Surfer 0.7.0 で開き、同じ 5 ns に合わせた | [2 波形表示の受け入れ](docs/notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録) |
 | M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
 | M7 | ランナーの測定値、単位、十進数の限界を Excel に記録した。ngspice の回帰で合格、不合格、証跡のエラーを確認した | [測定値の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
+| M8 | ランナーが記録したフォーマルのチェックを規則で判定する。題材のフォーマルの 27 ジョブが合格し、384 のチェックがランナーの要約と一致した | [フォーマルの受入](docs/notes/m8-formal-proposal.ja.md#受入の記録) |
 
-- 2026-12-04 の 14:29 UTC の時点で、GitHub の `main` は `71ffea7` でした。最後に fetch した GitLab の `main` は `1301ea1` で、有効な認証がないため、`71ffea7` は GitLab に push していません。GitHub で最後に通った実行は `b970b26` のもので、ubuntu-24.04 と macos-26、Python 3.11〜3.15 の全 10 構成が通りました。2026-12-04 の 05:09 UTC からは、`1301ea1` と `71ffea7` のものを含め、GitHub のどの実行のジョブも待ちのままで、kirimasim の実行も待っていました。GitHub のステータスページは障害を報告していませんでした。`b970b26` の後の 13 のコミットは、M7 のものを含めてコードを変えていて、GitHub はまだそれを検査していません。Codex は、GitLab のパイプライン 67 が `1301ea1` で Linux の 5 つのジョブを通し、macOS のジョブは待っていると報告しました。GitLab の API には認証が要るので、ここでは読み直していません。[b970b26 の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/47258856591)
+- 2026-12-24 の `main` は `ee3f6af` でした。GitHub の 10 ジョブのうち 9 つが 2026-12-18 に合格しました。macos-26 と Python 3.13 のジョブは、ランナーが割り当てられずに取り消され、どの手順も実行されていません。`1ecc11f` では 10 ジョブすべてが合格しています。[ee3f6af の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/50293462669)
+- 2026-12-24 のレビューでは、kirimasim-uvm-template `1c39c8a` の回帰を kirimasim 0.7.1 で実行しました。判定とプロセスの終了は正しく働きました。弱いのは UVM の失敗のトリアージです（F1〜F3）。kirimasim-uvm-template に Issue 1〜6、kirimasim-vscode に Issue 3〜7 を出しました。コードは変えていません。[レビュー](docs/notes/review-2026-12-24.ja.md)
+- GitLab の `main` は、2026-12-04 の fetch の時点で `1301ea1` でした。その後のコミットを push したかは、このセッションでは確かめていません。
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
 - M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - M3b の Verilator 対応は `8b51e22` で回帰コマンドにつなぎました。M3c の照合では、2 つのビルドの 159・239 ポイントが保存済みカウンターと一致しました。統合した検査ではレビュー済みの除外 4 件を適用し、12 目標すべての到達と報告書の再生成を確かめました。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
@@ -61,7 +65,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 156 件 |
+| `tests/` | `unittest` のテスト 167 件 |
 
 ## 準備と検査
 
@@ -89,16 +93,16 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. いちばん新しいコミットの CI を確かめます。2026-12-04 の 05:09 UTC から GitHub のジョブは 1 つも動いておらず、保守者には、アカウントの Actions の設定と請求の確認をお願いしてあります。ジョブが動いたら全 10 構成が通ることを確かめ、ランナーなしで取り消された macOS のジョブは再実行します。
-2. GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを、macOS のジョブも含めて確かめます。
+1. 指摘 F1〜F14 について保守者に確認します。推奨は、まず F1〜F3 を 1 つの提案にまとめ、次に小さな修正の F5、F9、F11、F12、F13 を行うことです。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
-4. kirimasim の機能カバレッジの公開出力ができたら、最終的な JSON とコマンドを確認します。[上流のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/90d23767/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage)
+4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。
 
 ## 未確認のこと
 
 - チームのブック。M2 の検証では、Mac 版 Excel で保存したテスト用のブックが修復なしで開き、画像・図形・グラフが残りました。チームで使う代表的なブックでも確認します。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
 - kirimasim `90d23767` での kirimasim-uvm-tests 全件。受け入れには短縮セットと、公開結果がある 1,000 件の照合を記録しました。[kirimasim の UVM の受け入れ](docs/notes/m1e-uvm-acceptance.ja.md#kirimasim-の短縮セット)
-- `1301ea1` と `71ffea7` の CI。2026-12-04 の 14:29 UTC までに、GitHub のジョブは 1 つも実行されていません。Codex の報告では、`1301ea1` の GitLab の macOS のジョブは待っていました。
+- kirimasim-uvm-template の回帰を、Surfer のウィンドウで `view` と `wave-diff` を使って開くこと。[ガイド](docs/UVM_TEMPLATE.ja.md)の手順を UVM 2020.3.2 と macOS で行うこと。試した範囲はガイドにあります。
 - docs/notes の各ノートが、それぞれの未確認のことを挙げています。
 
 ## 作業の進め方
@@ -122,16 +126,19 @@ python3 -m venv .venv
 - 回帰が合格しても、成果物のアップロードで GitLab が HTTP 413 を返すことがあります。L2 では成果物 1 件あたりの上限 100 MiB を超えました。上限を 2 GiB に上げると、再実行で結果全体を保存できました。
 - GitLab がキャンセル済みと表示した後も回帰が動くことがあります。マーク付きプロセスの一度の 0 件は試行の切れ目かもしれません。修正版では、当該 CI ジョブ ID を持つ全プロセスが連続して 0 件になることを確かめます。`2ae6769` の L2 の監視処理は、Runner のプロセスグループの先頭が終了した時点で SIGTERM を送ります。
 - osxkeychain のヘルパーを使うと、`git fetch --all` と `git ls-remote gitlab` が止まりました。何を待っていたかは未確認です。ヘルパーを使わないと、GitLab は認証がないとしてすぐに断りました。fetch は `origin` だけにします。`GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` は、GitLab に認証が要るときにすぐ失敗します。
+- 親を失ったプロセスがすぐに回収されない環境（一部のコンテナなど）では、`tests/test_run.py` の 3 件が失敗します。終了させた子プロセスが数秒間ゾンビとして残り、テストがそれを生きているプロセスと見なすためです。詳しくは指摘 F12 にあります。
 - あるセッションの一時ディレクトリが消え、ビルドと実行の生の出力が失われました。再現手順はリポジトリに、証跡は保護された保管先とバックアップに残します。
 
 ## 他のリポジトリ
 
 | リポジトリ | 役割 | 使ったコミット |
 | --- | --- | --- |
-| [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099` |
+| [kirimasim](https://github.com/kurochan001/kirimasim) | シミュレータ | 題材は `4f29ce63`、kirimasim-tests は `5ae30099`、2026-12-24 のレビューは 0.7.1（`e7a1e0c8`） |
 | [lsi-verification-handbook](https://github.com/kurochan001/lsi-verification-handbook) | 受入用の題材 | `2a9aa2f` |
 | [kirimasim-tests](https://github.com/kurochan001/kirimasim-tests) | kirimasim の IEEE 1800 のスイート。夜間の結果は `results` ブランチ | `974102c` と `2400911` |
 | [kirimasim-uvm-tests](https://github.com/kurochan001/kirimasim-uvm-tests) | kirimasim の UVM のスイート | 短縮セットは `2e7f084d`、1,000 件の照合は `2fee0671` |
+| [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) | 回帰をこのツールで実行する UVM の環境。このリポジトリのコミットを固定している | `1c39c8a` |
+| [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) | 保存した回帰を開く拡張 | `cbd4c20` |
 | Icarus Verilog | M1 のもう 1 つのシミュレータ | `ca6b8d376`、14.0 (devel) |
 
 - kirimasim や題材について書く前に、それを取得し、ファイルを読み直し、コミットを示してください。

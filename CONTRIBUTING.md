@@ -6,7 +6,7 @@ These rules were approved on 2026-12-01 with the [M0 proposal](docs/notes/m0-pro
 
 ## What we accept for now
 
-kirimasim-regress is at the proposal stage. Its design plan is [docs/PLAN.md](docs/PLAN.md), and its code is the package skeleton, an example generator and their tests. For now it accepts issues: bug reports, questions about the plan, and proposals to change it. Pull requests are not accepted; collaborators push to `main`.
+kirimasim-regress has no release yet. Its design plan is [docs/PLAN.md](docs/PLAN.md), and the milestones M0 to M8 are implemented. For now it accepts issues: bug reports, questions about the plan, and proposals to change it. Pull requests are not accepted; collaborators push to `main`.
 
 In an issue, do not paste the text, figures or example code of IEEE 1800 or IEEE 1800.2, code written by others, the output of a commercial simulator, or confidential information of an employer. Cite clause numbers, describe things in your own words, and write your own small examples.
 

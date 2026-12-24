@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="426" viewBox="0 0 800 426">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="546" viewBox="0 0 800 546">
   <title id="title">Milestones, and what each waits for</title>
-  <desc id="desc">The milestones in order: M0, M1a to M1e, L1 and L2, M2, M3a to M3c, M4, M5 and M6. M1 waits for kirimasim P10 M1, which is on kirimasim's main. Within M3, M3b waits for kirimasim P5.5 and P10 M2b, and M3c uses Verilator; M3a waits for nothing. M5 uses Slurm on Linux. M6 waits for kirimasim P9 and P11 for the features that use them.</desc>
+  <desc id="desc">The milestones in order: M0, M1a to M1e, L1 and L2, M2, M3a to M3c, M4, M5, M6, M7 and M8. All are implemented, apart from the parts named here. M1 uses kirimasim P10 M1. M3b and M3c read the coverage of Verilator; a reader for the coverage of kirimasim 0.7.1 is open. M5 uses Slurm on Linux. The features of M6 that use kirimasim P9 and P11 wait for them. M8 judges what a formal tool, started by the runner, has found.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -17,7 +17,7 @@
       <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="0.5" y="0.5" width="799" height="425" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <rect x="0.5" y="0.5" width="799" height="545" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="20" y="36" class="heading">Milestones, and what each waits for</text>
   <rect x="20" y="54" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
   <text x="34" y="82" class="heading">M0</text>
@@ -59,8 +59,8 @@
   <text x="228" y="202" class="tiny">on its main</text>
   <path d="M302 162v-23" class="arrow"/>
   <rect x="20" y="358" width="262" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
-  <text x="34" y="379" class="tiny">M3b: kirimasim P5.5 and P10 M2b</text>
-  <text x="34" y="398" class="tiny">M3c: Verilator</text>
+  <text x="34" y="379" class="tiny">M3b, M3c: Verilator</text>
+  <text x="34" y="398" class="tiny">Open: the coverage of kirimasim 0.7.1</text>
   <path d="M108 358v-23" class="arrow"/>
   <rect x="408" y="358" width="176" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
   <text x="422" y="388" class="tiny">Slurm on Linux</text>
@@ -68,4 +68,18 @@
   <rect x="602" y="358" width="176" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
   <text x="616" y="388" class="tiny">kirimasim P9, P11</text>
   <path d="M690 358v-23" class="arrow"/>
+  <rect x="20" y="446" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="34" y="474" class="heading">M7</text>
+  <text x="34" y="496" class="small">Measured values</text>
+  <text x="34" y="514" class="small">and their limits</text>
+  <rect x="214" y="446" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="474" class="heading">M8</text>
+  <text x="228" y="496" class="small">Formal checks</text>
+  <text x="228" y="514" class="small">judged by rules</text>
+  <path d="M196 485h11" class="arrow"/>
+  <path d="M778 289h10v138H108v12" class="arrow"/>
+  <rect x="408" y="460" width="370" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="422" y="481" class="tiny">M8: a formal tool that the runner starts</text>
+  <text x="422" y="500" class="tiny">(SBY, or the checkers of the series)</text>
+  <path d="M408 485h-11" class="arrow"/>
 </svg>

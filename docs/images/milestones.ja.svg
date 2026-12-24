@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="426" viewBox="0 0 800 426">
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="800" height="546" viewBox="0 0 800 546">
   <title id="title">マイルストーンと、それぞれが待つもの</title>
-  <desc id="desc">マイルストーンの順序は、M0、M1a から M1e、L1 と L2、M2、M3a から M3c、M4、M5、M6。M1 は、kirimasim の main にある P10 M1 を待つ。M3 のうち、M3b は kirimasim の P5.5 と P10 M2b を待ち、M3c は Verilator を使う。M3a は何も待たない。M5 は Linux の Slurm を使う。M6 のうち kirimasim の P9 と P11 を使う機能は、それを待つ。</desc>
+  <desc id="desc">マイルストーンの順序は、M0、M1a から M1e、L1 と L2、M2、M3a から M3c、M4、M5、M6、M7、M8。ここに挙げる部分のほかは実装済み。M1 は kirimasim の P10 M1 を使う。M3b と M3c は Verilator のカバレッジを読む。kirimasim 0.7.1 のカバレッジの読み取りはこれから。M5 は Linux の Slurm を使う。M6 のうち kirimasim の P9 と P11 を使う機能は、それを待つ。M8 は、ランナーが動かすフォーマルの道具の結果を判定する。</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
@@ -17,7 +17,7 @@
       <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="0.5" y="0.5" width="799" height="425" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <rect x="0.5" y="0.5" width="799" height="545" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
   <text x="20" y="36" class="heading">マイルストーンと、それぞれが待つもの</text>
   <rect x="20" y="54" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
   <text x="34" y="82" class="heading">M0</text>
@@ -59,8 +59,8 @@
   <text x="228" y="202" class="tiny">main に実装済み</text>
   <path d="M302 162v-23" class="arrow"/>
   <rect x="20" y="358" width="262" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
-  <text x="34" y="379" class="tiny">M3b：kirimasim P5.5 と P10 M2b</text>
-  <text x="34" y="398" class="tiny">M3c：Verilator</text>
+  <text x="34" y="379" class="tiny">M3b・M3c：Verilator</text>
+  <text x="34" y="398" class="tiny">kirimasim 0.7.1 の読み取りはこれから</text>
   <path d="M108 358v-23" class="arrow"/>
   <rect x="408" y="358" width="176" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
   <text x="422" y="388" class="tiny">Linux の Slurm</text>
@@ -68,4 +68,18 @@
   <rect x="602" y="358" width="176" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
   <text x="616" y="388" class="tiny">kirimasim P9、P11</text>
   <path d="M690 358v-23" class="arrow"/>
+  <rect x="20" y="446" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="34" y="474" class="heading">M7</text>
+  <text x="34" y="496" class="small">測定値と限界値</text>
+  <text x="34" y="514" class="small">十進数で比べる</text>
+  <rect x="214" y="446" width="176" height="78" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="228" y="474" class="heading">M8</text>
+  <text x="228" y="496" class="small">フォーマルの</text>
+  <text x="228" y="514" class="small">チェックの判定</text>
+  <path d="M196 485h11" class="arrow"/>
+  <path d="M778 289h10v138H108v12" class="arrow"/>
+  <rect x="408" y="460" width="370" height="50" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="422" y="481" class="tiny">M8：ランナーが動かすフォーマルの道具</text>
+  <text x="422" y="500" class="tiny">（SBY、kirimasim の検査器など）</text>
+  <path d="M408 485h-11" class="arrow"/>
 </svg>

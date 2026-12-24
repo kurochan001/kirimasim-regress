@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="440" viewBox="0 0 800 440">
+  <title id="title">The commands, and what passes between them</title>
+  <desc id="desc">Three columns from left to right. Plan: plan validate checks it, plan export and plan check keep the TOML copy, and plan dump gives text for differences. Run: run executes the plan and writes one directory for the regression. --list only shows the commands, --rerun takes the failed pairs alone, --until-goals goes on until the goals are met, and --backend slurm uses a cluster. Commands that read the saved results: report writes the Excel report, diff compares two regressions, triage groups by symptom, seeds suggests a short regression, view and wave-diff open waveforms in Surfer. bisect takes the plan and a saved failure and searches for the first failing commit. The commands that read saved results do not change them.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="439" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">The commands, and what passes between them</text>
+  <rect x="20" y="54" width="226" height="270" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="36" y="82" class="step">1 · Check the plan</text>
+  <text x="36" y="110" class="code">plan validate</text>
+  <text x="36" y="128" class="tiny">Every problem, with its cell</text>
+  <text x="36" y="154" class="code">plan export</text>
+  <text x="36" y="172" class="tiny">TOML copy, JSON, Excel</text>
+  <text x="36" y="198" class="code">plan check</text>
+  <text x="36" y="216" class="tiny">Fails on a stale copy</text>
+  <text x="36" y="242" class="code">plan dump</text>
+  <text x="36" y="260" class="tiny">Text for git diff</text>
+  <rect x="287" y="54" width="226" height="270" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="303" y="82" class="step">2 · Run it</text>
+  <text x="303" y="110" class="code">run --out &lt;dir&gt;</text>
+  <text x="303" y="128" class="tiny">In parallel, judged by rules</text>
+  <text x="303" y="154" class="code">run --list</text>
+  <text x="303" y="172" class="tiny">Shows the commands only</text>
+  <text x="303" y="198" class="code">run --rerun &lt;dir&gt;</text>
+  <text x="303" y="216" class="tiny">Only the failed tests and seeds</text>
+  <text x="303" y="242" class="code">run --until-goals</text>
+  <text x="303" y="260" class="tiny">More seeds until goals are met</text>
+  <text x="303" y="286" class="code">run --backend slurm</text>
+  <text x="303" y="304" class="tiny">On a Linux cluster</text>
+  <rect x="554" y="54" width="226" height="270" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="570" y="82" class="step">3 · Read the results</text>
+  <text x="570" y="110" class="code">report</text>
+  <text x="570" y="128" class="tiny">The Excel report</text>
+  <text x="570" y="154" class="code">diff</text>
+  <text x="570" y="172" class="tiny">What changed since a run</text>
+  <text x="570" y="198" class="code">triage</text>
+  <text x="570" y="216" class="tiny">Failures by symptom</text>
+  <text x="570" y="242" class="code">seeds</text>
+  <text x="570" y="260" class="tiny">Advice on a short regression</text>
+  <text x="570" y="286" class="code">view · wave-diff</text>
+  <text x="570" y="304" class="tiny">Waveforms in Surfer</text>
+  <path d="M246 189h34" class="arrow"/>
+  <path d="M513 189h34" class="arrow"/>
+  <text x="263" y="178" text-anchor="middle" class="tiny">plan</text>
+  <text x="530" y="178" text-anchor="middle" class="tiny">&lt;dir&gt;</text>
+  <rect x="20" y="348" width="760" height="56" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="36" y="372" class="code">bisect</text>
+  <text x="36" y="392" class="tiny">From the plan and a saved failure to the first commit that fails</text>
+  <path d="M133 324v17" class="arrow"/>
+  <path d="M667 324v17" class="arrow"/>
+  <text x="20" y="426" class="tiny">A command that reads saved results never changes them.</text>
+</svg>
