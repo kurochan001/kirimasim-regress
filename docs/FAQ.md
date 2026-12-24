@@ -199,9 +199,9 @@ The build is recorded once, with its first error. When the sources are at fault,
 
 No. A pass after reruns would hide a test that does not give the same result twice, so this is out of scope. A diagnostic rerun with waveforms is recorded beside the first failure, which stays in the results and the report. [Out of scope](PLAN.md#out-of-scope) · [What is counted as a pass](PLAN.md#what-is-counted-as-a-pass-and-what-is-not)
 
-### Why does `triage` put every UVM failure into its own group?
+### How does `triage` decide that two UVM failures belong together?
 
-Because the first errors differ in a part that the tool does not see as a number. The runner puts the name of the test into its JUnit message, and a scoreboard often prints hexadecimal data without `0x`. Add two `signature_rules` to the plan. In a trial they turned 9 groups into one. They mislead when assertions fail, because the runner then gives them all the same message. [Group the failures](UVM_TEMPLATE.md#group-the-failures)
+It compares their first errors after numbers, times and paths have been replaced. The first error is that of the simulator when the result file `out/result.json` of kirimasim has one, such as a failed assertion with its scope. Otherwise it is the message in the JUnit file, without the name of the test. Data such as `3dbae4b1` or `32'hdead_beef` counts as a number. For messages of your own, add `signature_rules` to the plan. [Group the failures](UVM_TEMPLATE.md#group-the-failures)
 
 ### Does a regression overwrite an earlier one?
 

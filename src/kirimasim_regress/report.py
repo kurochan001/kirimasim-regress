@@ -12,7 +12,7 @@ import re
 import shlex
 import tomllib
 
-from kirimasim_regress import failure_signatures
+from kirimasim_regress import failure_signatures, first_errors
 from kirimasim_regress.wave_artifacts import report_command
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.measurement_rules import LIMIT_FIELDS
@@ -98,6 +98,7 @@ def read_results(path, finished):
                     or any(not isinstance(row[key], str) for key in ("first_error", "reason"))
                     or any(row.get(key) is not None and not isinstance(row[key], str)
                            for key in ("known_issue", "waveform"))
+                    or not first_errors.valid(row)
                     or not isinstance(row["command"], list) or any(not isinstance(word, str) for word in row["command"])
                     or (row["directory"] is not None and not isinstance(row["directory"], str))
                     or (row["known"] and row["class"] != "fail")):
@@ -146,6 +147,7 @@ def failure_detail(row):
         "rerun_command": shlex.join(row["command"]) if row["command"] else None,
         "log_path": f"{path}/output.log" if path else None,
         "known_issue": row.get("known_issue"), "waveform": waveform_cell(row),
+        "simulator_error": first_errors.addition(row["first_error"], row.get("simulator_error")),
     }
 
 
@@ -336,7 +338,7 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
 
     report["failures"].sort(key=lambda row: (row["kind"], row["item"], row["test"], row["seed"] or "", row["attempt"]))
     sections = {SUMMARY: summary_rows,
-                FAILURE: display_rows(report["failures"], (*TABLE_FIELDS["failures"], "known_issue", "waveform"))}
+                FAILURE: display_rows(report["failures"], (*TABLE_FIELDS["failures"], "known_issue", "waveform", "simulator_error"))}
     if any(row["reference"] is not None for row in report["references"]):
         report["references"].sort(key=lambda row: (row["reference"] is None, row["reference"] or "", row["item"]))
         sections[REFERENCES] = display_rows(report["references"], TABLE_FIELDS["references"])

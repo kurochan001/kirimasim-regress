@@ -3,12 +3,15 @@
 
 """Group saved primary failures by a deterministic symptom signature."""
 
+from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import json
 import re
 
+from kirimasim_regress import first_errors
 from kirimasim_regress.plan.log_goals import relative_path
+from kirimasim_regress.plan.model import effective, tests
 
 GROUP_SHEET = "Failure groups"
 SCHEMA = "kirimasim-regress.triage/1"
@@ -18,6 +21,11 @@ BUILT_IN = (
     (re.compile(r"""(?<![\w:/])(?:[A-Za-z]:[\\/]|/|(?:\.{1,2}/)|(?:[\w.-]+/)+)[^\s<>'"{}()|,;:\[\]]+"""), "<path>"),
     (re.compile(r"\b\d+(?:\.\d+)?\s*(?:fs|ps|ns|us|ms|s)\b", re.IGNORECASE), "<time>"),
     (re.compile(r"(?<=\[)[+-]?\d+(?=\])"), "<index>"),
+    # SystemVerilog literals without X or Z, and words of data without a prefix: 4, 8, 16 or 32 hexadecimal digits
+    # with a letter and a decimal digit, so that an English word stays.
+    (re.compile(r"(?<![\w'])(?:\d+)?'[sS]?(?:[hH][\da-fA-F_]+|[dD][\d_]+|[oO][0-7_]+|[bB][01_]+)(?!\w)"), "<number>"),
+    (re.compile(r"(?<![\w.])(?=[\da-fA-F]*\d)(?=[\da-fA-F]*[a-fA-F])"
+                r"(?:[\da-fA-F]{4}|[\da-fA-F]{8}|[\da-fA-F]{16}|[\da-fA-F]{32})(?![\w.])"), "<number>"),
     (re.compile(r"(?<![\w.])[+-]?(?:0x[\da-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)(?![\w.])", re.IGNORECASE), "<number>"),
 )
 LATEST = datetime.max.replace(tzinfo=timezone.utc)
@@ -48,7 +56,26 @@ def log_name(row):
     return None
 
 
-def observations(records, regression, substitutions):
+def symptom(row, spec, directory):
+    """(text of the signature, position, simulator's error as text) of a failure.
+
+    The signature is made from a line that the plan's first_error_pattern selected, or else from the simulator's
+    own first error, or else from the recorded message without the name of its JUnit case.
+    """
+    message = row["first_error"] or row["reason"] or "no error detail"
+    if row["kind"] != "test":
+        return message, first_errors.position(None, message), None
+    error, case = first_errors.evidence(row, directory, spec.get("junit"))
+    message = first_errors.message_without_case(row, case) or message
+    added = first_errors.addition(row["first_error"], error)
+    pattern = spec.get("first_error_pattern")
+    if error is None or (pattern and row["reason"].startswith("exit code") and re.search(pattern, row["first_error"])):
+        return message, first_errors.position(None, message), added
+    scope = f"{error['scope']}: " if error.get("scope") else ""
+    return scope + error["message"], first_errors.position(error, message), added
+
+
+def observations(records, regression, substitutions, specs):
     for row in records:
         if row["wave"] or row["attempt"] != 1 or row["class"] not in FAILURES:
             continue
@@ -57,14 +84,15 @@ def observations(records, regression, substitutions):
         ):
             continue
         message = row["first_error"] or row["reason"] or "no error detail"
-        signature = message
+        signature, position, added = symptom(row, specs.get((row["item"], row["test"]), {}), regression["directory"])
         for pattern, replacement in substitutions:
             signature = pattern.sub(replacement, signature)
         signature = " ".join(signature.split()) or "no error detail"
         result = "known failure" if row["known"] else row["class"]
         issue = row.get("known_issue") if row["known"] else None
         member = {key: row[key] for key in ("kind", "item", "test", "seed", "attempt")}
-        member.update(time=row.get("start") or row.get("end") or regression["start"], message=message, log=log_name(row))
+        member.update(time=row.get("start") or row.get("end") or regression["start"], message=message, log=log_name(row),
+                      simulator_error=added, position=position)
         yield (row["kind"], result, issue, signature), member
 
 
@@ -79,8 +107,10 @@ def occurrence_order(occurrence):
 def group_failures(model, records, current, earlier=()):
     custom = model.get("triage", {}).get("signature_rules", [])
     substitutions = [(re.compile(rule["pattern"]), rule["replacement"]) for rule in custom] + list(BUILT_IN)
+    specs = {(item["id"], test["name"]): effective(test, model["defaults"])
+             for _, _, item, test in (tests(model) if "item" in model else ())}
     groups = {}
-    for key, member in observations(records, current, substitutions):
+    for key, member in observations(records, current, substitutions, specs):
         if key not in groups:
             kind, klass, issue, signature = key
             identifier = hashlib.sha256(json.dumps(key, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
@@ -92,11 +122,14 @@ def group_failures(model, records, current, earlier=()):
         members = group["members"]
         members.sort(key=member_order)
         group["count"] = len(members)
+        found = Counter(member["position"] for member in members if member["position"])
+        group["positions"] = [{"position": name, "count": count}
+                              for name, count in sorted(found.items(), key=lambda entry: (-entry[1], entry[0]))]
         group["representative"] = members[0]
         group["first_seen"] = {**current, **members[0]}
 
     for source, rows in earlier:
-        for key, member in observations(rows, source, substitutions):
+        for key, member in observations(rows, source, substitutions, specs):
             if key in groups:
                 occurrence = {**source, **member}
                 if occurrence_order(occurrence) < occurrence_order(groups[key]["first_seen"]):
@@ -139,4 +172,8 @@ def describe(triage):
                   f"  {sample['item']} / {sample['test']} / {seed} / attempt {sample['attempt']}"]
         if sample["log"]:
             lines.append(f"  {sample['log']}")
+        if sample["simulator_error"]:
+            lines.append(f"  Simulator: {sample['simulator_error']}")
+        if group["positions"]:
+            lines.append("  At " + ", ".join(f"{found['position']} ({found['count']})" for found in group["positions"]))
     return lines

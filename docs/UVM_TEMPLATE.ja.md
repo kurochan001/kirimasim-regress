@@ -68,7 +68,7 @@ kirimasim-regress diff $N work/confirm
 
 | 手順 | 試行の結果 | いまの制限 |
 | --- | --- | --- |
-| `triage` | 次の節の 2 つの規則を使うと、`smoke` の失敗 9 件が 1 グループになった | 規則がなければ 9 グループ |
+| `triage` | `smoke` の失敗 9 件が 1 グループになった | 1 つのモジュールの 2 つのアサーションは 1 グループになる。次の節を参照 |
 | `run --rerun ... --wave-rerun` | 失敗を同じシードで繰り返す | ランナーが `--waves` を受け取るまで波形は出ない（[#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1)） |
 | `view` | ウィンドウでは未確認。ランナーが `--waves` を受け取るようにした写しでは、波形を見つけた | UVM のエラーの時刻が分からず、カーソルは先頭のまま |
 | `bisect` | 5 つのコミットから正しい 1 つを、4 回・29 秒で特定した | テンプレートにビルド失敗用の終了コード（[#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4)）、計画に `build_exit_codes` が必要。それまでは、ビルドできないコミットも失敗と数える |
@@ -79,30 +79,30 @@ kirimasim-regress diff $N work/confirm
 
 ## 失敗をまとめる
 
-`triage` は、数値、時刻、パスを置き換えた後の最初のエラーが同じなら、1 つのグループにまとめます。テンプレートのメッセージはテストの名前で始まり、スコアボードはデータを `0x` なしで出すので、そのままでは 1 件ずつ別になります。計画に次の 2 つの規則を足すとまとまります。
+`triage` は、数値、時刻、パスを置き換えた後の最初のエラーが同じなら、1 つのグループにまとめます。最初のエラーは、次の順に探します。
 
-```toml
-[[triage.signature_rules]]
-pattern = '^\w+ seed \d+: '
-replacement = ""
+| 出どころ | 例 | 分かること |
+| --- | --- | --- |
+| kirimasim の結果ファイルの最初のエラー（シミュレータが失敗したとき） | `tb_top.u_dut.u_wr: Assertion failed` | アサーションや `$error` のスコープとメッセージ |
+| JUnit ファイルのメッセージ（テストの名前は除く） | `UVM_ERROR tb/env/cmd_dma_scoreboard.svh(96) @ 595000: ...` | UVM のメッセージ |
+| ログの最後の行 | `sim.py: not run: the UVM release is not here` | テストを実行できなかった理由 |
 
-[[triage.signature_rules]]
-pattern = '\b(?=[0-9a-f]*\d)[0-9a-f]{4}(?:[0-9a-f]{4})?\b'
-replacement = "<number>"
+1 行目があるのは、ランナーがアサーションの失敗を `the exit code is 1` としか報告しないためです。不具合を 24 個、1 つずつ仕込んだ試行で、効果を確かめました。`smoke` のテストが失敗したのは 10 個で、失敗は 52 件です。
+
+| グループの作り方 | グループの数（10 回の回帰の合計） | 10 個の不具合でのシグネチャの種類 |
+| --- | ---: | ---: |
+| ランナーの文字だけ（手順 T2 の前） | 33 | 15 |
+| 上の出どころ | 10 | 9 |
+
+このために計画へ `signature_rules` を書く必要はありません。10 個のうち 2 個は、同じシグネチャになります。1 つのモジュールの別々のアサーションに違反し、kirimasim がアサーションの名前を示さないためです。そのときは、グループの `At` の行に複数の位置が並びます。両方の不具合を入れた回帰では、次のようになりました。
+
+```text
+- d4bd77810f96 fail, 6 — tb_top.u_dut.u_cq: Assertion failed
+  Simulator: tb_top.u_dut.u_cq: Assertion failed (rtl/cmd_dma_cq.sv:151, 20305 ns)
+  At rtl/cmd_dma_cq.sv:150 (5), rtl/cmd_dma_cq.sv:151 (1)
 ```
 
-| 規則 | 失敗 11 件（不具合を 3 つ仕込む） | 失敗 9 件（不具合を 1 つ仕込む） |
-| --- | ---: | ---: |
-| なし | 11 グループ | 9 グループ |
-| テストの名前 | 11 グループ | 9 グループ |
-| `0x` のない数値 | 6 グループ | 5 グループ |
-| 両方 | 1 グループ | 1 グループ |
-
-どちらの回帰でも、失敗はすべて「完了エントリのワード 0 が違う」という同じ症状でした。1 つ目の回帰は 580 秒で打ち切ったため、残り 2 つの不具合が表れるテストまで進んでいません。同じグループは同じ症状という意味で、同じ原因とは限りません。決める前に、代表の実行を読んでください。
-
-この 2 つの規則は、アサーションが失敗したときには役に立ちません。ランナーは `the exit code is 1` と報告するので、まったく違うアサーションの失敗が 1 つのグループに入ります。同じ日の後の試行では、仕込んだ不具合 10 個のうち 9 個がこうなりました。このようなグループでは、それぞれの `out/run.log` か `out/result.json` で最初のエラーを読んでください。[2026-12-24 の提案](notes/uvm-triage-proposal.ja.md)がこの点を扱います。
-
-ブックでは、シート `about` のフィールド `triage.signature_rules` に、規則を JSON の配列で書きます。テンプレートには、規則を最初から入れておくことを依頼しました（[#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2)）。
+同じグループは同じ症状という意味で、同じ原因とは限りません。決める前に、代表の実行を読んでください。
 
 ## VS Code で結果を見る
 
@@ -126,13 +126,12 @@ UVM のテストを `result.json` だけで判断しないでください。kiri
 | 不足 | 場所 | 参照 |
 | --- | --- | --- |
 | 診断用の再実行の波形 | テンプレート | [#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1) |
-| 失敗をまとめる規則 | テンプレート | [#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2) |
+| `dv.py regress` の要約に出すグループ | テンプレート | [#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2) |
 | 2 つの実行が同じ実験だという証拠 | テンプレート | [#3](https://github.com/kurochan001/kirimasim-uvm-template/issues/3) |
 | 始められなかった実行が、テストの失敗に見える。`error_exit_codes` と `build_exit_codes` は、[提案](notes/uvm-triage-proposal.ja.md)の手順 T1 でこのリポジトリに入った | テンプレート | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | 要約から証拠へのパス | テンプレート | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | このページの手順をテンプレートのマニュアルに載せる | テンプレート | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
 | `view` に渡す UVM のエラーの時刻 | このリポジトリ | F1 |
-| 計画の規則なしでのまとめ | このリポジトリ | F2 |
 | kirimasim のカバレッジを計画の目標にする | このリポジトリ | F4 |
 
 未確認：UVM 2020.3.2、macOS、`evidence` と `formal` の部分での手順と、Surfer のウィンドウでの `view` と `wave-diff`。これらのある環境で、このページのコマンドを繰り返して確かめてください。

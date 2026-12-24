@@ -68,7 +68,7 @@ kirimasim-regress diff $N work/confirm
 
 | Step | Result of the trial | Limit today |
 | --- | --- | --- |
-| `triage` | One group for the 9 failures of `smoke`, with the two rules of the next section | Without the rules, 9 groups |
+| `triage` | One group for the 9 failures of `smoke` | Two assertions of one module make one group. See the next section |
 | `run --rerun ... --wave-rerun` | Repeats the failure with its seed | No waveform until the runner takes `--waves` ([#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1)) |
 | `view` | Not tried with a window. It found the waveform of a scratch copy whose runner took `--waves` | It finds no time for a UVM error, so the cursor stays at the start |
 | `bisect` | The right commit among five, with 4 trials in 29 s | The template needs an exit code of its own for a failed build ([#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4)) and `build_exit_codes` in the plan. Until then, a commit that does not build counts as failing |
@@ -79,30 +79,30 @@ After the fix, give the failed seed a row in the item table with the seed in bra
 
 ## Group the failures
 
-`triage` puts failures into one group when their first errors are the same after numbers, times and paths have been replaced. The messages of the template begin with the name of the test, and its scoreboard prints data without `0x`. Both keep each failure apart. Two rules of the plan help:
+`triage` puts failures into one group when their first errors are the same after numbers, times and paths have been replaced. Where the first error comes from, in this order:
 
-```toml
-[[triage.signature_rules]]
-pattern = '^\w+ seed \d+: '
-replacement = ""
+| Source | Example | What it gives |
+| --- | --- | --- |
+| The first error in the result file of kirimasim, when the simulator failed | `tb_top.u_dut.u_wr: Assertion failed` | The scope and the message of an assertion or of `$error` |
+| The message in the JUnit file, without the name of the test | `UVM_ERROR tb/env/cmd_dma_scoreboard.svh(96) @ 595000: ...` | The message of UVM |
+| The last line of the log | `sim.py: not run: the UVM release is not here` | Why the test could not run |
 
-[[triage.signature_rules]]
-pattern = '\b(?=[0-9a-f]*\d)[0-9a-f]{4}(?:[0-9a-f]{4})?\b'
-replacement = "<number>"
+The first row is there because the runner reports a failed assertion only as `the exit code is 1`. A trial with 24 planted bugs shows the effect. Ten of them failed a test of `smoke`, with 52 failures:
+
+| Groups made from | Groups, added up over the ten regressions | Different signatures of the ten bugs |
+| --- | ---: | ---: |
+| The text of the runner alone, before step T2 | 33 | 15 |
+| The sources above | 10 | 9 |
+
+The plan needs no `signature_rules` for this. Two of the ten bugs have the same signature: they break two assertions of one module, and kirimasim does not name the assertion. The line `At` of the group then shows more than one position, as in this group of a regression with both bugs:
+
+```text
+- d4bd77810f96 fail, 6 — tb_top.u_dut.u_cq: Assertion failed
+  Simulator: tb_top.u_dut.u_cq: Assertion failed (rtl/cmd_dma_cq.sv:151, 20305 ns)
+  At rtl/cmd_dma_cq.sv:150 (5), rtl/cmd_dma_cq.sv:151 (1)
 ```
 
-| Rules | 11 failures, three planted bugs | 9 failures, one planted bug |
-| --- | ---: | ---: |
-| None | 11 groups | 9 groups |
-| The name of the test | 11 groups | 9 groups |
-| Numbers without `0x` | 6 groups | 5 groups |
-| Both | 1 group | 1 group |
-
-In both regressions every failure had the same symptom, a wrong word 0 in the completion entry. The first one was cut off after 580 s, before the tests that would show the other two bugs. One group means one symptom, and not one cause: read the representative run before you decide.
-
-The two rules do not help when an assertion fails. The runner then reports `the exit code is 1`, and failures of quite different assertions fall into one group. In a later trial of the same day this happened to nine of ten planted bugs. For such a group, read the first error in `out/run.log` or `out/result.json` of each member. The [proposal of 2026-12-24](notes/uvm-triage-proposal.md) is about this.
-
-In a workbook the rules stand in the sheet `about`, as a JSON array in the field `triage.signature_rules`. The template is asked to bring them along ([#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2)).
+One group means one symptom, and not one cause: read the representative run before you decide.
 
 ## Look at the results in VS Code
 
@@ -126,13 +126,12 @@ The [review of 2026-12-24](notes/review-2026-12-24.md) has the findings on this 
 | Gap | Where | Reference |
 | --- | --- | --- |
 | Waveforms in a diagnostic rerun | Template | [#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1) |
-| Rules that group the failures | Template | [#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2) |
+| The groups in the summary of `dv.py regress` | Template | [#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2) |
 | Evidence that two runs are the same experiment | Template | [#3](https://github.com/kurochan001/kirimasim-uvm-template/issues/3) |
 | A run that could not start looks like a failed test. The fields `error_exit_codes` and `build_exit_codes` are here since step T1 of the [proposal](notes/uvm-triage-proposal.md) | Template | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | Paths from the summary to the evidence | Template | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | The steps of this page in the template's manual | Template | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
 | The time of a UVM error for `view` | Here | F1 |
-| Grouping without rules of the plan | Here | F2 |
 | Coverage of kirimasim as goals of the plan | Here | F4 |
 
 Not confirmed: the steps with UVM 2020.3.2, on macOS, and with the parts `evidence` and `formal`; `view` and `wave-diff` with a window of Surfer. Repeat the commands of this page on a machine that has them.

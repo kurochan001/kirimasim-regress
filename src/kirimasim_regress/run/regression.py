@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from kirimasim_regress import __version__
+from kirimasim_regress import __version__, first_errors
 from kirimasim_regress.plan import values as v
 from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
@@ -98,6 +98,8 @@ class Run:
     scheduler: dict = field(default_factory=dict)
     measurements: dict | None = None
     formal: dict | None = None
+    simulator_error: dict | None = None
+    first_error_case: str | None = None
 
     @property
     def seed_name(self):
@@ -393,6 +395,10 @@ class Regression:
         if run.klass == "fail" and "known_issue" in run.spec:
             pattern = run.spec.get("known_error")
             run.known = pattern is None or re.search(pattern, run.first_error or "") is not None
+        if run.kind == "test" and run.klass in ("fail", "error", "timeout") and not first_errors.by_evidence(run.reason):
+            run.simulator_error = first_errors.simulator_error(run.directory, self.root)
+            if "junit" in run.spec:
+                run.first_error_case = first_errors.junit_case(run.directory / "out" / run.spec["junit"], run.first_error)
         self.record(run)
 
     def record(self, run):
@@ -407,6 +413,8 @@ class Regression:
                           for kind, found in run.inputs.items()}}
         if run.scheduler:
             row["scheduler"] = run.scheduler
+        if run.kind == "test" and run.directory and run.klass in ("fail", "error", "timeout"):
+            row.update(simulator_error=run.simulator_error, first_error_case=run.first_error_case)
         if run.measurements is not None:
             row["measurements"] = run.measurements
         if run.formal is not None:
@@ -711,6 +719,9 @@ class Regression:
             for r in failures:
                 known = f" known failure ({r.spec.get('known_issue')})" if r.known else ""
                 lines.append(f"- {r.klass}{known} {r.label} ({r.item}): {r.first_error or r.reason}")
+                added = first_errors.addition(r.first_error, r.simulator_error)
+                if added:
+                    lines.append(f"  Simulator: {added}")
                 if r.command:
                     lines.append(f"  `{shlex.join(r.command)}`")
         if self.coverage is not None:

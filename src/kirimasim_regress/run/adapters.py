@@ -9,13 +9,13 @@ result file (principle 1 of docs/PLAN.md).
 """
 
 import json
-import os
 import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
+from kirimasim_regress.first_errors import from_root
 from kirimasim_regress.run.judge import judge, read_log
 
 
@@ -147,8 +147,7 @@ class Kirimasim:
         first = dict(result.get("first_error") or {})
         if first.get("file") and self.root is not None:
             # kirimasim names the file relative to the directory it ran in, the attempt's; show it from the root.
-            path = (run.directory / first["file"]).resolve()
-            first["file"] = os.path.relpath(path, self.root) if path.is_relative_to(self.root) else str(path)
+            first["file"] = from_root(first["file"], run.directory, self.root)
         where = ":".join(str(first[k]) for k in ("file", "line") if first.get(k))
         time = (first.get("time") or {}).get("text") if isinstance(first.get("time"), dict) else None
         message = " ".join(part for part in (where + ":" if where else "", first.get("message", ""),
