@@ -2,7 +2,9 @@
 
 [日本語](kirimasim-coverage-proposal.ja.md) · [Design plan](../PLAN.md#coverage-and-random-verification) · [Review of 2026-12-24](review-2026-12-24.md) · [Handoff of 2026-12-14](claude-code-handoff-2026-12-14.md) · [Functional coverage of Verilator](m3b-verilator-proposal.md) · [Code coverage of Verilator](m3c-proposal.md)
 
-Status: proposed, waiting for the maintainer. Nothing is implemented. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
+Status: approved. Step K1 is implemented (see "Acceptance record"), and K2 and K3 are open. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
+
+On 2026-12-24 the maintainer approved this proposal at `b5c0c29` with its recommended choices, and gave the go for K1.
 
 ## Purpose
 
@@ -24,7 +26,7 @@ Five facts shape the choices below.
 1. The file names the design by a SHA-256 that covers the measuring options too. The result file of the run (`kirimasim.result/1`) has the version, the commit, the path of the coverage file and its SHA-256. A runner has nothing to compute.
 2. Merging matches covergroup instances by the order in which they were constructed. In a small test two monitors of one class were built in the opposite order in the second run. Each run had 50% for each monitor. The merged file, without an error, had 100% for both, although each monitor had seen only one of the two values. With `option.name` set, kirimasim's tool refuses the merge.
 3. Some code rows are not goals. An expression has rows for a masked, an unknown and a skipped term, and an FSM has rows for unknown and other values. In the template 1,510 of 1,768 deciding arms were reached (85.4%), and 2,983 of 4,964 rows of all kinds (60.1%). To reach every row, each term would have to be x once.
-4. A concurrent `assert`, `assume` or `cover` statement has a `line` row whose count stays 0. A small test showed it on both tiers. The template has 306 of them in its RTL. A goal of 100% for lines cannot be met there. The specification counts procedural statements, so this looks like an error of kirimasim. A search of its issues found no report of it.
+4. A concurrent `assert`, `assume` or `cover` statement has a `line` row whose count stays 0. A small test showed it on both tiers. The template has 306 of them in its RTL. A goal of 100% for lines cannot be met there. The specification counts procedural statements, so this looks like an error of kirimasim. A search of its issues found no report of it. It is [issue 357](https://github.com/kurochan001/kirimasim/issues/357) now.
 5. The files are large. One run of the template with five kinds gives 3.3 MB.
 
 | What is saved for 323 runs of the template (estimate from the 11 files) | Size |
@@ -158,3 +160,27 @@ With the maintainer's go, three things go to other projects:
 - macOS, and files of a development build of kirimasim. Check both in K1.
 - Designs with thousands of FSM arcs or millions of toggles. Check one of kirimasim's large designs in K2.
 - That `local-code-coverage` of the handbook runs on kirimasim. It drives the design from C++, so it needs a testbench in SystemVerilog. It was not tried.
+
+## Acceptance record
+
+### Step K1
+
+Implemented on 2026-12-24 in `0816bc0`, and checked on Ubuntu 24.04 (x86-64, two CPUs) with Python 3.13 and kirimasim 0.7.1 (`e7a1e0c8`).
+
+| Checked | Result |
+| --- | --- |
+| `local-functional-coverage` of the handbook (`7293e38`) through `run --coverage`, nine runs of three testbenches | The saved hits of every bin equal the example's own count. The sums equal those of `merge_coverage.py`. `-j 1` and `-j 2` write the same bytes |
+| The smoke regression of kirimasim-uvm-template (`1c39c8a`), 11 runs, with all 25 covergroups and 231 cover statements as goals | The sums equal those of `merge_coverage.py`. 411 of 720 bins and 85 of 231 cover statements are reached. The template's own report has the same numbers for each covergroup and statement, apart from the `default` bin, which it counts |
+| The coverage files of 30 finished attempts of the template's functional regression, on two builds | The sums of both builds equal those of `merge_coverage.py`, and the reached bins and cover statements those of the template's report |
+| 323 runs that copy the 11 files | `run --coverage` took 40 s and `run` 18 s, for 1.1 GB of files. The largest process used 62 MB. `functional.json` has 1.5 MB. `report`, `seeds` and `diff` took less than a second each |
+| A changed file, another design, another list of instances, another version, a failed run, a diagnostic case, a missing manifest, damaged saved counts | Unit tests with files written by hand |
+
+Details that the proposal left open, and how they were settled:
+
+- Runs of different versions are judged apart, each with its own goals, as for Verilator. They do not make a goal unmeasured.
+- The path in the result file can be relative to a directory that this tool does not know. The file of that name beside the result file, or in `out/`, is then taken when its SHA-256 is right.
+- The instances of a covergroup are shown as `type#name` with an `option.name`, and else as `type#1`, `type#2`.
+- The summary and the Excel sheet name the missed points of the goals alone, as the file of one run holds every covergroup of the testbench.
+- A runner test whose manifest cannot be read is now of an `unknown` simulator. Before, it was of Verilator.
+
+Not checked: macOS, a development build of kirimasim, and a whole regression of the template with its own files. The runner of the template writes no manifest yet, so a script outside this repository wrote it.
