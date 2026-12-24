@@ -66,7 +66,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 180 件 |
+| `tests/` | `unittest` のテスト 184 件 |
 
 ## 準備と検査
 
@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 保守者の了承を得て、レビューの小さな修正 F5、F9、F11、F12、F13 を行います。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。`tools/kirimasim_shims.py` を、`binary_identity` を求めるようになったハンドブックの最新の main に合わせます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+1. [F9 の提案](docs/notes/triage-identity-proposal.ja.md)への保守者の回答を得て、実装します。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。
@@ -127,7 +127,7 @@ python3 -m venv .venv
 - 回帰が合格しても、成果物のアップロードで GitLab が HTTP 413 を返すことがあります。L2 では成果物 1 件あたりの上限 100 MiB を超えました。上限を 2 GiB に上げると、再実行で結果全体を保存できました。
 - GitLab がキャンセル済みと表示した後も回帰が動くことがあります。マーク付きプロセスの一度の 0 件は試行の切れ目かもしれません。修正版では、当該 CI ジョブ ID を持つ全プロセスが連続して 0 件になることを確かめます。`2ae6769` の L2 の監視処理は、Runner のプロセスグループの先頭が終了した時点で SIGTERM を送ります。
 - osxkeychain のヘルパーを使うと、`git fetch --all` と `git ls-remote gitlab` が止まりました。何を待っていたかは未確認です。ヘルパーを使わないと、GitLab は認証がないとしてすぐに断りました。fetch は `origin` だけにします。`GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` は、GitLab に認証が要るときにすぐ失敗します。
-- 親を失ったプロセスがすぐに回収されない環境（一部のコンテナなど）では、`tests/test_run.py` の 3 件が失敗します。終了させた子プロセスが数秒間ゾンビとして残り、テストがそれを生きているプロセスと見なすためです。詳しくは指摘 F12 にあります。
+- 親を失ったプロセスがすぐに回収されない環境（一部のコンテナなど）では、終了させた子プロセスが数秒間ゾンビとして残り、`kill(pid, 0)` はそれも見つけます。`tests/test_run.py` の `alive()` は、代わりにプロセスの状態を調べます。
 - あるセッションの一時ディレクトリが消え、ビルドと実行の生の出力が失われました。再現手順はリポジトリに、証跡は保護された保管先とバックアップに残します。
 
 ## 他のリポジトリ

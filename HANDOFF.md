@@ -66,7 +66,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 180 tests with `unittest` |
+| `tests/` | 184 tests with `unittest` |
 
 ## Set up and check
 
@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Make the small corrections F5, F9, F11, F12 and F13 of the review, after the maintainer's go. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. Bring `tools/kirimasim_shims.py` up to the handbook's newest main, which asks for `binary_identity`. [Order](docs/notes/review-2026-12-24.md#order)
+1. Get the maintainer's answer to the [proposal for F9](docs/notes/triage-identity-proposal.md), then implement it. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
 2. Write the proposal A4 for the coverage of kirimasim, for all kinds of `kirimasim.coverage/1` at once. [Handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md)
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.
@@ -127,7 +127,7 @@ Each step needs the maintainer. A step that the plan leaves open starts with a p
 - GitLab can return HTTP 413 while uploading a passing regression. In L2 the per-artifact cap of 100 MiB rejected the full result directories. The retries uploaded them at the 2 GiB cap.
 - A GitLab job can display canceled while the regression still runs. One zero count of marked processes can fall between attempts. For the fixed job, verify several consecutive counts of all processes with that CI job ID. The L2 supervisor at `2ae6769` sends SIGTERM when the Runner group leader exits.
 - `git fetch --all` and `git ls-remote gitlab` hung with the osxkeychain helper in use; what it waited for was not confirmed. Without the helper, GitLab refused at once for want of credentials. Fetch `origin` alone. `GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` fails at once when GitLab needs credentials.
-- Where nothing reaps orphaned processes at once, as in some containers, three tests of `tests/test_run.py` fail: a killed child stays a zombie for a few seconds, and the tests take it for a living process. Finding F12 has the details.
+- Where nothing reaps orphaned processes at once, as in some containers, a killed child stays a zombie for a few seconds, and `kill(pid, 0)` finds it. `alive()` in `tests/test_run.py` asks for its state instead.
 - A temporary directory of one session was cleared, including builds and raw results. Keep the reproduction details in the repository and the evidence in the protected archive and backup.
 
 ## Other repositories

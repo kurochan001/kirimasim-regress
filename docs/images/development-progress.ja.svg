@@ -103,7 +103,7 @@
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">Review</text>
     <text x="90" y="24" class="label">小さな指摘</text>
-    <text x="90" y="45" class="state">2026-12-24 の F5〜F14</text>
+    <text x="90" y="45" class="state">レビューの F6〜F10 と F14</text>
   </g>
   <g transform="translate(392 294)" class="future">
     <rect width="354" height="60" rx="8"/>
