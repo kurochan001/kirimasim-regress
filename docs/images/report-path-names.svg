@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" role="img" aria-labelledby="title desc" width="800" height="376" viewBox="0 0 800 376">
+  <title id="title">Recommended: names for people, exact records</title>
+  <desc id="desc">On the left are the records: results.jsonl, regression.json, the logs and the files of the simulator stay exact. On the right are the texts that the tool writes for people: summary.md, junit.xml and the Excel report. There names stand for paths: {root} is the root of the plan, {out} the directory of the regression, a name such as {lib} comes from [paths] of the configuration, and ~ is the home directory. Below is one command before and after.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
+      .heading { font-size: 19px; font-weight: 650; }
+      .step { font-size: 16px; font-weight: 650; }
+      .small { font-size: 14px; }
+      .tiny { font-size: 13px; fill: #425b70; }
+      .code { font-family: ui-monospace, Menlo, Consolas, "Noto Sans Mono CJK JP", monospace; font-size: 13px; }
+      .arrow { fill: none; stroke: #526a79; stroke-width: 1.7; marker-end: url(#head); }
+      .line { fill: none; stroke: #526a79; stroke-width: 1.7; }
+    </style>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="m1 1 6 3-6 3" fill="none" stroke="#526a79" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="799" height="375" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
+  <text x="20" y="36" class="heading">Recommended: names for people, exact records</text>
+  <rect x="20" y="62" width="330" height="104" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="90" class="step">Records, unchanged</text>
+  <text x="34" y="114" class="code">results.jsonl, regression.json</text>
+  <text x="34" y="146" class="small">Logs and files of the simulator</text>
+  <rect x="450" y="62" width="330" height="104" rx="8" fill="#edf6f1" stroke="#96bbad"/>
+  <text x="464" y="90" class="step">Texts for people</text>
+  <text x="464" y="114" class="code">summary.md, junit.xml</text>
+  <text x="464" y="146" class="small">The Excel report</text>
+  <path d="M350 114H449" class="arrow"/>
+  <text x="400" y="104" text-anchor="middle" class="tiny">names</text>
+  <text x="20" y="200" class="step">Today</text>
+  <rect x="20" y="212" width="760" height="54" rx="8" fill="#ffffff" stroke="#a4b5c2"/>
+  <text x="34" y="234" class="code">/home/user/tools/kirimasim --seed=1</text>
+  <text x="34" y="254" class="code">  --result=/home/user/ip/out/n1/runs/t/1/attempt-1/result.json /home/user/ip/tb.sv</text>
+  <text x="20" y="298" class="step">Recommended</text>
+  <rect x="20" y="310" width="760" height="46" rx="8" fill="#e7f2f8" stroke="#84aabc"/>
+  <text x="34" y="338" class="code">~/tools/kirimasim --seed=1 --result={out}/runs/t/1/attempt-1/result.json {root}/tb.sv</text>
+</svg>
