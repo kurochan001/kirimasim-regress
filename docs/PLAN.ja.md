@@ -1408,3 +1408,5 @@ M8 は、ランナーが版付きのマニフェストに書いたフォーマ�
 F9 については、同じ日に保守者が `840f0a2` の提案を承認し、`5133ed7` で実装しました。`triage/1` は各回帰を `plan_digest` と `results_sha256` で示し、`diff/1` は両側に `results_sha256` を持ちます。[提案と記録](notes/triage-identity-proposal.ja.md)
 
 同じ日に保守者は、kirimasim のカバレッジの提案（F4、A4）を `b5c0c29` で承認しました。手順 K1 は `0816bc0` で実装しました。ランナースクリプトのカバーグループと cover 文を、計画の目標として数えます。「カバレッジの数え方」の規則 10 では、kirimasim のファイルを形式の番号で選ぶようにしました。[提案と記録](notes/kirimasim-coverage-proposal.ja.md)
+
+手順 K2 も、同じ日に `bd6f010` で実装しました。計画の 6 種類の kirimasim のコードカバレッジ、コードの目標のフィールド `sources`、除外、短い Excel のシートです。数はテンプレート自身の報告と一致しました。上の除外の例にあった点の書き方は、ツールが受け付けない形だったので、報告書に出る識別子に直しました。[提案と記録](notes/kirimasim-coverage-proposal.ja.md)

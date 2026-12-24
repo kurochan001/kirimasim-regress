@@ -2,7 +2,7 @@
 
 [日本語](kirimasim-coverage-proposal.ja.md) · [Design plan](../PLAN.md#coverage-and-random-verification) · [Review of 2026-12-24](review-2026-12-24.md) · [Handoff of 2026-12-14](claude-code-handoff-2026-12-14.md) · [Functional coverage of Verilator](m3b-verilator-proposal.md) · [Code coverage of Verilator](m3c-proposal.md)
 
-Status: approved. Step K1 is implemented (see "Acceptance record"), and K2 and K3 are open. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
+Status: approved. The steps K1 and K2 are implemented (see "Acceptance record"), and K3 is open. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
 
 On 2026-12-24 the maintainer approved this proposal at `b5c0c29` with its recommended choices, and gave the go for K1.
 
@@ -158,7 +158,7 @@ With the maintainer's go, three things go to other projects:
 
 - The time and the memory for a whole regression of the template. They are estimated from 11 files that were read again and again. Check them with the 323 runs in K1.
 - macOS, and files of a development build of kirimasim. Check both in K1.
-- Designs with thousands of FSM arcs or millions of toggles. Check one of kirimasim's large designs in K2.
+- Designs with thousands of FSM arcs. K2 checked nearly a million toggle points in a design written for that, and not one of kirimasim's own designs.
 - That `local-code-coverage` of the handbook runs on kirimasim. It drives the design from C++, so it needs a testbench in SystemVerilog. It was not tried.
 
 ## Acceptance record
@@ -184,3 +184,29 @@ Details that the proposal left open, and how they were settled:
 - A runner test whose manifest cannot be read is now of an `unknown` simulator. Before, it was of Verilator.
 
 Not checked: macOS, a development build of kirimasim, and a whole regression of the template with its own files. The runner of the template writes no manifest yet, so a script outside this repository wrote it.
+
+### Step K2
+
+Implemented on 2026-12-24 in `bd6f010`, and checked on the same system with the same versions.
+
+| Checked | Result |
+| --- | --- |
+| The smoke regression of the template (`1c39c8a`), 11 runs with all five kinds | The sums of the 27,516 points equal those of `merge_coverage.py`. `-j 1` and `-j 2` write the same bytes |
+| The goals of `tb_top.u_dut` with `sources = ["rtl/**"]` against the template's own report, design and properties together | Equal: 822 of 1,180 lines, 584 of 635 branches and 13,026 of 15,458 toggles. For expressions and FSMs the report counts every row, and the rows that count here and those shown apart add up to its 1,742 of 2,929 and 8 of 11 |
+| 30 runs of the template on two builds | The sums and the numbers of both builds are equal in the same way |
+| A design of 12 lines with two runs, whose counts were worked out by hand | All six kinds have the expected counts: 7 of 8 lines, 6 of 7 branches, 3 of 4 terms, 8 of 14 toggles, 3 of 3 states and 3 of 4 arcs |
+| One exclusion of the unreached term in that design | The goal went from 3 of 4 to 3 of 3, and the number before exclusions stayed 3 of 4 |
+| 323 runs that copy the 11 files | `run --coverage` took 57 s and `run` 18 s. The largest process used 222 MB. `code.json` has 27 MB. `report` and `diff` took 2 to 3 s and `seeds` 12 s |
+| A design with 930,782 points, of which 923,570 are toggles, four runs | `run --coverage` took 48 s and `run` 26 s. The largest process used 1.7 GB, and 2.3 GB in `seeds`. `code.json` has 195 MB. `report` took 5 s, `seeds` 17 s and `diff` 22 s |
+| Another design, version or list of points, a file without code coverage, a source without a name, an undeclared or missing build, a failed run, a diagnostic case, a sum beyond 64 bits, damaged saved counts, a build with files of both simulators | Unit tests with files written by hand |
+| A plan for Verilator before and after | The report and the summary are the same. In `code.json` a run without a readable manifest now has the simulator `unknown` instead of `verilator` |
+
+Details that the proposal left open, and how they were settled:
+
+- Runs of one build on different versions leave its code goals not measured, as for Verilator. The functional coverage judges them apart.
+- One manifest serves both kinds of coverage, and its files are read once, also over the rounds of `--until-goals`.
+- `sources` works for the goals of Verilator too. Two goals may have the same scope and kind when their sources differ.
+- The summary puts the missed points of one source position into one line, as a declaration has two toggle points for each bit, and names up to 20 such places for each goal.
+- `seeds` counts every point of the kinds in the table above, also outside the goals, as it does for Verilator.
+
+Not checked: macOS, a development build of kirimasim, a design with thousands of FSM arcs, and a whole regression of the template with its own files.
