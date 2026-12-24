@@ -333,6 +333,24 @@ class FormTests(unittest.TestCase):
                 self.assertEqual(messages(issues), [])
                 self.assertEqual(to_json(loaded.model), to_json(model))
 
+    @needs_openpyxl
+    def test_exit_codes_of_a_runner_round_trip_in_each_plan_format(self):
+        plan, problems = read(self.toml(TOML + "error_exit_codes = [3]\nbuild_exit_codes = [4, 5]\n"))
+        self.assertEqual(messages(problems), [])
+        model = plan.model
+        self.assertEqual(model["item"][1]["test"][0]["build_exit_codes"], [4, 5])
+        paths = [self.toml(to_toml(model, "master.xlsx"), "copy.toml")]
+        for language in ("en", "ja"):
+            path = self.root / f"codes-{language}.xlsx"
+            to_xlsx(model, path, headings=language)
+            paths.append(path)
+        paths.append(self.write_csv(workbook_rows(model)))
+        for path in paths:
+            with self.subTest(path=path.name):
+                loaded, issues = read(path)
+                self.assertEqual(messages(issues), [])
+                self.assertEqual(to_json(loaded.model), to_json(model))
+
     def test_formal_rules_that_a_plan_refuses(self):
         cases = {
             '{ check = "a", expect = ["unknown"] }': "never satisfy a rule",
@@ -427,6 +445,11 @@ class CheckTests(unittest.TestCase):
             (TOML.replace('"{uvm_home}"', '"{oss_home}"'), "the configuration does not define the path {oss_home}"),
             (TOML.replace('timeout = "10m"', 'timeout = "10"'), "timeout: '10' is not a time limit"),
             (TOML.replace("cpus = 2", "cpus = 0"), "cpus: 0 is out of its range: 1 or more"),
+            (TOML + "error_exit_codes = [3]\nbuild_exit_codes = [3]\n",
+             "the exit code 3 stands in more than one of pass.exit_codes, error_exit_codes and build_exit_codes"),
+            (TOML + "error_exit_codes = [0]\n", "the exit code 0 stands in more than one of"),
+            (TOML.replace('build = "fifo_tb"\n  seeds = [4, 9]', 'build = "fifo_tb"\n  error_exit_codes = [3]'),
+             "error_exit_codes is for runner scripts"),
         ]
         for text, message in cases:
             with self.subTest(message=message):

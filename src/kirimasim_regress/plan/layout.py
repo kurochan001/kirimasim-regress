@@ -36,6 +36,8 @@ TEST_FIELDS = {
     "known_issue": v.text,
     "known_error": v.pattern,
     "first_error_pattern": v.pattern,
+    "error_exit_codes": v.exit_codes,
+    "build_exit_codes": v.exit_codes,
     "out_arg": v.text,
     "timeout_arg": v.text,
     "junit": v.text,
@@ -85,8 +87,8 @@ PLAN_ORDER = ["name", "source"]
 BUILD_ORDER = list(BUILD_FIELDS)
 ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "test"]
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
-              "tags", "cpus", "skip", "known_issue", "known_error", "first_error_pattern", "out_arg", "timeout_arg",
-              "junit", "junit_skipped", "seed_arg",
+              "tags", "cpus", "skip", "known_issue", "known_error", "first_error_pattern", "error_exit_codes", "build_exit_codes",
+              "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
               "input_arg", "input_copy", "param_arg", "wave_arg", "wave_signals", "env", "path", "cwd", "interpreter", "log_coverage",
               "functional_coverage", "code_coverage", "measurements", "formal", "experiment"]
 DEFAULT_ORDER = ["first_seed"] + [key for key in TEST_ORDER if key not in ("name", "build", "script")]
@@ -98,7 +100,8 @@ PLAN_HEADINGS = {
            "Owner": "owner", "Notes": "notes", "Test": "name", "Build": "build", "Script": "script", "Args": "args",
            "Seeds": "seeds", "Timeout": "timeout", "Pass exit codes": "pass.exit_codes", "Require": "pass.require",
            "Forbid": "pass.forbid", "Tags": "tags", "CPUs": "cpus", "Skip": "skip", "Known issue": "known_issue",
-           "First error pattern": "first_error_pattern",
+           "First error pattern": "first_error_pattern", "Error exit codes": "error_exit_codes",
+           "Build exit codes": "build_exit_codes",
            "Log coverage": "log_coverage", "Functional coverage": "functional_coverage", "Code coverage": "code_coverage",
            "Measurements": "measurements", "Formal": "formal", "Experiment evidence": "experiment",
            "Wave signals": "wave_signals"},
@@ -107,7 +110,8 @@ PLAN_HEADINGS = {
            "種": "seeds", "時間の上限": "timeout", "合格の終了コード": "pass.exit_codes", "必要なパターン": "pass.require",
            "禁止するパターン": "pass.forbid", "タグ": "tags", "CPU 数": "cpus", "スキップ": "skip",
            "既知の問題": "known_issue", "ログカバレッジ": "log_coverage", "機能カバレッジ": "functional_coverage",
-           "最初のエラーのパターン": "first_error_pattern",
+           "最初のエラーのパターン": "first_error_pattern", "エラーの終了コード": "error_exit_codes",
+           "ビルド失敗の終了コード": "build_exit_codes",
            "コードカバレッジ": "code_coverage", "測定値": "measurements", "フォーマル": "formal", "実験の証跡": "experiment",
            "波形の信号": "wave_signals"},
 }

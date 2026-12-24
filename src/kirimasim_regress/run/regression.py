@@ -376,7 +376,9 @@ class Regression:
                 junit = run.directory / "out" / run.spec["junit"] if "junit" in run.spec else None
                 run.klass, run.reason, run.first_error = judge(
                     run.exit_code, log, run.spec.get("pass", {}), junit, run.spec.get("junit_skipped") == "allow",
-                    first_error_pattern=run.spec.get("first_error_pattern"))
+                    first_error_pattern=run.spec.get("first_error_pattern"),
+                    error_codes=run.spec.get("error_exit_codes", ()),
+                    build_codes=run.spec.get("build_exit_codes", ()))
                 run.first_error = follow_see(run.first_error, run.directory / "out")
                 if "measurements" in run.spec:
                     run.measurements = measurements.collect(run.directory, self.options.out, run.spec["measurements"])

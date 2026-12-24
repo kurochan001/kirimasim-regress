@@ -221,6 +221,36 @@ first_error_pattern = "^different line$"
         self.assertEqual(code, 2)
         self.assertIn("first_error_pattern", stdout + err)
 
+    def test_a_runner_tells_an_error_and_a_failed_build_from_a_failed_test(self):
+        script = self.root / "scripts" / "ends.py"
+        script.write_text("import sys\nfor line in sys.argv[2:]:\n    print(line)\nsys.exit(int(sys.argv[1]))\n",
+                          encoding="utf-8")
+        cases = {
+            "tool": (["3", "starting", "not run: no library", ""], ("error", "exit code 3", "not run: no library")),
+            "build": (["4", "the build tb failed", "tb.sv:3: error: expected ';'"],
+                      ("fail", "build", "tb.sv:3: error: expected ';'")),
+            "test": (["1", "one mismatch"], ("fail", "exit code 1", "one mismatch")),
+            "silent": (["3"], ("error", "exit code 3", "the JUnit file junit.xml was not written")),
+            "no-evidence": (["0", "done"], ("error", "junit missing", "the JUnit file junit.xml was not written")),
+        }
+        tests = "".join(f'[[item.test]]\nname = "{name}"\nscript = "scripts/ends.py"\nargs = {json.dumps(args)}\n'
+                        for name, (args, _) in cases.items())
+        fields = "error_exit_codes = [3]\nbuild_exit_codes = [4]\n"
+        text = f'[plan]\nname = "ends"\n[defaults]\ntimeout = "15s"\njunit = "junit.xml"\n{fields}' \
+               f'[[item]]\nid = "ends"\n{tests}'
+        code, stdout, err = self.run_cli("run", self.plan(text), "--out", self.root / "out")
+        self.assertEqual(code, 1, stdout + err)
+        found = {row["test"]: (row["class"], row["reason"], row["first_error"]) for row in self.results(self.root / "out")}
+        self.assertEqual(found, {name: expected for name, (_, expected) in cases.items()})
+
+        # Without the fields the classes stay as they were.
+        code, stdout, err = self.run_cli("run", self.plan(text.replace(fields, "")), "--out", self.root / "plain")
+        self.assertEqual(code, 1, stdout + err)
+        found = {row["test"]: (row["class"], row["reason"]) for row in self.results(self.root / "plain")}
+        self.assertEqual(found, {"tool": ("fail", "exit code 3"), "build": ("fail", "exit code 4"),
+                                 "test": ("fail", "exit code 1"), "silent": ("fail", "exit code 3"),
+                                 "no-evidence": ("error", "junit missing")})
+
     def test_decimal_measurements_judge_the_attempt_and_survive_report_regeneration(self):
         from openpyxl import load_workbook
 

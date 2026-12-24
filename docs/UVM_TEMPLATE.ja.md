@@ -71,7 +71,7 @@ kirimasim-regress diff $N work/confirm
 | `triage` | 次の節の 2 つの規則を使うと、`smoke` の失敗 9 件が 1 グループになった | 規則がなければ 9 グループ |
 | `run --rerun ... --wave-rerun` | 失敗を同じシードで繰り返す | ランナーが `--waves` を受け取るまで波形は出ない（[#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1)） |
 | `view` | ウィンドウでは未確認。ランナーが `--waves` を受け取るようにした写しでは、波形を見つけた | UVM のエラーの時刻が分からず、カーソルは先頭のまま |
-| `bisect` | 5 つのコミットから正しい 1 つを、4 回・29 秒で特定した | ビルドできないコミットも失敗と数える |
+| `bisect` | 5 つのコミットから正しい 1 つを、4 回・29 秒で特定した | テンプレートにビルド失敗用の終了コード（[#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4)）、計画に `build_exit_codes` が必要。それまでは、ビルドできないコミットも失敗と数える |
 | 修正後の `run --rerun` | 失敗した 2 件だけを実行し、どちらも合格した | 回帰と一緒に保存した計画を使う |
 | `diff` | 判定が変わった 2 件を示した | 再実行しなかったテストは `missing` と出る。ランナーが `experiment.json` を書くまで、変化はすべて `unverified`（[#3](https://github.com/kurochan001/kirimasim-uvm-template/issues/3)） |
 
@@ -128,7 +128,7 @@ UVM のテストを `result.json` だけで判断しないでください。kiri
 | 診断用の再実行の波形 | テンプレート | [#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1) |
 | 失敗をまとめる規則 | テンプレート | [#2](https://github.com/kurochan001/kirimasim-uvm-template/issues/2) |
 | 2 つの実行が同じ実験だという証拠 | テンプレート | [#3](https://github.com/kurochan001/kirimasim-uvm-template/issues/3) |
-| 始められなかった実行が、テストの失敗に見える | テンプレートとこのリポジトリ | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4)、F3 |
+| 始められなかった実行が、テストの失敗に見える。`error_exit_codes` と `build_exit_codes` は、[提案](notes/uvm-triage-proposal.ja.md)の手順 T1 でこのリポジトリに入った | テンプレート | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | 要約から証拠へのパス | テンプレート | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | このページの手順をテンプレートのマニュアルに載せる | テンプレート | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
 | `view` に渡す UVM のエラーの時刻 | このリポジトリ | F1 |

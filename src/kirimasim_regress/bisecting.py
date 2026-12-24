@@ -17,6 +17,7 @@ from kirimasim_regress.run.regression import Options, Regression, sha256, write_
 
 SCHEMA = "kirimasim-regress.bisect/1"
 FILE = "bisect.json"
+NOT_BUILT = ("build", "unsupported", "limit")  # reasons of a run that ended before its simulation
 
 
 def git(repository, *args):
@@ -140,7 +141,9 @@ class Search:
             found.update(outcome="skip", reason="the regression did not record the selected pair", exit_code=code)
             return
         blocked = next((row for row in regression.records if row.kind == "build" and row.klass != "pass"), None)
-        verdict = trial.klass if blocked is None and trial.klass in ("pass", "fail") else "skip"
+        # kirimasim compiles in each run, and a runner script can say that its build failed: no verdict on the test.
+        judged = blocked is None and trial.klass in ("pass", "fail") and trial.reason not in NOT_BUILT
+        verdict = trial.klass if judged else "skip"
         reason = (blocked.first_error or blocked.reason or "build failed") if blocked else trial.first_error or trial.reason
         found.update(outcome=verdict, reason=reason, exit_code=code)
 

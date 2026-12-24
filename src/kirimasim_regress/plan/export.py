@@ -145,7 +145,7 @@ def cell(key, value):
         return shlex.join(value)
     if key == "seeds" and isinstance(value, list):
         return "[" + "; ".join(map(str, value)) + "]"
-    if key == "pass.exit_codes" and len(value) == 1:
+    if field in ("exit_codes", "error_exit_codes", "build_exit_codes") and len(value) == 1:
         return value[0]
     if isinstance(value, list):
         return cell_list(value)

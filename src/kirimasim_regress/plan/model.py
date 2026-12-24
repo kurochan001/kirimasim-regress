@@ -36,6 +36,15 @@ def effective(test, defaults):
     return merged
 
 
+def check_exit_codes(merged, label, here, problems):
+    """Each exit code of a runner script has one meaning: pass, error or a failed build."""
+    lists = (merged.get("pass", {}).get("exit_codes", [0]), merged.get("error_exit_codes", []),
+             merged.get("build_exit_codes", []))
+    for code in sorted({code for codes in lists for code in codes if sum(code in other for other in lists) > 1}):
+        problems.error(here, f"{label}: the exit code {code} stands in more than one of pass.exit_codes, "
+                             "error_exit_codes and build_exit_codes")
+
+
 def seed_list(test, defaults):
     """The seeds of a test's runs, or [None] for one run without a seed."""
     seeds = effective(test, defaults).get("seeds")
@@ -111,6 +120,11 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(here, f"{label}: experiment is for runner scripts")
         if "first_error_pattern" in test and "script" not in test:
             problems.error(here, f"{label}: first_error_pattern is for runner scripts")
+        for key in ("error_exit_codes", "build_exit_codes"):
+            if key in test and "script" not in test:
+                problems.error(here, f"{label}: {key} is for runner scripts")
+        if "script" in test:
+            check_exit_codes(merged, label, here, problems)
         if "timeout" not in merged:
             problems.warning(here, f"{label}: the test has no time limit")
         if merged.get("params") and "param_arg" not in merged:

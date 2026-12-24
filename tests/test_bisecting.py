@@ -130,6 +130,61 @@ class BisectTests(unittest.TestCase):
         self.assertIn("invalid source", reasons[broken])
         self.assertFalse((self.out / "trials" / changed).exists())
 
+    def test_kirimasim_compiles_in_each_run_and_a_commit_it_cannot_compile_is_skipped(self):
+        simulator = self.base / "kirimasim"
+        simulator.write_text(f"#!{sys.executable}\n" + STAND_INS["kirimasim"], encoding="utf-8")
+        simulator.chmod(0o755)
+        self.config.write_text(f'[simulator.kirimasim]\ncommand = "{simulator}"\n', encoding="utf-8")
+        self.plan.write_text(PLAN.replace('"icarus"', '"kirimasim"'), encoding="utf-8")
+        failing = "// exit: 1\n// kind: error\n// message: x is 2"
+        good = self.commit("good", "// exit: 0")
+        for stage, kind in (("elaboration", "input"), ("elaboration", "limit"), ("lowering", "unsupported")):
+            self.commit(f"does not compile, {kind}", f"// exit: 2\n// stage: {stage}\n// kind: {kind}\n// message: no")
+        self.commit("corrected", "// exit: 0")
+        first = self.commit("bug", failing)
+        bad = self.commit("later", failing)
+        self.archive()
+        code, stdout, stderr = self.bisect(good, bad)
+        self.assertEqual(code, 0, stdout + stderr)
+        found = self.read_report()
+        self.assertEqual((found["status"], found["first_failing"]), ("identified", first))
+        self.assertIn("skip", [trial["outcome"] for trial in found["trials"]])
+
+    def test_a_runner_script_names_its_failed_build(self):
+        runner = "import sys\nprint({text!r})\nsys.exit({code})\n"
+        self.plan.write_text('''
+[plan]
+name = "Bisect a runner"
+[defaults]
+timeout = "10s"
+build_exit_codes = [4]
+[[item]]
+id = "item"
+[[item.test]]
+name = "smoke"
+script = "run.py"
+seed_arg = "--seed={seed}"
+seeds = [7]
+''', encoding="utf-8")
+
+        def commit(text, code):
+            (self.repo / "run.py").write_text(runner.format(text=text, code=code), encoding="utf-8")
+            self.git("add", "run.py")
+            self.git("commit", "-qm", text)
+            return self.git("rev-parse", "HEAD")
+
+        good = commit("good", 0)
+        broken = commit("the build tb failed", 4)
+        commit("corrected", 0)
+        first = commit("one mismatch", 1)
+        self.archive()
+        code, stdout, stderr = self.bisect(good, first)
+        self.assertEqual(code, 0, stdout + stderr)
+        found = self.read_report()
+        self.assertEqual((found["status"], found["first_failing"]), ("identified", first))
+        outcomes = {trial["commit"]: (trial["outcome"], trial["reason"]) for trial in found["trials"]}
+        self.assertEqual(outcomes[broken], ("skip", "the build tb failed"))
+
     def test_rejects_a_good_commit_on_a_secondary_parent(self):
         self.commit("base", PASS)
         self.git("switch", "-qc", "other")
