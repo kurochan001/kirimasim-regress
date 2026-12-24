@@ -487,6 +487,32 @@ id = "HANG"
                 self.assertTrue(pids.exists(), "the stop handler did not start its child")
                 self.assertFalse(alive(int(pids.read_text())), "the child outlived the interrupt")
 
+    def test_the_totals_of_junit_count_its_elements(self):
+        (self.root / "scripts/end.py").write_text(
+            "import sys, time\nif sys.argv[1] == 'hang':\n    time.sleep(60)\nsys.exit(int(sys.argv[1]))\n",
+            encoding="utf-8")
+        tests = "".join(f"""
+  [[item.test]]
+  name = "{name}"
+  script = "scripts/end.py"
+  args = ["{argument}"]
+  timeout = "{limit}"
+  {extra}
+""" for name, argument, limit, extra in (
+            ("good", "0", "15s", ""), ("bad", "1", "15s", ""), ("hang", "hang", "1s", ""),
+            ("known", "1", "15s", 'known_issue = "#12"'), ("no-junit", "0", "15s", 'junit = "junit.xml"'),
+            ("skipped", "0", "15s", 'skip = "no licence"')))
+        plan = self.plan(f'[plan]\nname = "totals"\n[defaults]\nout_arg = ""\n\n[[item]]\nid = "ALL"\n{tests}')
+        for options, expected in ((), ("6", "3", "1", "1")), (("--allow-known",), ("6", "2", "1", "2")):
+            with self.subTest(options=options):
+                out = self.root / f"out{len(options)}"
+                self.run_cli("run", plan, "--out", out, "-j", 2, *options)
+                suite = ET.parse(out / "junit.xml").getroot()
+                totals = tuple(suite.get(name) for name in ("tests", "failures", "errors", "skipped"))
+                elements = tuple(str(len(suite.findall(path))) for path in
+                                 ("testcase", "testcase/failure", "testcase/error", "testcase/skipped"))
+                self.assertEqual((totals, elements), (expected, expected))
+
     def test_settings_files_and_parameters_reach_the_test(self):
         (self.root / "regs").mkdir()
         (self.root / "regs/mode3.hex").write_text("00 01\n", encoding="utf-8")

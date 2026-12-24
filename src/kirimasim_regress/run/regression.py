@@ -786,8 +786,7 @@ class Regression:
 
     def write_junit(self):
         suite = ET.Element("testsuite", name=self.model["plan"].get("name", "plan"), tests=str(len(self.records)))
-        for kind, element in (("fail", "failures"), ("error", "errors"), ("not run", "skipped")):
-            suite.set(element, str(sum(1 for r in self.records if r.klass == kind)))
+        written = Counter()
         for r in self.records:
             seconds = (r.end - r.start).total_seconds() if r.start and r.end else 0
             case = ET.SubElement(suite, "testcase", classname=r.item, name=r.label, time=f"{seconds:.3f}")
@@ -806,6 +805,10 @@ class Regression:
             if element:
                 child = ET.SubElement(case, element, message=message)
                 child.text = r.first_error or None
+                written[element] += 1
+        # The totals count the elements, so that a reader of the totals and a reader of the cases agree.
+        for total, element in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):
+            suite.set(total, str(written[element]))
         ET.indent(suite)
         write_atomic(self.options.out / "junit.xml",
                      '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(suite, encoding="unicode") + "\n")

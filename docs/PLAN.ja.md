@@ -654,7 +654,7 @@ kirimasim 0.7.1（`e7a1e0c8`）は、カバーグループ、cover 文、行、�
 | `regression.json` | 入力計画の SHA-256 と内容のダイジェスト、外部の入力マップを使った場合はその SHA-256、選択条件、並列数、設定、種、版、時刻、完了状態。CI では `provenance` に元の Git の `commit` と `ci_run` を記録できる。 |
 | `results.jsonl` | 試行ごと、ビルドごとに 1 行。スキーマは `kirimasim-regress.results/1`。試行の行には項目、テスト、種、試行番号 `attempt`、コマンドライン、分類とその理由、終了コード、最初のエラー、開始と終了の時刻、試行のディレクトリ、パラメータ、設定ファイルとその SHA-256 を記録する。`design_inputs` か `experiment` を使うと、デザインの指紋も入る。不合格、エラー、タイムアウトの行には、`simulator_error`（kirimasim の最初のエラーのメッセージ、スコープ、ファイル、行、時刻、種類）と `first_error_case`（`first_error` のメッセージの前にある JUnit のケース名）も入る。どちらも null のことがある |
 | `summary.md` | Markdown の要約 |
-| `junit.xml` | 試行ごとに 1 件のテストケース。`classname` は項目 ID、`name` は `<test>/<seed>/attempt-<n>`。種の指定がない場合は `unseeded` を使う。 |
+| `junit.xml` | 試行ごとに 1 件のテストケース。`classname` は項目 ID、`name` は `<test>/<seed>/attempt-<n>`。種の指定がない場合は `unseeded` を使う。スイートの属性 `failures`、`errors`、`skipped` は、書いた要素の数。タイムアウトは failure に、`--allow-known` での既知の失敗は skipped に数える |
 | `report.xlsx` | `report` が生成する Excel 報告書。GitLab の L2 の題材ジョブは、完了した回帰の成果物として保存する。 |
 | `coverage/` | `coverage.json` は名前付きログ目標、`functional.json` は機能カバレッジ、`code.json` は RTL カバレッジを記録する。それぞれ計画のダイジェストと証跡を持つ。 |
 | `runs/<test>/<seed>/attempt-<n>/` | 試行 `n` のログと生成物。種のない実行は `<seed>` に `unseeded` を使う。ランナースクリプトは `out/` の下に出力する |
