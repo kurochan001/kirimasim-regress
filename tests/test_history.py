@@ -4,6 +4,7 @@
 """Saved regression comparisons preserve original attempt and coverage evidence."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
@@ -103,6 +104,10 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(status, 0, error)
         result = json.loads(output)
         self.assertTrue(result["earlier"]["partial"])
+        self.assertEqual(result["schema"], "kirimasim-regress.diff/1")
+        self.assertEqual(result["earlier"]["plan_digest"], result["later"]["plan_digest"])
+        for side, directory in (("earlier", self.earlier), ("later", self.later)):
+            self.assertEqual(result[side]["results_sha256"], sha256((directory / "results.jsonl").read_bytes()).hexdigest())
         self.assertEqual([row["experiment"] for row in result["verdict_changes"]],
                          ["same", "unverified", "different", "unverified"])
         self.assertEqual([row["seed"] for row in result["verdict_changes"] if row["same_seed_discrepancy"]], [1])

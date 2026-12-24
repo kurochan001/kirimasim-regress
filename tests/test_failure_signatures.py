@@ -4,6 +4,7 @@
 """Failure groups retain verdicts and provenance across saved regressions."""
 
 from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
@@ -85,6 +86,41 @@ class FailureSignatureTests(unittest.TestCase):
         (self.root / "location").write_text(location, encoding="utf-8")
         code, _, error = self.invoke("run", self.plan, "--config", self.config, "--out", output, "-j", 4, *flags)
         self.assertEqual(code, 1, error)
+
+    def test_saved_groups_name_the_regression_they_were_made_from(self):
+        first, second, third = (self.root / name for name in ("first", "second", "third"))
+        self.plan.write_text(PLAN, encoding="utf-8")
+        self.run_plan(first, "/tmp/one")
+        self.run_plan(second, "/tmp/two")
+        self.plan.write_text(PLAN + RULE, encoding="utf-8")
+        self.run_plan(third, "/tmp/two")
+        # The start has a resolution of one second, so another plan can start in the same one.
+        metadata = json.loads((third / "regression.json").read_bytes())
+        metadata["start"] = json.loads((second / "regression.json").read_bytes())["start"]
+        (third / "regression.json").write_text(json.dumps(metadata), encoding="utf-8")
+        found = {}
+        for directory in (first, second, third):
+            status, out, error = self.invoke("triage", directory, "--json")
+            self.assertEqual(status, 0, error)
+            found[directory] = json.loads(out)["regression"]
+            self.assertEqual(found[directory]["results_sha256"],
+                             sha256((directory / "results.jsonl").read_bytes()).hexdigest())
+            self.assertEqual(found[directory]["plan_digest"],
+                             json.loads((directory / "regression.json").read_bytes())["plan"]["digest"])
+        self.assertEqual(found[second]["start"], found[third]["start"])
+        self.assertEqual(found[first]["plan_digest"], found[second]["plan_digest"])
+        self.assertNotEqual(found[second]["plan_digest"], found[third]["plan_digest"])
+        self.assertNotEqual(found[first]["results_sha256"], found[second]["results_sha256"])
+
+        status, out, error = self.invoke("triage", second, "--earlier", first, "--json")
+        self.assertEqual(status, 0, error)
+        saved = json.loads(out)
+        self.assertEqual((saved["schema"], saved["regression"], saved["earlier"]),
+                         ("kirimasim-regress.triage/1", found[second], [found[first]]))
+        for group in saved["groups"]:
+            self.assertEqual(group["first_seen"]["directory"], str(first))
+            self.assertFalse({"plan_digest", "results_sha256"} & group["first_seen"].keys())
+        self.assertNotIn(found[second]["results_sha256"], self.invoke("triage", second)[1])
 
     def test_normalization_history_and_excel_report_keep_the_primary_failures(self):
         self.plan.write_text(PLAN, encoding="utf-8")

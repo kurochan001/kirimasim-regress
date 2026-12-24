@@ -13,6 +13,7 @@ from kirimasim_regress import failure_signatures
 from kirimasim_regress.plan.model import tests
 from kirimasim_regress.report import load_plan, read_results, result_label, seed_text
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
+from kirimasim_regress.run.regression import sha256
 
 SCHEMA = "kirimasim-regress.diff/1"
 
@@ -28,6 +29,7 @@ class Snapshot:
     coverage: dict
     metadata: dict
     builds: list
+    results_sha256: str
 
 
 def read_snapshot(directory):
@@ -46,6 +48,7 @@ def read_snapshot(directory):
                "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
     primary, diagnostics, builds = {}, [], []
+    results_sha256 = sha256(directory / "results.jsonl")
     for row in read_results(directory / "results.jsonl", metadata["finished"]):
         if row["kind"] != "test":
             builds.append(row)
@@ -63,13 +66,19 @@ def read_snapshot(directory):
                                                  for value in fingerprints.values())):
         raise ValueError(f"{directory.name}: invalid saved design fingerprints")
     return Snapshot(summary, original.model, metadata.get("simulators", {}), fingerprints, primary, diagnostics,
-                    coverage, metadata, builds)
+                    coverage, metadata, builds, results_sha256)
+
+
+def named(place, snapshot):
+    """A place with the plan and the results that were read there, so that a reader of the output can tell whether
+    it belongs to a regression. Two regressions share both values only when their rows are the same, byte for byte."""
+    return {**place, "plan_digest": snapshot.summary["plan_digest"], "results_sha256": snapshot.results_sha256}
 
 
 def triage(directory, earlier):
     snapshot = read_snapshot(directory)
     current = failure_signatures.location(directory, snapshot.metadata)
-    previous = []
+    previous, sources = [], []
     for path in earlier:
         previous_snapshot = read_snapshot(path)
         source = failure_signatures.location(path, previous_snapshot.metadata)
@@ -77,9 +86,10 @@ def triage(directory, earlier):
             failure_signatures.time_key(source["start"]) > failure_signatures.time_key(current["start"])):
             raise ValueError(f"{path.name}: the reference regression started later than the current one")
         previous.append((source, [*previous_snapshot.builds, *previous_snapshot.primary.values()]))
+        sources.append(named(source, previous_snapshot))
     groups = failure_signatures.group_failures(snapshot.model, [*snapshot.builds, *snapshot.primary.values()],
                                                current, previous)
-    return {"schema": failure_signatures.SCHEMA, "regression": current, "earlier": [source for source, _ in previous],
+    return {"schema": failure_signatures.SCHEMA, "regression": named(current, snapshot), "earlier": sources,
             "groups": groups}
 
 
@@ -203,7 +213,7 @@ def coverage_rows(earlier, later):
 
 def compare(earlier, later):
     before, after = read_snapshot(earlier), read_snapshot(later)
-    return {"schema": SCHEMA, "earlier": before.summary, "later": after.summary,
+    return {"schema": SCHEMA, "earlier": named(before.summary, before), "later": named(after.summary, after),
             "verdict_changes": list(primary_changes(before, after)),
             "diagnostics": [*diagnostic_rows(before, "earlier"), *diagnostic_rows(after, "later")],
             "coverage": list(coverage_rows(before, after))}
