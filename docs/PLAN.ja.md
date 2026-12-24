@@ -629,7 +629,7 @@ M3a は `run --coverage` で実行します。項目の `coverage.goals` に名�
 
 ### kirimasim の集計と承認済み除外（計画）
 
-kirimasim 0.7.1（`e7a1e0c8`）は、カバーグループ、cover 文、行、分岐、トグル、式、FSM を 1 つのファイル `kirimasim.coverage/1` に書き、そのまとめ方も文書にしています。このツールはまだ読みません。読み取りは [2026-12-14 の引き継ぎ](notes/claude-code-handoff-2026-12-14.ja.md)の A4 で、提案から始めます。その数値は、M8 のフォーマルの結果と分けて報告します。[UNR 連携案](notes/unr-review-proposal.ja.md)で、承認の記録と失効の扱いを検討します。候補の受け取りだけでは分母を変えません。
+kirimasim 0.7.1（`e7a1e0c8`）は、カバーグループ、cover 文、行、分岐、トグル、式、FSM を 1 つのファイル `kirimasim.coverage/1` に書き、そのまとめ方も文書にしています。このツールはまだ読みません。読み取りは [2026-12-14 の引き継ぎ](notes/claude-code-handoff-2026-12-14.ja.md)の A4 で、[提案](notes/kirimasim-coverage-proposal.ja.md)が保守者の回答を待っています。その数値は、M8 のフォーマルの結果と分けて報告します。[UNR 連携案](notes/unr-review-proposal.ja.md)で、承認の記録と失効の扱いを検討します。候補の受け取りだけでは分母を変えません。
 
 ### ランダム検証
 

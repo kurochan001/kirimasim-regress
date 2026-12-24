@@ -94,8 +94,8 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. 保守者の了承を得て、kirimasim-vscode の Issue 5 に [`triage` と `diff` のフィールド](docs/notes/triage-identity-proposal.ja.md)を知らせます。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
-2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
+1. Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+2. [kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)（F4、A4）への保守者の回答を得て、手順 K1〜K3 を実装します
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。
 

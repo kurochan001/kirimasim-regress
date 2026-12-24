@@ -629,7 +629,7 @@ When `run --coverage` is enabled, a runner test can use `functional_coverage = {
 
 ### Planned kirimasim coverage and approved exclusions
 
-kirimasim 0.7.1 (`e7a1e0c8`) writes covergroups, cover statements, lines, branches, toggles, expressions and FSMs into one file, `kirimasim.coverage/1`, and documents how such files are merged. This tool does not read it yet. The reader is the item A4 of the [handoff of 2026-12-14](notes/claude-code-handoff-2026-12-14.md), and it starts with a proposal. Its numbers will stand apart from the formal results of M8. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
+kirimasim 0.7.1 (`e7a1e0c8`) writes covergroups, cover statements, lines, branches, toggles, expressions and FSMs into one file, `kirimasim.coverage/1`, and documents how such files are merged. This tool does not read it yet. The reader is the item A4 of the [handoff of 2026-12-14](notes/claude-code-handoff-2026-12-14.md), and its [proposal](notes/kirimasim-coverage-proposal.md) waits for the maintainer. Its numbers will stand apart from the formal results of M8. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
 
 ### Random verification
 

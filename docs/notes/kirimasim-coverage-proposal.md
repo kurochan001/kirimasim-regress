@@ -1,0 +1,160 @@
+# Proposal for reading the coverage of kirimasim
+
+[日本語](kirimasim-coverage-proposal.ja.md) · [Design plan](../PLAN.md#coverage-and-random-verification) · [Review of 2026-12-24](review-2026-12-24.md) · [Handoff of 2026-12-14](claude-code-handoff-2026-12-14.md) · [Functional coverage of Verilator](m3b-verilator-proposal.md) · [Code coverage of Verilator](m3c-proposal.md)
+
+Status: proposed, waiting for the maintainer. Nothing is implemented. Written on 2026-12-24 at `d3bd40e`. It answers F4 of the review and item A4 of the handoff.
+
+## Purpose
+
+`run --coverage` judges the coverage goals of a plan from named goals in logs and from the files of Verilator. kirimasim 0.7.1 (`e7a1e0c8`) writes covergroups, cover statements, lines, branches, toggles, expressions and FSMs into one file, `kirimasim.coverage/1`. This tool does not read it. So a plan for kirimasim cannot use coverage goals, and `--until-goals` and `seeds` have no coverage to work with. kirimasim-uvm-template adds its coverage up with a script of its own.
+
+## Evidence checked
+
+The checks ran on Ubuntu 24.04 (x86-64, two CPUs) with Python 3.13 and kirimasim 0.7.1. A prototype outside this repository read the files. The rules came from the [specification at 0.7.1](https://github.com/kurochan001/kirimasim/blob/v0.7.1/docs/spec/ASSERTION_COVERAGE_SPEC.md#the-json-format-of-coverage).
+
+| Checked | Result |
+| --- | --- |
+| `local-functional-coverage` of lsi-verification-handbook (`7293e38`): its three testbenches on kirimasim, nine runs | The hits of every bin equal the count that the example makes from its stimulus |
+| The smoke regression of kirimasim-uvm-template (`1c39c8a`) with all kinds, 11 files | The sums of 721 bins, 231 cover statements and 27,516 code points equal those of kirimasim's `merge_coverage.py`. The order of the files does not matter |
+| The same sums against the template's own report | Equal, apart from one `default` bin that the template counts and the specification leaves out |
+| The time of `t_commands` in turns | 5.2 to 5.5 s of CPU time without coverage, 7.1 to 7.7 s with three kinds of code coverage, 7.2 to 7.5 s with five |
+
+Five facts shape the choices below.
+
+1. The file names the design by a SHA-256 that covers the measuring options too. The result file of the run (`kirimasim.result/1`) has the version, the commit, the path of the coverage file and its SHA-256. A runner has nothing to compute.
+2. Merging matches covergroup instances by the order in which they were constructed. In a small test two monitors of one class were built in the opposite order in the second run. Each run had 50% for each monitor. The merged file, without an error, had 100% for both, although each monitor had seen only one of the two values. With `option.name` set, kirimasim's tool refuses the merge.
+3. Some code rows are not goals. An expression has rows for a masked, an unknown and a skipped term, and an FSM has rows for unknown and other values. In the template 1,510 of 1,768 deciding arms were reached (85.4%), and 2,983 of 4,964 rows of all kinds (60.1%). To reach every row, each term would have to be x once.
+4. A concurrent `assert`, `assume` or `cover` statement has a `line` row whose count stays 0. A small test showed it on both tiers. The template has 306 of them in its RTL. A goal of 100% for lines cannot be met there. The specification counts procedural statements, so this looks like an error of kirimasim. A search of its issues found no report of it.
+5. The files are large. One run of the template with five kinds gives 3.3 MB.
+
+| What is saved for 323 runs of the template (estimate from the 11 files) | Size |
+| --- | ---: |
+| The points of each run in full, as for Verilator | 2.4 GB |
+| The points once, and a list of counts for each run | 29 MB |
+
+Reading and adding 323 files took the prototype 42 s and 200 MB of memory.
+
+## Choices
+
+1. How a runner names its files.
+   - (a) The two manifests for Verilator, with `simulator` set to `kirimasim`. The runner then has to give a version and a fingerprint that the files already hold.
+   - (b) A manifest of its own that names the result file of each case. The tool takes the rest from there and checks the SHA-256. This is the recommendation. The fields `functional_coverage` and `code_coverage` of the plan stay as they are, and both can name the same manifest.
+   - (c) No manifest: the plan names the result files. The plan would also have to say which build each test runs, and a runner could not mark a diagnostic case.
+2. Which versions are read.
+   - (a) A list of checked releases, as for Verilator. Every release of kirimasim then needs a change here first.
+   - (b) Every file with the known `schema` and `definitions`. This is the recommendation, as kirimasim specifies the format and numbers it. The report names version and commit, and only files of one version and commit are added. A denominator can still change without a new number: leaving out the rows of fact 4 would be such a change. This also answers whether a build of `main` is accepted: it is, and its commit is shown.
+3. Which runs can have coverage.
+   - (a) Runner scripts alone, as for Verilator.
+   - (b) Also the builds that the plan itself gives to kirimasim. The tool then adds the options for coverage. This is the recommendation, as the last step.
+4. What a goal `{ group = "...", percent = ... }` counts.
+   - (a) The percentage that kirimasim writes, a weighted mean over the coverpoints.
+   - (b) The bins reached out of all bins, as for Verilator. A bin is reached at its own `at_least`, after the sum. `default` bins and items with weight 0 are left out, as in the language. This is the recommendation.
+5. Several instances of one covergroup.
+   - (a) kirimasim's rule alone, which takes the union of the instances.
+   - (b) The files have to list the same instances, or the goal is not measured. A group with several instances counts the bins of each. When these instances have no `option.name`, the report says that only the order of construction tells them apart. This is the recommendation.
+   - (c) As (b), but such a goal is not measured until the instances have names. This is the safest. It asks for a line in many testbenches that always construct in one order.
+6. Which code rows count.
+   - (a) All rows.
+   - (b) The rows of the table below. This is the recommendation. The others are saved and shown, but are not in the denominator.
+
+   | Kind in the plan | Rows of kirimasim that count | Shown apart |
+   | --- | --- | --- |
+   | `line` | All `line` rows | None |
+   | `branch` | All `branch` rows | None |
+   | `toggle` | `rise` and `fall` of each bit | None |
+   | `expr` | `true` and `false` of each term, where the term decided the result | `true-masked`, `false-masked`, `unknown`, `skipped` |
+   | `fsm_state` | `state@<value>` | `state@other`, `state@unknown` |
+   | `fsm_arc` | `arc@<value>-<value>` | `arc@other` |
+
+7. Checkers below the design. The template binds four checkers and a helper into its design, and a scope includes everything below it.
+   - (a) Scopes alone.
+   - (b) An optional field `sources` of a code goal, with patterns such as `rtl/**`. This is the recommendation. For the template, the scope alone gives 1,907 lines and 19,664 toggles, and with `rtl/**` 1,180 and 15,458.
+8. The `line` rows of concurrent assertions.
+   - (a) Count them as the file gives them, say so in the documents, and ask kirimasim to leave them out. This is the recommendation.
+   - (b) Leave out the rows at the position of a cover statement, which the file names. This finds 134 of the 306.
+   - (c) Look for the statements in the source text, as the template does. The tool would have to understand SystemVerilog.
+9. What is saved in `coverage/`.
+   - (a) The points of each run in full.
+   - (b) The points once for each measurement, and for each run its counts in the same order. This is the recommendation, as `seeds` needs the counts of each run. Files with kirimasim's coverage get the schema number 2. Files with the number 1 are still read.
+   - (c) No counts of single runs. `seeds` would need the original files, which a CI system may not keep.
+10. The sheet `RTL coverage` of the Excel report.
+    - (a) Every point, which is 27,516 rows for one build of the template.
+    - (b) The points not reached and the excluded ones, with the totals. All points are in the JSON. This is the recommendation for kirimasim. The sheet for Verilator stays as it is.
+
+## Details of the recommended choices
+
+The manifest of a runner:
+
+```json
+{
+  "schema": "kirimasim-regress.kirimasim-cases/1",
+  "cases": [
+    {"configuration": "cmd_dma", "case": "t_smoke", "kind": "functional", "result": "pass", "run": "result.json"}
+  ]
+}
+```
+
+The goals in the plan:
+
+```toml
+[[item]]
+id = "SMOKE"
+[item.coverage]
+goals = [
+  { group = "cmd_dma_env_pkg::cmd_dma_coverage::cg_cmd", percent = 100 },
+  { cover = "tb_top.u_dut.u_access_checker.cp_log_read", hits = 1 },
+]
+
+[[coverage.code]]
+build = "cmd_dma"
+scope = "tb_top.u_dut"
+sources = ["rtl/**"]            # new, optional
+branch = 100
+expr = 90
+```
+
+- `run` is relative to the attempt's `out/`, and the coverage file has to lie there too. A file whose SHA-256 differs from the one in the result file is refused.
+- `group` is the name that kirimasim gives as `type`. A covergroup of a module has the path of the instance, and one of a class has the package and the class. `cover` is the name of the statement. It counts the successes of a property, without the vacuous ones, and the matches of a sequence.
+- Only passing runs count, and files are added only when version, commit, design, kinds, scopes and rows are the same. Anything else leaves the goal unmeasured, with the reason. A code count stops at the largest 64-bit number, as the specification says.
+- A goal for a kind that was not selected, or for a scope outside the measured ones, is not measured. The rows that kirimasim lists as unmeasured are counted by their reason beside the goal. They do not block it, as nearly every design has continuous assignments.
+- The identifier of a point is a SHA-256 over kind, instance, source name, line, column, ordinal and arm. So an exclusion works as for Verilator. A code point whose source has no name is refused with a hint at `--coverage-root`.
+- The bins have numbers and no names, as the file has none ([kirimasim issue 205](https://github.com/kurochan001/kirimasim/issues/205)).
+- `--until-goals` reads each file once and keeps the sums between the rounds.
+- For a build of the plan the tool adds `--coverage` and `--coverage-root`, and, when a code goal names the build, `--code-coverage` and `--coverage-scope` for its goals. It adds no option that the plan already gives.
+- The numbers of kirimasim and of Verilator are never added or compared.
+
+## Left out
+
+- Exclusions that come from kirimasim-unr. The [UNR proposal](unr-review-proposal.md) covers them.
+- Points that serve only the properties of a module, such as registers below a comment. The template knows them by its own mark. Its report of the design alone therefore stays useful: 536 of 576 lines, against 822 of 1,180 here.
+- The coverage of formal runs, and toggle coverage of memories, which kirimasim does not measure.
+
+## What changes in the plan
+
+- "How coverage is counted": rule 2 names the comparison with the specification of kirimasim, and rule 10 says that kirimasim's files are chosen by the number of their format.
+- "Three kinds of coverage", "Outputs of a regression" and the two rows on coverage under "What this tool needs from kirimasim".
+- The fields of a code goal get `sources`, with a column in Excel and CSV.
+- M3b and M3c have their kirimasim part.
+
+## Steps after the approval
+
+| Step | Work | Acceptance |
+| --- | --- | --- |
+| K1 | The manifest, the reader, groups and cover statements, schema number 2, the summary, the Excel report, `diff` and `seeds` | The nine runs of the handbook example equal its own count. The sums over seeds equal those of `merge_coverage.py`. `-j 1` and `-j 2` give the same file. A changed file, another design, another version, another list of instances and a failed run do not count |
+| K2 | The six code kinds, `sources`, exclusions and the shorter sheet | The numbers of the template equal those of its own report, taken as design and properties together. A small design with known counts. One excluded point changes the denominator by one |
+| K3 | Coverage of the builds that the plan gives to kirimasim, and `--until-goals` | A plan without a runner reaches its goals in rounds, with the same seeds for `-j 1` and `-j 2` |
+
+K1 needs nothing from another project. K2 works with 0.7.1 too, but a goal of 100% for lines waits for kirimasim where the scope has concurrent assertions.
+
+With the maintainer's go, three things go to other projects:
+
+- kirimasim: the `line` rows of concurrent assertions (fact 4).
+- kirimasim-uvm-template: its runner writes the manifest, and its report leaves out the `default` bin of `cp_strb`.
+- kirimasim issue 205: a remark that this tool would show the names of the bins.
+
+## Not confirmed
+
+- The time and the memory for a whole regression of the template. They are estimated from 11 files that were read again and again. Check them with the 323 runs in K1.
+- macOS, and files of a development build of kirimasim. Check both in K1.
+- Designs with thousands of FSM arcs or millions of toggles. Check one of kirimasim's large designs in K2.
+- That `local-code-coverage` of the handbook runs on kirimasim. It drives the design from C++, so it needs a testbench in SystemVerilog. It was not tried.
