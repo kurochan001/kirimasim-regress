@@ -16,7 +16,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 4 つ。kirimasim のカバレッジの読み取り、kirimasim-unr を使ってレビューした除外、UVM の失敗のトリアージ、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
+![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 4 つ。kirimasim のカバレッジの読み取り、kirimasim-unr を使ってレビューした除外、レビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
 
 リリースはまだありません。`main` のコミットを選び、固定して使ってください。[未対応の指摘を載せた 2026-12-24 のレビュー](docs/notes/review-2026-12-24.ja.md) · [検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
 

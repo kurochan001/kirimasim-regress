@@ -4,7 +4,7 @@
 
 [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) is a UVM verification environment to copy. It holds the item table, the testbench and the runners. kirimasim-regress runs and judges its regressions. [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) shows the saved results. This page says who does what, and how to go from a failure to its fix.
 
-Everything here was tried on 2026-12-24, unless a line says otherwise: template `1c39c8a`, kirimasim-regress `ee3f6af`, kirimasim 0.7.1 (`e7a1e0c8`), Python 3.13 and Ubuntu 24.04 with two CPUs. UVM was 2020.3.1 (`78c0654` of accellera-official/uvm-core), as the pinned 2020.3.2 was not reachable from that workspace. Repeat the steps with it.
+Everything here was tried on 2026-12-24, unless a line says otherwise: template `1c39c8a`, kirimasim-regress `ee3f6af` and, for `triage`, `bisect` and `view`, `ea9b493`, kirimasim 0.7.1 (`e7a1e0c8`), Python 3.13 and Ubuntu 24.04 with two CPUs. UVM was 2020.3.1 (`78c0654` of accellera-official/uvm-core), as the pinned 2020.3.2 was not reachable from that workspace. Repeat the steps with it.
 
 [Who does what](#who-does-what) · [Run a regression](#run-a-regression) · [From a failure to its fix](#from-a-failure-to-its-fix) · [Group the failures](#group-the-failures) · [Look at the results in VS Code](#look-at-the-results-in-vs-code) · [What is missing](#what-is-missing)
 

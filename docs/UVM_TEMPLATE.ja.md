@@ -4,7 +4,7 @@
 
 [kirimasim-uvm-template](https://github.com/kurochan001/kirimasim-uvm-template) は、写して使う UVM の検証環境です。検証項目表、テストベンチ、ランナーを持っています。回帰の実行と判定は kirimasim-regress が受け持ち、保存した結果は [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) で見られます。このページでは、それぞれの分担と、失敗から修正までの進め方を説明します。
 
-特に書いていない限り、内容は 2026-12-24 に試したものです。テンプレート `1c39c8a`、kirimasim-regress `ee3f6af`、kirimasim 0.7.1（`e7a1e0c8`）、Python 3.13、CPU 2 個の Ubuntu 24.04 を使いました。UVM は 2020.3.1（accellera-official/uvm-core の `78c0654`）です。固定版の 2020.3.2 は、その作業環境から取得できませんでした。2020.3.2 でも同じ手順を確かめてください。
+特に書いていない限り、内容は 2026-12-24 に試したものです。テンプレート `1c39c8a`、kirimasim-regress `ee3f6af`（`triage`、`bisect`、`view` は `ea9b493`）、kirimasim 0.7.1（`e7a1e0c8`）、Python 3.13、CPU 2 個の Ubuntu 24.04 を使いました。UVM は 2020.3.1（accellera-official/uvm-core の `78c0654`）です。固定版の 2020.3.2 は、その作業環境から取得できませんでした。2020.3.2 でも同じ手順を確かめてください。
 
 [それぞれの分担](#それぞれの分担) · [回帰を実行する](#回帰を実行する) · [失敗から修正まで](#失敗から修正まで) · [失敗をまとめる](#失敗をまとめる) · [VS Code で結果を見る](#vs-code-で結果を見る) · [足りないもの](#足りないもの)
 

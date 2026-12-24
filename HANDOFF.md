@@ -33,11 +33,12 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | M6d | `bisect` found the first failing commit for a saved Icarus test and seed, with a build error skipped | [Bisection acceptance](docs/notes/m6d-bisect-proposal.md#acceptance-record) |
 | M6e | `wave-diff --view` opened two Icarus VCD files at the same 5 ns in separate Surfer 0.7.0 views | [Paired views acceptance](docs/notes/m6e-paired-surfer-proposal.md#acceptance-record) |
 | M6f | `wave-diff` compared native Icarus, Verilator and kirimasim FST, and opened original Icarus and kirimasim files in Surfer | [FST acceptance](docs/notes/m6f-fst-comparison-proposal.md#acceptance-record) |
+| UVM triage | The first error of the simulator is kept. `triage`, `view` and `bisect` use it and the exit codes of runners. A window of Surfer is not checked | [Proposal and record](docs/notes/uvm-triage-proposal.md) |
 | M7 | Runner measurements appeared in Excel with their unit and decimal limits. A real ngspice regression verified the pass, failure and evidence-error paths | [Measurement acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
 | M8 | Formal checks that runners record are judged by rules. 27 formal jobs of the corpus passed, and 384 checks agreed with the runners' summaries | [Formal acceptance](docs/notes/m8-formal-proposal.md#acceptance-record) |
 
 - On 2026-12-24 `main` was `ee3f6af`. Nine of its ten GitHub jobs passed on 2026-12-18. The job of macos-26 with Python 3.13 was cancelled without a runner and no step ran. All ten passed at `1ecc11f`. [GitHub CI at ee3f6af](https://github.com/kurochan001/kirimasim-regress/actions/runs/50293462669)
-- The review of 2026-12-24 ran the regressions of kirimasim-uvm-template `1c39c8a` with kirimasim 0.7.1. The verdicts and the ending of processes were right. The weak place is the triage of UVM failures (F1 to F3). It filed the issues 1 to 6 of kirimasim-uvm-template and 3 to 7 of kirimasim-vscode. No code changed. [Review](docs/notes/review-2026-12-24.md)
+- The review of 2026-12-24 ran the regressions of kirimasim-uvm-template `1c39c8a` with kirimasim 0.7.1. The verdicts and the ending of processes were right. The weak place was the triage of UVM failures (F1 to F3), which was corrected on the same day. It filed the issues 1 to 6 of kirimasim-uvm-template and 3 to 7 of kirimasim-vscode. [Review](docs/notes/review-2026-12-24.md)
 - GitLab's `main` was `1301ea1` by the fetch of 2026-12-04. Whether later commits were pushed there was not checked in this session.
 - `051599f` added the English and Japanese SVG progress diagrams near the start of the README. `99cc301` updated both diagrams for M3a. [Development progress](README.md#development-progress)
 - M3a approval is in `1968644` and implementation is in `99cc301`. The comparison used logs from GitLab job 76. It matched 317 of 318 internal configurations. `local-irq-cdc` differed by one diagnostic goal. `local-video-async` had no named log goals to compare. [Review record](docs/PLAN.md#review-record)
@@ -65,7 +66,7 @@ The English text is the original. Claude Code (claude-opus-5-5) wrote this note 
 | `tools/` | `local_ci.py` runs the checks before a push. `check_docs.py` checks the documents. `check_simulators.py` runs small designs. `kirimasim_shims.py` supplies the corpus's simulator commands. `l2_acceptance.py` runs a corpus regression, compares verdicts and handles Runner shutdown |
 | `.gitlab-ci.yml` | L1 checks on Linux and macOS, the L2 JUnit and timeout check, and one Linux corpus regression per L2 pipeline |
 | `examples/` | Plan generators with guides and an example Excel report template with its map |
-| `tests/` | 167 tests with `unittest` |
+| `tests/` | 180 tests with `unittest` |
 
 ## Set up and check
 
@@ -93,7 +94,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-1. Get the maintainer's answer to the [proposal for F1 to F3](docs/notes/uvm-triage-proposal.md), then implement its steps T1 to T3. After it come the small corrections F5, F9, F11, F12 and F13. [Order](docs/notes/review-2026-12-24.md#order)
+1. Make the small corrections F5, F9, F11, F12 and F13 of the review, after the maintainer's go. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. Bring `tools/kirimasim_shims.py` up to the handbook's newest main, which asks for `binary_identity`. [Order](docs/notes/review-2026-12-24.md#order)
 2. Write the proposal A4 for the coverage of kirimasim, for all kinds of `kirimasim.coverage/1` at once. [Handoff of 2026-12-14](docs/notes/claude-code-handoff-2026-12-14.md)
 3. Once the team's operational share is available, use `KIRIMASIM_REGRESS_REPORT_SHARE` on the Linux Runner and repeat the two M2 jobs. Compare the reports from the artifacts with the published versions, and check that retrying the older run preserves the latest workbook. [Report](docs/PLAN.md#report)
 4. Confirm CI at the newest commit, and rerun a macOS job that is cancelled without a runner. Push to GitLab what is on GitHub, with credentials that the maintainer gives, such as a project access token with `write_repository` that is revoked after the push. Compare the two SHAs, and read the GitLab pipeline of that commit.

@@ -33,11 +33,12 @@
 | M6d | `bisect` がビルドエラーを飛ばし、保存済みの Icarus のテストとシードで最初に失敗するコミットを特定した | [二分探索の受け入れ](docs/notes/m6d-bisect-proposal.ja.md#受け入れの記録) |
 | M6e | `wave-diff --view` で Icarus の二つの VCD を別々の Surfer 0.7.0 で開き、同じ 5 ns に合わせた | [2 波形表示の受け入れ](docs/notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録) |
 | M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
+| UVM のトリアージ | シミュレータの最初のエラーを保存する。`triage`、`view`、`bisect` が、それとランナーの終了コードを使う。Surfer のウィンドウは未確認 | [提案と記録](docs/notes/uvm-triage-proposal.ja.md) |
 | M7 | ランナーの測定値、単位、十進数の限界を Excel に記録した。ngspice の回帰で合格、不合格、証跡のエラーを確認した | [測定値の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 | M8 | ランナーが記録したフォーマルのチェックを規則で判定する。題材のフォーマルの 27 ジョブが合格し、384 のチェックがランナーの要約と一致した | [フォーマルの受入](docs/notes/m8-formal-proposal.ja.md#受入の記録) |
 
 - 2026-12-24 の `main` は `ee3f6af` でした。GitHub の 10 ジョブのうち 9 つが 2026-12-18 に合格しました。macos-26 と Python 3.13 のジョブは、ランナーが割り当てられずに取り消され、どの手順も実行されていません。`1ecc11f` では 10 ジョブすべてが合格しています。[ee3f6af の GitHub CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/50293462669)
-- 2026-12-24 のレビューでは、kirimasim-uvm-template `1c39c8a` の回帰を kirimasim 0.7.1 で実行しました。判定とプロセスの終了は正しく働きました。弱いのは UVM の失敗のトリアージです（F1〜F3）。kirimasim-uvm-template に Issue 1〜6、kirimasim-vscode に Issue 3〜7 を出しました。コードは変えていません。[レビュー](docs/notes/review-2026-12-24.ja.md)
+- 2026-12-24 のレビューでは、kirimasim-uvm-template `1c39c8a` の回帰を kirimasim 0.7.1 で実行しました。判定とプロセスの終了は正しく働きました。弱かったのは UVM の失敗のトリアージで（F1〜F3）、同じ日に直しました。kirimasim-uvm-template に Issue 1〜6、kirimasim-vscode に Issue 3〜7 を出しました。[レビュー](docs/notes/review-2026-12-24.ja.md)
 - GitLab の `main` は、2026-12-04 の fetch の時点で `1301ea1` でした。その後のコミットを push したかは、このセッションでは確かめていません。
 - `051599f` で README の冒頭に英語と日本語の進捗図を追加しました。`99cc301` で両方の図に M3a の実装を反映しました。[開発の進捗](README.ja.md#開発の進捗)
 - M3a の承認は `1968644`、実装は `99cc301` です。GitLab ジョブ 76 のログを照合し、内部構成 318 件中 317 件が一致しました。`local-irq-cdc` の差は診断ケースの目標 1 件です。`local-video-async` には照合できる名前付きのログ目標がありませんでした。[レビューの記録](docs/PLAN.ja.md#レビューの記録)
@@ -65,7 +66,7 @@
 | `tools/` | `local_ci.py` は push 前の検査を、`check_docs.py` は文書の検査を行います。`check_simulators.py` は小さな設計を実行し、`kirimasim_shims.py` は題材用のシミュレータコマンドを用意します。`l2_acceptance.py` は題材の回帰を実行して判定を照合し、Runner 終了時の処理を行います |
 | `.gitlab-ci.yml` | Linux と macOS の L1 検査、L2 の JUnit とタイムアウトの検査、Linux で 1 パイプラインにつき 1 回の L2 回帰 |
 | `examples/` | 計画の生成スクリプトと手引き、Excel 報告書のテンプレートおよび対応づけの見本 |
-| `tests/` | `unittest` のテスト 167 件 |
+| `tests/` | `unittest` のテスト 180 件 |
 
 ## 準備と検査
 
@@ -93,7 +94,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-1. [F1〜F3 の提案](docs/notes/uvm-triage-proposal.ja.md)への保守者の回答を得て、手順 T1〜T3 を実装します。その後は、小さな修正の F5、F9、F11、F12、F13 です。[順序](docs/notes/review-2026-12-24.ja.md#順序)
+1. 保守者の了承を得て、レビューの小さな修正 F5、F9、F11、F12、F13 を行います。Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。`tools/kirimasim_shims.py` を、`binary_identity` を求めるようになったハンドブックの最新の main に合わせます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. kirimasim のカバレッジを読む A4 の提案を、`kirimasim.coverage/1` の全種類について書きます。[2026-12-14 のハンドオフ](docs/notes/claude-code-handoff-2026-12-14.ja.md)
 3. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 4. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。

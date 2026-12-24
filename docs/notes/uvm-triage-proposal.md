@@ -2,7 +2,7 @@
 
 [日本語](uvm-triage-proposal.ja.md) · [Design plan](../PLAN.md) · [Review of 2026-12-24](review-2026-12-24.md) · [Guide to the UVM template](../UVM_TEMPLATE.md)
 
-Status: approved, not implemented yet. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
+Status: approved and implemented (see "Acceptance record"). The check of `view` in a window of Surfer is open. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
 
 On 2026-12-24 the maintainer approved this proposal at `70fe91a` with its recommended choices.
 
@@ -145,3 +145,29 @@ None of these is filed yet.
 ## Approval
 
 The answer "おすすめで" approves the choices 1 (b), 2 (a), 3 (a), 4 (a), 5 (a) and 6 (a), the names of the fields, and the steps T1 to T3.
+
+## Acceptance record
+
+On 2026-12-24 the steps were implemented: T1 in `a6f55bc`, T2 in `e7a9bcd` and T3 in `ea9b493`. The checks ran on Ubuntu 24.04 (x86-64, two CPUs) with Python 3.13, kirimasim 0.7.1 (`e7a1e0c8`) and UVM 2020.3.1.
+
+| Step | Checked | Result |
+| --- | --- | --- |
+| T1 | `bisect` in both histories, with a build on kirimasim and with `t_smoke` of the template, whose runner was changed to end with 4 for a failed build | Both name the commit with the bug. Unit tests hold both forms, and they fail with the code before T1 |
+| T1 | The class and the reason of 2,046 saved runs without the fields, by the old and the new code: 166 configurations of the handbook, 231 runs of it with planted faults, 1,391 tests of kirimasim-tests (`92f5cbe6`) and 258 runs of the template | All are the same. Five first errors differ: they now show the last line of the log and not the missing JUnit file |
+| T1 | A plan with the fields as TOML, CSV and Excel with English and Japanese headings | The same plan each time |
+| T2 | The 52 failures of the ten bugs | 10 groups and 9 signatures, as in the table |
+| T2 | The 231 failures of the handbook | 26 groups |
+| T2 | Two bugs of one module in one regression | One group of 6 with the positions `rtl/cmd_dma_cq.sv:150` (5) and `rtl/cmd_dma_cq.sv:151` (1). `--earlier` finds the group in a regression from before T2 |
+| T3 | The three cases of `view` | 8435 ns with the scope, 595 ns and 10 ns, by reading the saved files. A stand-in for the viewer got the right positions |
+| T3 | The 12 formats of the UVM time | 10 are right. The other two are those named above |
+
+- `dv.py regress --tag smoke` of the template ran with the new code, without a change of the template, and gave one group for the six failures of the bug `wr_data_stops`. The reader of kirimasim-vscode at `cbd4c20` opened the regression with the new fields.
+- All 166 configurations of the handbook at `7293e38` passed on kirimasim 0.7.1, `local-cordic` among them. The settings file of `tools/kirimasim_shims.py` had to be completed by hand for this: the handbook now also asks for the identity of the binary. The acceptance at `2a9aa2f` is not affected.
+
+Details that the proposal left open, and how they were settled:
+
+- The first error of the simulator counts only when the simulator itself ended with another code than 0. A build with `fail_on_error = false` accepts its `$error` messages, and they do not become the symptom. `view` follows the same rule.
+- A run that failed only by its measurements or formal checks keeps no error of the simulator.
+- A line that `first_error_pattern` selected makes the signature before anything else, as the plan names it on purpose.
+
+Not checked: a window of Surfer, which was not reachable from the workspace. On a machine with Surfer 0.7.0, start it with its WCP server and run `kirimasim-regress view <regression> <test>/<seed>` for a failure with a waveform. The cursor should stand at the time that the command prints.

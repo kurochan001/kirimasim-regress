@@ -16,7 +16,7 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 ## Development progress
 
-![As of 2026-12-24, M0 to M8 are implemented, but for four open points: a reader for the coverage of kirimasim, exclusions reviewed with kirimasim-unr, the triage of UVM failures, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
+![As of 2026-12-24, M0 to M8 are implemented, but for four open points: a reader for the coverage of kirimasim, exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
 
 There is no release yet. Use a commit of `main` and pin it. [Review of 2026-12-24, with the findings that are open](docs/notes/review-2026-12-24.md) · [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
