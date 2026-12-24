@@ -670,12 +670,14 @@ class Regression:
                 | code_coverage.blocked_items(self.code_coverage))
 
     def item_verdicts(self):
-        verdicts = {}
+        """The verdict of each item, in the words of the Excel report."""
+        verdicts, unselected = {}, set(self.unselected)
         unmet = self.coverage_failures()
         for item in self.model["item"]:
             runs = [r for r in self.latest() if r.item == item["id"]]
             if not runs:
-                verdicts[item["id"]] = "not run"
+                names = {(item["id"], test["name"]) for test in item.get("test", [])}
+                verdicts[item["id"]] = "not selected" if names and names <= unselected else "not run"
             else:
                 found = [k for k in ORDER if any(r.klass == k for r in runs)]
                 coverage_verdict = "fail" if item["id"] in unmet else "pass"

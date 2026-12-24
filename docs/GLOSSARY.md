@@ -43,7 +43,7 @@ The terms of the plans, the results and the commands of kirimasim-regress, and t
 | `results.jsonl` | The results file. Each line is a JSON record for one build or one attempt. An attempt record includes the command, seed, verdict and path to its logs. |
 | Pass rule | Conditions for one run. The plan lists accepted exit codes. It can also require a log pattern with `require` or reject a pattern with `forbid`. |
 | Known failure | A failing test linked to an issue through `known_issue`. The report counts these failures separately and flags a linked test that starts passing. |
-| Partial regression | A regression over a chosen subset, for example one tag. The summary says so at its top, with the number of tests left out, even if every selected test passes. The Excel report marks these tests as “not selected”. |
+| Partial regression | A regression over a chosen subset, for example one tag. The summary says so at its top, with the number of tests left out, even if every selected test passes. The Excel report marks these tests as “not selected”, and the summary an item with no selected test. |
 | Design fingerprint | Identifies the design inputs used for a run. When comparing repeated seeds, check the fingerprint, plan and simulator version so that the two runs describe the same experiment. |
 | `regression.json` | The record of the whole regression. It stores the selection, versions, seed settings and completion status. Use it alongside the per-attempt rows in `results.jsonl`. |
 | Timeout / command timeout | `timeout` limits a whole job in wall-clock time, with every process it started. `command_timeout` is passed to a runner through `timeout_arg` and limits each command inside it. A job can reach its timeout while a command still has time left. |

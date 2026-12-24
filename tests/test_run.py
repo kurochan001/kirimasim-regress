@@ -27,10 +27,13 @@ import xml.etree.ElementTree as ET
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
+import openpyxl
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from kirimasim_regress import cli  # noqa: E402
+from kirimasim_regress.report_workbook import REFERENCES  # noqa: E402
 from kirimasim_regress.run.processes import send  # noqa: E402
 from kirimasim_regress.run.regression import derive_seed  # noqa: E402
 
@@ -512,6 +515,32 @@ id = "HANG"
                 elements = tuple(str(len(suite.findall(path))) for path in
                                  ("testcase", "testcase/failure", "testcase/error", "testcase/skipped"))
                 self.assertEqual((totals, elements), (expected, expected))
+
+    def test_the_summary_and_the_report_name_unselected_items_alike(self):
+        plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = [1]") + """
+[[item]]
+id = "FIFO-002"
+refs = ["2.1"]
+
+  [[item.test]]
+  name = "left_out"
+  script = "scripts/check.py"
+
+[[item]]
+id = "FIFO-003"
+""")
+        out = self.root / "out"
+        code, stdout, error = self.run_cli("run", plan, "--out", out, "--test", "fifo_order")
+        self.assertEqual(code, 0, stdout + error)
+        summary = (out / "summary.md").read_text(encoding="utf-8")
+        verdicts = {"FIFO-001": "pass", "FIFO-002": "not selected", "FIFO-003": "not run"}
+        for item, verdict in verdicts.items():
+            self.assertIn(f"| {item} | {verdict} |", summary)
+        self.assertEqual(self.run_cli("report", out)[0], 0)
+        book = openpyxl.load_workbook(out / "report.xlsx", read_only=True)
+        self.addCleanup(book.close)
+        rows = [row[:4] for row in book[REFERENCES].iter_rows(min_row=2, values_only=True)]
+        self.assertEqual({item: result for _, item, _, result in rows}, verdicts)
 
     def test_settings_files_and_parameters_reach_the_test(self):
         (self.root / "regs").mkdir()

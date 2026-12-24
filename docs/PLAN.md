@@ -400,7 +400,7 @@ uvm_home = "third_party/uvm"   # a plan writes {uvm_home}; a path of one machine
 
 - A local job pool runs up to `-j N` jobs at once; the default is the number of CPUs that the process may use. A test that uses several CPUs itself (a runner that builds in parallel, a simulator with threads) says so with `cpus` and takes that many of the N places. Each unique build runs once and is reused by its tests; a build is a job like any other. An adapter for a simulator that has no separate build step, as kirimasim's command line has none today (kirimasim's CLI.md, section 1), has an empty build, and each run starts from the sources. kirimasim can already save a verified design and run it many times (`--dump-sir=1` and `--load-sir=<file>`, CLI.md 2.3); its adapter does not use that.
 - Before any job starts, the tool checks the plan (see "Checking a plan"), finds the command of each simulator and each script, and records the versions. A test whose command or settings file is missing is recorded as error without being started; the other tests still run. `run --list` prints the settings in effect and the jobs with their commands, and runs nothing.
-- Selecting. `--item`, `--test`, `--tag` and `--priority` choose a part of the plan. The summary then says at its top that the regression is partial, with the number of tests that were not selected, `regression.json` keeps this number, and the Excel report lists the tests as "not selected" (principle 6).
+- Selecting. `--item`, `--test`, `--tag` and `--priority` choose a part of the plan. The summary then says at its top that the regression is partial, with the number of tests that were not selected, `regression.json` keeps this number, and the Excel report lists the tests as "not selected" (principle 6). The summary gives an item with no selected test the same word.
 - Order: higher-priority items first (1 is the highest); within a priority, the order of the plan. To start longer tests first by the times of earlier runs is an idea that is not implemented.
 - Each job starts in its own session. The tool tracks its descendants from launch through shutdown, including children that start a new session during the grace period and outlive their parent. On a timeout, Ctrl-C or SIGTERM, send the simulator its graceful stop signal once (SIGINT for kirimasim, which then writes its result and exits with code 130 once its simulation has started; while it compiles, a SIGINT ends it as the system does by default, with no result file, as kirimasim's SCHEDULER_SPEC 16.2 says). After the configured grace period, kill the remaining processes of that job. Release its slots only after verifying that no member can still run or create a child. Record a timeout at the time limit. On an interrupt, stop launching jobs, write the results so far and mark the regression incomplete.
 - When a build fails, it is recorded once, with its first error, and its tests are not started. When the sources are at fault, these tests are fail, with the build as the reason (M1c).
@@ -436,7 +436,8 @@ For each verification item, read the conditions from top to bottom. Individual r
 
 | Condition | Item verdict |
 | --- | --- |
-| The item has no selected test | Not run |
+| The item has tests, and none is selected | Not selected |
+| The item has no test | Not run |
 | At least one selected run did not pass | Use the first class present in the sequence fail → error → timeout → not run |
 | All selected runs passed, but a required coverage goal was missed or unmeasured (from M3) | Fail with reason `coverage_goal_unmet`. Report the goal, its target and the measured value or “not measured” |
 | All selected runs passed and every required goal was met | Pass |

@@ -182,7 +182,7 @@ kirimasim-regress run plan.xlsx --tag random --random-seeds --out after-freeze-2
 ```
 
 - What continues. Constrained-random tests, and tests that add random jitter, for example to the half periods of the clocks or to the waits of a handshake. The testbench or its runner script makes the jitter from the seed; the tool passes the seed and the arguments and records them, as for any random test. In the corpus, the runners of `local-async-fifo` and `local-cdc-handshake` make, from `--seed`, a random part in which each half period of the clocks varies by −1, 0 or +1 tick.
-- Selecting. The tests that continue carry a tag in the plan, such as `random`. `summary.md` says at its top that the regression was partial and how many tests were left out, and the Excel report lists them as "not selected", so that the run is not mistaken for the sign-off run.
+- Selecting. The tests that continue carry a tag in the plan, such as `random`. `summary.md` says at its top that the regression was partial and how many tests were left out, and it and the Excel report call them "not selected", so that the run is not mistaken for the sign-off run.
 - What it runs on. The frozen commit, with the fixes merged after the freeze.
 - When a run fails. Triage is as before the freeze, and the failed seed joins the plan as a fixed seed. For a fault of the design, the team decides whether and how to fix it, for example by a fix of the RTL or by an ECO. After a change to the design, the whole plan runs again, and sign-off is confirmed again on that version.
 - Stopping. At the date that the team set, the schedule is stopped. The numbers of nights, seeds and hours show how much was explored; they are not criteria of completion.

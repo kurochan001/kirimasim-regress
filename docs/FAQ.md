@@ -127,7 +127,7 @@ First restore it from git. The workbook and its TOML copy are committed together
 
 ### If two seeds pass and one times out, what happens to the item?
 
-The item times out. Each selected run keeps its own verdict. If several kinds of unsuccessful outcome occur, the item takes the first applicable verdict in the sequence fail → error → timeout → not run. An item with no selected tests is marked not run. [FIFO verdict example](PLAN.md#judging)
+The item times out. Each selected run keeps its own verdict. If several kinds of unsuccessful outcome occur, the item takes the first applicable verdict in the sequence fail → error → timeout → not run. An item of which no test was selected is marked not selected. [FIFO verdict example](PLAN.md#judging)
 
 ### Where will I find the evidence for a failed seed?
 
@@ -173,7 +173,7 @@ Yes, as runner-script tests. The tool proves nothing itself: a runner script run
 
 ### How do I run only part of the plan?
 
-Choose tests with `--item`, `--test`, `--tag` or `--priority`. The summary then says at its top that the regression is partial and how many tests were not selected, even when every selected test passes. The Excel report marks these tests as "not selected". `run --list` prints the jobs and their commands without running anything. [Running](PLAN.md#running)
+Choose tests with `--item`, `--test`, `--tag` or `--priority`. The summary then says at its top that the regression is partial and how many tests were not selected, even when every selected test passes. The Excel report marks these tests as "not selected", and the summary an item with no selected test. `run --list` prints the jobs and their commands without running anything. [Running](PLAN.md#running)
 
 ### What happens when I press Ctrl-C?
 
