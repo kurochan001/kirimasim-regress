@@ -86,3 +86,25 @@ Nothing in this tool reads the field `command` back to run it. `run --rerun` mak
 - macOS, whose home directories lie under `/Users`, and WSL2, where a project can lie under `/mnt/c/Users/<name>`. There `{root}` covers the project, but `~` is another directory, so a tool elsewhere under `/mnt/c/Users/<name>` keeps its path. Check one regression on each.
 - How CI systems that compare failure messages between runs take the changed text of `junit.xml`. The first run after the change can show a known failure as a new one.
 - A report template of a team that reads the field `rerun_command` by a macro. The text changes there too.
+
+## Acceptance record
+
+Implemented on 2026-12-24 in `84029e6`, and checked on Ubuntu 24.04 (x86-64) with Python 3.13 and kirimasim 0.7.1. The two larger regressions ran again with the finished code.
+
+| Checked | Result |
+| --- | --- |
+| kirimasim-tests with a wrong setting, 1,391 failing tests | No user name in `summary.md`, `junit.xml` and the 20,984 texts of the Excel report. `results.jsonl` has it in every line |
+| lsi-verification-handbook with planted bugs, 231 failing runs | The same, with 3,782 texts in the report |
+| `results.jsonl` before and after, for one plan | Every field but the times is equal. `regression.json` has the new field `places` alone |
+| A regression moved to another directory, one without `places`, and damaged places | Unit tests. The report of the moved one is the same, and the older one keeps its paths |
+| A copy of the plan workbook, and the report template of this repository | Unit test. Both have the names |
+| The command that `summary.md` shows | Unit test. It repeats the failure, and no file of the earlier regression changes |
+| The reader of kirimasim-vscode (`fcfb55b`) | It opens a regression with the new field |
+
+Details that the proposal left open, and how they were settled:
+
+- The names go into all of `summary.md` and all sheets that the tool adds, so also into messages about coverage and measurements. The cells of the plan's own workbook stay as they are.
+- A path is known in two forms: as it was given, and with its links resolved. On macOS `/tmp` is such a link.
+- The names are explained only where at least one is used.
+
+Not checked: macOS, WSL2, and a CI system that compares failure messages between runs. The first of them is covered by the CI of this repository as far as the unit tests go.
