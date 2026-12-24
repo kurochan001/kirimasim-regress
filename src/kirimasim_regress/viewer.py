@@ -10,6 +10,7 @@ import re
 import socket
 import time
 
+from kirimasim_regress import first_errors
 from kirimasim_regress.plan.log_goals import relative_path
 from kirimasim_regress.plan.model import effective, tests
 from kirimasim_regress.report import load_plan, read_results
@@ -23,6 +24,7 @@ LOAD_TIMEOUT = 45
 FRAME_LIMIT = 1024 * 1024
 READY = "waveforms_loaded"
 LOG_TIME = re.compile(r"\s*Time:\s*([0-9]+)\s+Scope:\s*(\S+)\s*")
+UVM_TIME = re.compile(r"\bUVM_(?:ERROR|FATAL) (?:\S+\([0-9]+\) )?@ ([0-9]+)(?:\.([0-9]+))?\s*(fs|ps|ns|us|ms|s)?: ")
 
 
 class WcpError(RuntimeError):
@@ -137,6 +139,7 @@ class SavedWave:
     scope: str | None
     time_fs: int | None
     scale: int | None
+    source: str | None = None  # where the time comes from, when it is that of the first error
 
 
 def parse_selector(text):
@@ -172,38 +175,96 @@ def vcd_scale(path):
     return None
 
 
-def simulator_error(attempt, path, scale, first_message):
-    if attempt is None:
-        return None, scale, None
-    try:
-        result = json.loads(file_inside(attempt, "result.json").read_text(encoding="utf-8"))
-        if result.get("schema") == "kirimasim.result/1":
-            first = result.get("first_error") or {}
-            scope = first.get("scope") if isinstance(first.get("scope"), str) else None
-            timing = first.get("time") or {}
-            precision = re.fullmatch(r"(1|10|100)(fs|ps|ns|us|ms|s)", str(timing.get("precision")))
-            steps = re.fullmatch(r"[0-9]+", str(timing.get("steps")))
-            if precision and steps:
-                native = int(precision[1]) * UNIT_FS[precision[2]]
-                files = result.get("files", {}).get("waveforms", [])
-                if scale is None and any(isinstance(name, str) and Path(name).name == path.name for name in files):
-                    scale = native
-                return int(steps[0]) * native, scale, scope
-            return None, scale, scope
-    except (AttributeError, OSError, TypeError, ValueError):
-        pass
-    if first_message and scale is not None and path.suffix.lower() == ".vcd":
+def precision_fs(value):
+    """A precision of kirimasim, such as "1ps" or "100ns", in fs, or None."""
+    found = re.fullmatch(r"(1|10|100)(fs|ps|ns|us|ms|s)", str(value))
+    return int(found[1]) * UNIT_FS[found[2]] if found else None
+
+
+def member(value, *keys):
+    """A nested member of a result file, or None where an object or a key is missing."""
+    for key in keys:
+        value = value.get(key) if isinstance(value, dict) else None
+    return value
+
+
+def uvm_time(message, precision):
+    """The time of a UVM message in fs, or None.
+
+    UVM prints it with %0t. Without $timeformat this is a number of steps of the precision. With a unit in the text,
+    the unit counts. A testbench that sets another unit and no suffix cannot be told from the first case.
+    """
+    found = UVM_TIME.search(message or "")
+    if not found:
+        return None
+    whole, digits, unit = found[1], found[2] or "", found[3]
+    if unit is None:
+        return int(whole) * precision if precision and not digits else None
+    value, rest = divmod(int(whole + digits) * UNIT_FS[unit], 10 ** len(digits))
+    return None if rest else value
+
+
+def log_time(attempt, path, scale, message):
+    """(time in fs, scope) of the line "Time: ... Scope: ..." after the first error, for a VCD of another simulator."""
+    if message and scale is not None and path.suffix.lower() == ".vcd":
         try:
             with file_inside(attempt, "output.log").open(encoding="utf-8", errors="replace") as stream:
                 for line in stream:
-                    if line.strip() == first_message.strip():
+                    if line.strip() == message.strip():
                         found = LOG_TIME.fullmatch(line) or LOG_TIME.fullmatch(next(stream, ""))
                         if found:
-                            return int(found[1]) * scale, scale, found[2]
+                            return int(found[1]) * scale, found[2]
                         break
         except (OSError, ValueError):
             pass
-    return None, scale, None
+    return None, None
+
+
+@dataclass
+class Moment:
+    """What an attempt tells of its first error: its time in fs, its scope, the scale of the waveform, the source."""
+    time_fs: int | None
+    scale: int | None
+    scope: str | None = None
+    source: str | None = None
+
+
+def first_error_moment(attempt, path, scale, message, beside=None):
+    """The time of the first error, in the order of triage: the simulator's own error, then the message of UVM.
+
+    beside is the directory of the waveform in its attempt. A runner script that runs several tests writes the
+    result file there.
+    """
+    names = first_errors.RESULT_FILES if beside is None else (
+        (beside / first_errors.OWN).as_posix(), *first_errors.RESULT_FILES)
+    _, result = first_errors.result_file(attempt, names)
+    precision = precision_fs(member(result, "end", "time", "precision")) \
+        or precision_fs(member(result, "first_error", "time", "precision"))
+    waveforms = member(result, "files", "waveforms")
+    if scale is None and isinstance(waveforms, list) and any(
+            isinstance(name, str) and Path(name).name == path.name for name in waveforms):
+        scale = precision
+    scope = member(result, "first_error", "scope")
+    scope = scope if isinstance(scope, str) else None
+    if member(result, "exit_code") != 0:
+        native = precision_fs(member(result, "first_error", "time", "precision"))
+        steps = re.fullmatch(r"[0-9]+", str(member(result, "first_error", "time", "steps")))
+        if native and steps:
+            return Moment(int(steps[0]) * native, scale, scope, "the simulator")
+    found = uvm_time(message, precision or scale)
+    if found is not None:
+        return Moment(found, scale, None, "the UVM message")
+    found, logged = log_time(attempt, path, scale, message)
+    if found is not None:
+        return Moment(found, scale, logged, "the log")
+    return Moment(None, scale, scope)
+
+
+def time_text(time_fs):
+    """A time in the largest unit that needs no fraction, such as 595 ns."""
+    unit = max((unit for unit, size in UNIT_FS.items() if time_fs % size == 0), key=UNIT_FS.__getitem__) \
+        if time_fs else "fs"
+    return f"{time_fs // UNIT_FS[unit]} {unit}"
 
 
 def prepare(directory, selector, waveform=None, signals=None, time_fs=None):
@@ -221,12 +282,18 @@ def prepare(directory, selector, waveform=None, signals=None, time_fs=None):
                  if item["id"] == selected["item"] and test["name"] == selected["test"]), {})
     configured = list(dict.fromkeys(signals or spec.get("wave_signals", [])))
     scale = vcd_scale(path)
-    recorded, scale, scope = simulator_error(attempt_path(directory, selected), path, scale, selected["first_error"])
-    if recorded is None and selected["wave"]:
+    own = attempt_path(directory, selected)
+    beside = path.parent.relative_to(own)
+    moment = first_error_moment(own, path, scale, selected["first_error"], beside)
+    if moment.time_fs is None and selected["wave"]:
         primary = next((row for row in matching if row["item"] == selected["item"] and not row["wave"]), None)
         if primary and (prior := attempt_path(directory, primary)):
-            recorded, scale, scope = simulator_error(prior, path, scale, primary["first_error"])
-    return SavedWave(path, configured, scope, time_fs if time_fs is not None else recorded, scale)
+            earlier = first_error_moment(prior, path, moment.scale, primary["first_error"], beside)
+            earlier.scope = earlier.scope or moment.scope
+            moment = earlier
+    if time_fs is not None:
+        moment.time_fs, moment.source = time_fs, None
+    return SavedWave(path, configured, moment.scope, moment.time_fs, moment.scale, moment.source)
 
 
 def open_wave(wave, port, marker_name="First error"):

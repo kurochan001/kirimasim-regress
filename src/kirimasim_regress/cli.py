@@ -508,6 +508,8 @@ def view(args):
         print(f"error: Surfer WCP on 127.0.0.1:{args.port}: {error}", file=sys.stderr)
         return 1
     print(f"Opened {wave.path} in Surfer")
+    if wave.source:
+        print(f"First error at {viewer.time_text(wave.time_fs)}, from {wave.source}")
     if note:
         print(note, file=sys.stderr)
     elif wave.time_fs is not None:

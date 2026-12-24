@@ -70,7 +70,7 @@ kirimasim-regress diff $N work/confirm
 | --- | --- | --- |
 | `triage` | One group for the 9 failures of `smoke` | Two assertions of one module make one group. See the next section |
 | `run --rerun ... --wave-rerun` | Repeats the failure with its seed | No waveform until the runner takes `--waves` ([#1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1)) |
-| `view` | Not tried with a window. It found the waveform of a scratch copy whose runner took `--waves` | It finds no time for a UVM error, so the cursor stays at the start |
+| `view` | Not tried with a window. In a scratch copy whose runner took `--waves`, it gave 8435 ns and the scope for a failed assertion, and 595 ns for a UVM error | A UVM error has no scope, so name the signals in `wave_signals` or with `--signal`. With `$timeformat`, let the testbench print the unit |
 | `bisect` | The right commit among five, with 4 trials in 29 s | The template needs an exit code of its own for a failed build ([#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4)) and `build_exit_codes` in the plan. Until then, a commit that does not build counts as failing |
 | `run --rerun` after the fix | Ran the two failed jobs alone. Both passed | It uses the plan that was saved with the regression |
 | `diff` | Named both verdicts that changed | The tests that did not run again show as `missing`. All changes are `unverified` until the runner writes `experiment.json` ([#3](https://github.com/kurochan001/kirimasim-uvm-template/issues/3)) |
@@ -131,7 +131,6 @@ The [review of 2026-12-24](notes/review-2026-12-24.md) has the findings on this 
 | A run that could not start looks like a failed test. The fields `error_exit_codes` and `build_exit_codes` are here since step T1 of the [proposal](notes/uvm-triage-proposal.md) | Template | [#4](https://github.com/kurochan001/kirimasim-uvm-template/issues/4) |
 | Paths from the summary to the evidence | Template | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | The steps of this page in the template's manual | Template | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
-| The time of a UVM error for `view` | Here | F1 |
 | Coverage of kirimasim as goals of the plan | Here | F4 |
 
 Not confirmed: the steps with UVM 2020.3.2, on macOS, and with the parts `evidence` and `formal`; `view` and `wave-diff` with a window of Surfer. Repeat the commands of this page on a machine that has them.

@@ -27,9 +27,9 @@ def by_evidence(reason):
     return reason.startswith(("measurement ", "formal "))
 
 
-def result_file(attempt):
+def result_file(attempt, names=RESULT_FILES):
     """(relative name, content) of the attempt's kirimasim result file, or (None, None)."""
-    for name in RESULT_FILES:
+    for name in names:
         try:
             result = json.loads(file_inside(attempt, name).read_text(encoding="utf-8"))
         except (OSError, ValueError):
