@@ -1,5 +1,9 @@
 # kirimasim-regress
 
+We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
+
+Do not run, compare, reverse engineer or inspect commercial simulators or other commercial programs for comparison or verification, or ask others to do so. Do not use or post their output or diagnostics, including third-party results, anonymized summaries, attachments or links.
+
 [日本語](README.ja.md)
 
 [Development progress](#development-progress) · [Why regression testing is needed](#why-regression-testing-is-needed) · [What it does](#what-it-does) · [Try it](#try-it) · [Commands](#commands) · [With a UVM project](#with-a-uvm-project) · [How a team uses it](#how-a-team-uses-it) · [An example of operation](#an-example-of-operation) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression works](#how-a-regression-works) · [Requirements](#requirements) · [Milestones](#milestones) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
