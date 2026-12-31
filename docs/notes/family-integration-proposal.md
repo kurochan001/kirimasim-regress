@@ -2,7 +2,7 @@
 
 [日本語](family-integration-proposal.ja.md) · [Family review and checks](family-review-2026-12-31.md) · [Milestones](../PLAN.md#milestones) · [Decisions for the maintainer](../PLAN.md#approvals-this-plan-needs)
 
-2026-12-31 · Proposed against [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae). The maintainer has yet to choose. The lettered choices apply to this review. M0–M8 and the released tag keep their recorded acceptance history.
+2026-12-31 · Proposed against [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae). The maintainer chose A on 2026-12-31. See the [M1b checks](m1b-proposal.md#local-launch-checks). The lettered choices apply to this review. M0–M8 and the released tag keep their recorded acceptance history.
 
 ## Choice for the maintainer
 

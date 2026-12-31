@@ -122,3 +122,13 @@ The plan's criteria above, with these tests, on Linux and macOS:
 ## Sources checked
 
 On 2026-12-01: the plan's sections "Running", "Judging", "Outputs of a regression", "Regression exit codes", "Command line", "A job is ended with every process it started" and "Open points for the proposals"; a test of `ps -x -E -ww` on macOS 27.2.1 with Python 3.14.7.
+
+## Local launch checks
+
+On 2026-12-31 the maintainer chose [A](family-integration-proposal.md). On macOS, Python 3.14.7, the two tests in `tests/test_run.py` and one in `tests/test_adapters.py` passed at `09ed30b`. They use small scripts and a stand-in build. A non-executable script and a passing job gave one error and one pass at `-j 1` and in reverse order at `-j 2`. The regression finished with status 1. The attempt log, JSON, summary, JUnit and regenerated workbook agreed. A missing interpreter gave an error with no exit status. A runner that exited 1 failed. Each had one diagnostic attempt with `--wave-rerun`. A build that could not start kept its dependent test from running.
+
+An invalid timeout returned 2. Interrupting a parallel runner after the launch error returned 130 and ended the child it started. The two rows retained the launch error and the interruption. This used the child in `tests/test_run.py`. The [system program case](https://github.com/kurochan001/kirimasim-regress/issues/3) needs a separate check.
+
+I ran `report`, `triage --json` and a self-comparison with `diff --json` on directories from `v0.1.0`, `fc27083` and the correction. The first two ran both tests successfully. The new directory had one failure group. No directory had a verdict change against itself. The SHA-256 of each `results.jsonl` stayed the same. With the [review pins](family-review-2026-12-31.md), the VS Code reader accepted both attempts and rejected zero rows. The database tool found no simulation in the two script attempts and wrote no database.
+
+Not confirmed here: Linux and the live editor. Check the pushed commit in CI and open the two-job directory in the editor. Check both attempts and open the failed attempt's log.

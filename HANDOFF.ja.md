@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-次の変更を選ぶ前に[ファミリーのレビュー](docs/notes/family-review-2026-12-31.ja.md)を読みます。検査 A で Issue 6 をジョブ 2 件で再現しました。[起動処理の修正案](docs/notes/family-integration-proposal.ja.md)は判断待ちです。
+次の変更を選ぶ前に[ファミリーのレビュー](docs/notes/family-review-2026-12-31.ja.md)を読みます。保守者は A を選びました。Issue 6 の[起動検査](docs/notes/m1b-proposal.ja.md#ローカルの起動検査)には、1 枠を 2 件のジョブで使う場合も含めました。
 
 1. Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
 2. [kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)の 3 つの手順は、すべて済みです。テンプレートのランナーがマニフェストを書くようになったら、その回帰全体を判定します。マニフェストはテンプレートの [Issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) で依頼しました。[Issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) は、テンプレートの報告が数える `default` ビンについてです。並行アサーションのあるスコープの行の目標 100% は、[kirimasim の Issue 357](https://github.com/kurochan001/kirimasim/issues/357) を待ちます

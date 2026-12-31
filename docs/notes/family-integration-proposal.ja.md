@@ -2,7 +2,7 @@
 
 [English](family-integration-proposal.md) · [ファミリーの現状と検査結果](family-review-2026-12-31.ja.md) · [マイルストーン](../PLAN.ja.md#マイルストーン) · [保守者が決めること](../PLAN.ja.md#この計画に必要な承認)
 
-2026-12-31 に [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae) を対象に提案しました。保守者の判断を待っています。以下の記号は今回の作業を識別するためのものです。M0〜M8 の受入記録と公開済みのタグは、当時の結果をたどるために使います。
+2026-12-31 に [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae) を対象に提案しました。同日、保守者は A を選びました。[M1b の検査](m1b-proposal.ja.md#ローカルの起動検査)に結果があります。以下の記号は今回の作業を識別するためのものです。M0〜M8 の受入記録と公開済みのタグは、当時の結果をたどるために使います。
 
 ## 保守者にお願いする選択
 
