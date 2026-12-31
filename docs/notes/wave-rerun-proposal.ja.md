@@ -63,3 +63,9 @@ TOML、JSON、CSV、英日両方の見出しのブックで検査しました。
 `a7fa60452` の[テンプレートのランナー](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/regress/runners/sim.py)と[既定値](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/scripts/items.py)で、`t_smoke` をシード 1 で実行しました。シミュレータのアーカイブと UVM のツリーは[固定版の記録](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/tools.lock.json)と照合しました。診断を起こすため、ログに出ない文字列を意図的に必須にしました。ランナーは 2 回とも 0、回帰は想定どおり 1 を返しました。2 回目のコマンドだけに `--waves` が加わり、その出力だけに `waves.fst`（16,984 バイト）ができました。一覧と実行で警告は 0 件でした。
 
 未確認のことは、ビューアでの波形の表示と実際の Slurm への投入です。2 回目のファイルをビューアで開き、Linux の投入ホストで小さな計画を繰り返します。`8e4f3f11d` の [DDR のランナー](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/regress/runners/sim.py) は独自のオプションを使います。テストに引数を指定する前に受け付けるコマンドを確認します。
+
+### 既定の波形引数がないランナー
+
+`8e4f3f11d` の [DDR の既定値](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/scripts/items.py)と[ランナー](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/regress/runners/sim.py)で、シード 1 の `t_start_1600` を実行しました。手元にあった 0.7.5 の実行ファイルと UVM のツリーを [DDR の固定版](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/tools.lock.json)に照合しました。新しい計画で 1 ジョブを選び、一覧は 0 を返し、実行用のディレクトリを作りませんでした。実行でも 0 が返りました。それぞれ対象のテストに 1 回警告しました。保存した試行は 1 回で合格しました。スクリプトは独自のパラメータを受け取りました。波形用の引数は加わりませんでした。
+
+これは前述したテンプレートの `--waves` の検査と対になります。波形の出し方は各ランナーが決めます。片方の引数をほかの計画に移す前にランナーの選択肢を調べます。

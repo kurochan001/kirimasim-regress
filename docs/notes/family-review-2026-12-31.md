@@ -112,6 +112,31 @@ I tried six inputs. I left names out, added `empty` and `full`, reversed the nam
 
 The misses were `top.watch::seen#read.value[1]` and `top.watch::seen#write.value[1]` in every workbook. That distinguishes instances and preserves identity. It also explains why [issue 9](https://github.com/kurochan001/kirimasim-regress/issues/9) is open. Not confirmed: displaying the source names, carrying an exclusion forward or judging data from a new simulator build. Repeat the six checks on that build and check the same point ID before reusing any exclusion.
 
+### C.2. One real simulation result and a pair
+
+I used regress `b3d46b11c` with the [template runner at a7fa60452](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/regress/runners/sim.py) and Accellera UVM `2020.3.2` on macOS arm64. I verified the [template's simulator archive and library tree](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/tools.lock.json). I repeated the trial using the installed simulator identified by the [DDR tool lock at 8e4f3f11d](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/tools.lock.json). For this second executable I checked the version and commit it printed. The original release archive was unavailable. The [coverage specification at ba3ac92a1](https://github.com/kurochan001/kirimasim/blob/ba3ac92a1bf53382cd2ba72ad0336c95d40e13d1/docs/spec/ASSERTION_COVERAGE_SPEC.md#L249) includes zero-hit regular bins and separates the default count.
+
+In a temporary checkout of the template, run the script with the plan's `--seed` and `--out` arguments. Use the following values with seed 1 and two job slots. Both jobs passed. The two entries in the second row belong to one job.
+
+| Arguments | Result paths relative to the attempt output | Native case manifest |
+| --- | --- | --- |
+| `--test t_smoke` | `result.json` | absent |
+| `--test t_smoke t_commands` | `t_smoke/result.json` and `t_commands/result.json` | absent |
+
+I copied each output to a fresh directory. I wrote the [existing case manifest](kirimasim-coverage-proposal.md) there by hand. Its rows used configuration `cmd_dma`, each test name, kind `functional`, verdict `pass` and the paths above. I checked the result file and coverage SHA-256 for each row. I set a 1% item goal on `tb_top.u_dut.u_state_checker.cg_arbiter` and ran `run --coverage` on the copies.
+
+| Case evidence | Points reached | Verdict on the goal |
+| --- | ---: | --- |
+| Smoke alone | 0/19 | not reached |
+| Both cases | 4/19 | reached |
+| Change only t_commands to a failure or a diagnostic | 0/19 | not reached |
+| Mark every case failed or every case diagnostic | no eligible case | not measured |
+| Remove the manifest, point outside the output or append a space to the coverage file | no valid measurement | not measured |
+
+The two builds gave the same table. Both yielded 952 points per result, with 720 bins eligible across the groups. Each had one default record with zero hits. The saved count stayed out of the goal. The [nonzero example above](#c1-bin-names-in-old-and-new-inputs) checks the other case. The coverage input for version `0.7.4` had no bin names. At `0.7.5` the input had 721 nonempty names, including 300 regular coverpoint bins. No name appeared in the saved point set. [Issue 9](https://github.com/kurochan001/kirimasim-regress/issues/9) remains open. All original result files and coverage files retained their SHA-256 digests.
+
+The manifest in this trial came from the fixture. [Template issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) tracks the writer. Repeat with its own file and its own verdicts when it lands. Until then a clean simulation proves only the runner's pass. The goal still needs the manifest.
+
 ### D. What the three directories mean
 
 The [writer](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) names the parts `sim`, `evidence` and `formal`. The sample in the editor contains 4, 1 and 1 attempt rows respectively. It omits the plan snapshots. Preserve the item, job and simulation counts independently. A template job can run two tests with their own seed, log and result, while contributing a single primary verdict. Each reader must retain the part as well as the attempt key.
@@ -131,6 +156,25 @@ For each part I ran the three [commands above](#working-with-todays-commands). F
 I changed one thing at a time in fresh copies. The editor service reported `PART_UNREADABLE` for a missing results file, `SUMMARY_MISMATCH` for a changed job count and `PART_NOT_LISTED` for an existing part omitted from the summary. It rejected an unknown schema. With `finished=false` it kept the part and showed that flag. A missing plan and a swapped plan each gave exit 2 from `triage` on that part. A later reference run also gave exit 2. Keep the earlier run's actual time.
 
 The template uses fixed names. Extra `directory` fields pointing to a sibling part or outside the root had no effect on the reader. A repeated test name alone cannot identify the job. Retain the part, test, seed and attempt together. The [trial with the workbook](wave-rerun-proposal.md#counting-attempts-in-a-template-report) checks item counts separately. Not confirmed: UVM execution or formal verification in this probe. Repeat it with real per-case records and the pinned template's small plan.
+
+### D.2. Opening a fresh simulation part
+
+At `b3d46b11c` I used the [template driver](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/scripts/dv.py) at `a7fa60452` in a temporary tree. I ran `python scripts/dv.py regress --tag smoke --jobs 2 --out work/trial --wave-rerun`. On the first run all 11 jobs passed. The summary step refused a source checkout that differed from the simulator lock and returned 3. I set up a fresh directory with the [locked merge tool](https://github.com/kurochan001/kirimasim/blob/52b90da9e71db162c4394e8cb304a5aff1f72f81/tools/merge_coverage.py) and repeated the command. The second driver run returned 0 and produced a summary and a workbook. There were zero warnings about wave arguments.
+
+The writer marked the selection partial. It listed just `sim`, with 11 jobs, 11 passes and no failure or diagnostic. I ran `triage`, a self-comparison with `diff` and `seeds` on `work/trial/sim` with `--json`. All returned 0. There were zero groups, zero verdict changes and 11 ranked seeds. The SHA-256 of `results.jsonl` matched before and after each read. Evidence and formal checks were outside the selection. This checks a real part. Use D.1 to test a three-part folder before attempting to combine results.
+
+### D.3. Where the first failure occurs
+
+I repeated D.2 in a fresh directory with `--evidence`. I used the template's own summary and the [editor service at 3702485c3](https://github.com/kurochan001/kirimasim-vscode/blob/3702485c3667a5ddff7551bec6cba7c36c3f84fa/service/kirimasim_reader/uvm_regression.py). The driver returned 1. The only change to the request was asking for dependent evidence on the smoke selection.
+
+| Directory | Jobs | Pass | Fail | Groups | Failed seeds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `sim` | 11 | 11 | 0 | 0 | 0 |
+| `evidence` | 27 | 5 | 22 | 21 | 22 |
+
+The reader opened both parts, found both finished and returned no warning. The summary kept `partial=true`. The 22 failures were evidence jobs on a limited selection. Calling them simulation failures would misdirect the investigation. The driver requested waveform reruns only for simulation. I found 38 logs and zero diagnostic rows.
+
+The same three commands as in D.2 returned 0 on each part. A self-comparison found zero changes on each side. I checked every input under the parent after each command. The hashes stayed the same. `triage work/trial --json` at the parent returned 1 for missing `regression.json`. To repeat the investigation today, run `kirimasim-regress triage work/trial/evidence --json` and compare the failed goals with the selection in `work/trial/sim/regression.json`. Keep the original summary with both parts.
 
 ### E. One database per attempt
 
@@ -193,4 +237,4 @@ On 2026-12-31 we fetched `main` of each project and read the README at the revis
 
 ## Not confirmed
 
-Repeat the pinned template's smoke and full plans on a machine with its approved tools. Check the same plans with one pin changed at a time. Exercise a new copy and an existing workbook on macOS and Linux. Compare the three cursor locations in [the UVM record](uvm-triage-proposal.md) with Surfer. The macOS descendant case in #3, Slurm, distributed CI, live VS Code, a full database evidence lookup, proof checking and the remaining projects' examples were not run here. The [proposal](family-integration-proposal.md) gives the next checks.
+Repeat the full plan with the template’s approved tools and include its other parts. Check the same plans with one pin changed at a time. Exercise a new copy and an existing workbook on macOS and Linux. Compare the three cursor locations in [the UVM record](uvm-triage-proposal.md) with Surfer. See [the macOS job checks](m1b-proposal.md#leftover-children-on-macos) for issues 3 and 10. A real Slurm submission, distributed CI, live VS Code, a full database evidence lookup, proof checking and the remaining projects’ examples were not run here. The [proposal](family-integration-proposal.md) gives the next checks.

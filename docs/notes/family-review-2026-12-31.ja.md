@@ -112,6 +112,31 @@ script = "b.sh"
 
 未達の点はどのブックでも `top.watch::seen#read.value[1]` と `top.watch::seen#write.value[1]` です。インスタンスを区別し、同じ識別子を保ちます。名前を表示する[Issue 9](https://github.com/kurochan001/kirimasim-regress/issues/9)は未完了です。未確認のことは、元の名前の表示、除外の引き継ぎ、新しいシミュレータのビルドのデータを使った判定です。その版で 6 例を繰り返し、除外を使い直す前に点の ID を照合します。
 
+### C.2. 実際のシミュレーション結果 1 件と 2 件
+
+macOS arm64 で回帰ツール `b3d46b11c`、[a7fa60452 のテンプレートのランナー](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/regress/runners/sim.py)、Accellera UVM `2020.3.2` を使いました。[テンプレートの固定版](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/tools.lock.json)に対し、シミュレータのアーカイブとライブラリのツリーを照合しました。[DDR の 8e4f3f11d の固定版](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/tools.lock.json)にある手元のシミュレータでも繰り返しました。後者は表示した版とコミットを照合しました。元の配布アーカイブは手元にありませんでした。[ba3ac92a1 のカバレッジ仕様](https://github.com/kurochan001/kirimasim/blob/ba3ac92a1bf53382cd2ba72ad0336c95d40e13d1/docs/spec/ASSERTION_COVERAGE_SPEC.md#L249)では 0 ヒットの通常ビンも含め、既定ビンの回数は別に扱います。
+
+テンプレートの一時チェックアウトで、計画にある `--seed` と `--out` をスクリプトに渡します。次の指定をシード 1、2 枠で実行しました。2 ジョブとも合格です。2 行目の 2 件は 1 ジョブに属します。
+
+| 引数 | 試行の出力からの相対パス | ランナーが書いたケース一覧 |
+| --- | --- | --- |
+| `--test t_smoke` | `result.json` | なし |
+| `--test t_smoke t_commands` | `t_smoke/result.json` と `t_commands/result.json` | なし |
+
+出力を新しいディレクトリに複製し、[現行のケース一覧](kirimasim-coverage-proposal.ja.md)を手で置きました。各行には構成 `cmd_dma`、各テスト名、種類 `functional`、判定 `pass`、上のパスを書きました。各行の結果とカバレッジの SHA-256 を照合しました。`tb_top.u_dut.u_state_checker.cg_arbiter` について項目の目標を 1% にし、複製に `run --coverage` を使いました。
+
+| ケースの証拠 | 到達した点 | 目標の判定 |
+| --- | ---: | --- |
+| スモークだけ | 0/19 | 未達 |
+| 両方 | 4/19 | 達成 |
+| t_commands だけ不合格か診断に変える | 0/19 | 未達 |
+| 全件が不合格か全件が診断 | 加算できるケースなし | 未測定 |
+| 一覧を消す、出力の範囲外を指す、カバレッジに空白を 1 バイト足す | 有効な測定なし | 未測定 |
+
+どちらのビルドでも表の結果は同じでした。結果 1 件の点は 952、達成率の分母に入るビンは 720 でした。既定ビンは 1 行でヒット数は 0 でした。記録したカウントは目標の外に置きました。0 以外の例は[前の検査](#c1-新旧の入力のビン名)にあります。`0.7.4` はビン名のない入力でした。`0.7.5` では空でない名前が 721 件あり、うち 300 件がカバーポイントの通常ビンでした。保存した点集合にビン名は残りませんでした。[Issue 9](https://github.com/kurochan001/kirimasim-regress/issues/9) は未完了です。元の結果ファイルとカバレッジファイルはすべて SHA-256 が一致しました。
+
+今回の一覧は検査側で用意しました。書き出す側は[テンプレートの Issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) で追跡しています。対応したら、テンプレートの出力した一覧と判定で繰り返します。現状でシミュレーションの成功から分かるのはランナーの合格までです。目標の判定には一覧が必要です。
+
 ### D. 3 ディレクトリの意味
 
 [書き出す側](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py)は、各段階を `sim`、`evidence`、`formal` と呼びます。エディターの見本には順に 4、1、1 行の試行があり、計画の写しは含まれません。検証項目、ジョブ、シミュレーションを別々に数えます。たとえば 1 ジョブでテストを 2 つ起動すると、それぞれにシード、ログ、結果がありますが、初回のジョブの判定は 1 件です。結果を読む側では、試行を識別する値に段階名も添えます。
@@ -131,6 +156,25 @@ script = "b.sh"
 新しい複製で 1 か所ずつ変えました。エディターのサービスは結果ファイルの欠落に `PART_UNREADABLE`、ジョブ数の変更に `SUMMARY_MISMATCH`、要約にない段階の存在に `PART_NOT_LISTED` を報告し、未知のスキーマを拒否しました。`finished=false` の段階はその値とともに残りました。計画を消した場合と取り違えた場合は、どちらもその段階の `triage` が 2 を返しました。比較元の開始時刻が後の場合も 2 でした。比較元の実際の時刻を保ちます。
 
 テンプレートは固定名を使います。隣の段階やルート外を指す `directory` フィールドを追加しても読み込み先は変わりませんでした。同じテスト名だけではジョブを特定できません。段階、テスト、シード、試行を一緒に扱います。項目数は別に[ブックを使った検査](wave-rerun-proposal.ja.md#テンプレートの報告での試行の数え方)で確かめました。この例での UVM 実行と形式検証は未確認です。固定版のテンプレートの小さな計画と実際のケースごとの記録で繰り返します。
+
+### D.2. 実際のシミュレーションの読み込み
+
+`b3d46b11c` と `a7fa60452` の[テンプレートのドライバー](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/scripts/dv.py)を使い、一時ディレクトリで `python scripts/dv.py regress --tag smoke --jobs 2 --out work/trial --wave-rerun` を実行しました。1 回目は 11 ジョブが合格しました。要約の処理がシミュレータの固定版と異なるソースを検出し、3 を返しました。[固定版の統合ツール](https://github.com/kurochan001/kirimasim/blob/52b90da9e71db162c4394e8cb304a5aff1f72f81/tools/merge_coverage.py)をそろえた新しいディレクトリで繰り返すと、2 回目のドライバーは 0 を返し、要約とブックを作りました。波形引数に関する警告は 0 件でした。
+
+書き出し側は選択を一部と記録しました。記載されたのは `sim` だけで、11 ジョブ、11 合格、不合格と診断の試行は 0 件でした。`work/trial/sim` に `triage`、同じ結果どうしの `diff`、`seeds` を `--json` 付きで実行しました。いずれも 0 を返し、グループ 0 件、判定の変化 0 件、順位が付いたシード 11 件でした。各読み込みの前後で `results.jsonl` の SHA-256 は一致しました。証拠と形式検証の段階は選択外です。ここでは実際の 1 段階を確認しました。結果をまとめる前に、D.1 で 3 段階のフォルダを検査します。
+
+### D.3. 最初の不合格が出た段階
+
+D.2 と同じ条件で、新しいディレクトリに `--evidence` を加えて再実行しました。テンプレート自身の要約と [3702485c3 のエディターのサービス](https://github.com/kurochan001/kirimasim-vscode/blob/3702485c3667a5ddff7551bec6cba7c36c3f84fa/service/kirimasim_reader/uvm_regression.py)を使いました。ドライバーの終了コードは 1 でした。要求の変更はスモークの選択で、その結果に依存する証拠の判定を求めたことだけです。
+
+| ディレクトリ | ジョブ | 合格 | 不合格 | グループ | 不合格シード |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `sim` | 11 | 11 | 0 | 0 | 0 |
+| `evidence` | 27 | 5 | 22 | 21 | 22 |
+
+読み込み処理は 2 段階とも開き、各段階の完了を確認し、警告は 0 件でした。要約には `partial=true` が残りました。不合格の 22 件は選択を絞った回帰での証拠の判定です。シミュレーションの失敗と数えると調査先を誤ります。ドライバーはシミュレーションの段階だけで波形付きの再実行を求めました。ログを 38 件確認し、診断の行は 0 件でした。
+
+D.2 と同じ 3 コマンドは各段階で 0 を返しました。自己比較での変化はどちらも 0 件です。各コマンドの後で親の下の入力すべてのハッシュを照合し、一致しました。親の `triage work/trial --json` は `regression.json` がなく 1 を返しました。現行版で調べるには、`kirimasim-regress triage work/trial/evidence --json` を実行し、不合格の目標と `work/trial/sim/regression.json` の選択を照らし合わせます。元の要約を両方の段階と一緒に保管します。
 
 ### E. 試行ごとにデータベースを 1 件作る
 
@@ -193,4 +237,4 @@ kirimasim-regress diff regression regression --json
 
 ## 未確認のこと
 
-テンプレートの固定版でスモークと全計画を実行できる環境で試します。依存を 1 つずつ入れ替え、同じ計画を再実行します。新規作成したブックと既存のブックの両方を macOS と Linux で確かめます。[UVM の記録](uvm-triage-proposal.ja.md)の 3 例を Surfer の画面で開き、カーソル位置と照合します。#3 の macOS での子孫プロセス、Slurm、分散 CI、VS Code の画面、DB 作成後の証拠の参照、証明の検査、ほかのプロジェクトの例は今回未実行です。[提案](family-integration-proposal.ja.md)に次の検査を記します。
+テンプレートの固定版で残りの段階を含む全計画を試します。依存を 1 つずつ入れ替え、同じ計画を再実行します。新規作成したブックと既存のブックの両方を macOS と Linux で確かめます。[UVM の記録](uvm-triage-proposal.ja.md)の 3 例を Surfer の画面で開き、カーソル位置と照合します。Issue 3 と 10 については [macOS でのジョブの検査](m1b-proposal.ja.md#macos-で残った子プロセス)を参照してください。実際の Slurm への投入、分散 CI、VS Code の画面、DB 作成後の証拠の参照、証明の検査、ほかのプロジェクトの例は今回未実行です。[提案](family-integration-proposal.ja.md)に次の検査を記します。
