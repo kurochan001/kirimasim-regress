@@ -159,6 +159,11 @@ def workbook_rows(model, headings="en"):
     pairs = list(L.PAIR_HEADINGS[headings])
     tests = [(item, test) for item in plan["item"] for test in item["test"]]
     for item, test in tests:
+        # A blank argument cell inherits the default. An explicit [] in a plan clears it.
+        for key in ("args", "wave_arg"):
+            if test.get(key) == [] and plan.get("defaults", {}).get(key):
+                raise ValueError(f"test {test['name']}: {key} = [] would inherit the defaults in a workbook; "
+                                 f"move the default {key} to the tests that need it")
         for key in ("env", "input_copy"):
             if key in test:
                 raise ValueError(f"test {test['name']}: its own {key} cannot stand in a column of the generic layout; "
