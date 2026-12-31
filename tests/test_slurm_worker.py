@@ -6,6 +6,7 @@
 import hashlib
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -54,6 +55,28 @@ class SlurmWorkerTests(unittest.TestCase):
         self.assertTrue(outcome["cleanup"])
         self.assertTrue((self.directory / STARTED).is_file())
         self.assertEqual((self.directory / "output.log").read_text(encoding="utf-8"), "reviewed\n")
+
+    def test_a_new_session_with_redirected_logs_affects_the_cleanup_receipt(self):
+        self.request["command"] = [sys.executable, "-c", """
+from pathlib import Path
+import subprocess, sys
+assert sys.stdin.buffer.read(1) == b""
+child = subprocess.Popen(["/bin/sleep", "25"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env={} if sys.platform == "darwin" else None)
+Path("detached.pid").write_text(str(child.pid))
+"""]
+        pid_file = self.directory / "detached.pid"
+        try:
+            saved = self.invoke()
+            self.assertEqual(saved["exit_code"], 0)
+            self.assertEqual(saved["cleanup"], sys.platform != "darwin")
+        finally:
+            if pid_file.is_file() and sys.platform == "darwin":
+                try:
+                    os.kill(int(pid_file.read_text()), signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
 
     def test_worker_does_not_start_after_changed_settings_or_a_cancellation_marker(self):
         self.input.write_text("changed", encoding="utf-8")

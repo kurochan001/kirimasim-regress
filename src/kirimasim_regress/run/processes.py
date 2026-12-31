@@ -10,12 +10,14 @@ processes of its own user that carry a job's mark in /proc/<pid>/environ on
 Linux and with ps -x -E -ww on macOS.
 """
 
+from contextlib import ExitStack
 import fcntl
 import os
 import re
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 MARK = "KIRIMASIM_REGRESS_JOB"
@@ -33,7 +35,36 @@ def open_log(directory):
     return log
 
 
-def unmarked_child(group, log):
+def launch(command, cwd, env, log):
+    """Start the session with EOF on stdin. Return the leader and an optional cleanup probe.
+
+    A detached child can redirect its output before its parent exits. On macOS
+    let it inherit a shared lock on a private, read-only empty input as well.
+    The probe is a separate open of the same inode. No path lookup is needed
+    during cleanup, and the lock can never identify a PID to signal.
+    """
+    with ExitStack() as inputs:
+        stdin, probe = subprocess.DEVNULL, None
+        if sys.platform == "darwin":
+            try:
+                source = inputs.enter_context(tempfile.NamedTemporaryFile("rb"))
+                fcntl.flock(source, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                probe = open(source.name, "rb")
+                stdin = source
+            except OSError:
+                # A temporary directory or advisory locks may be unavailable.
+                pass
+        try:
+            process = subprocess.Popen(command, cwd=cwd, env=env, stdin=stdin, stdout=log,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+        except BaseException:
+            if probe is not None:
+                probe.close()
+            raise
+    return process, probe
+
+
+def unmarked_child(group, log, probe):
     """Check for survivors on macOS when ps withholds a program's environment.
 
     Neither a group number after its leader exited nor a lock identifies a PID
@@ -49,13 +80,20 @@ def unmarked_child(group, log):
         return True
     else:
         return True
+    if probe is not None:
+        try:
+            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        except OSError:
+            pass
     if log is not None:
         # Close our copy first. The shared lock lasts until the last inherited copy closes.
         log.close()
         try:
             fd = os.open(log.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-            with os.fdopen(fd, "rb") as probe:
-                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with os.fdopen(fd, "rb") as check:
+                fcntl.flock(check, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return True
         except OSError:
@@ -64,9 +102,9 @@ def unmarked_child(group, log):
     return False
 
 
-def job_left(process, mark, log):
+def job_left(process, mark, log, probe=None):
     """Called after reaping the leader, before returning a place to the pool."""
-    return bool(marked_pids(mark)) or unmarked_child(process.pid, log)
+    return bool(marked_pids(mark)) or unmarked_child(process.pid, log, probe)
 
 
 def marked_pids(mark):
@@ -118,7 +156,7 @@ def send(pids, group, sig):
             pass
 
 
-def end_job(process, mark, grace, interval=0.1, rounds=50, *, log=None):
+def end_job(process, mark, grace, interval=0.1, rounds=50, *, log=None, probe=None):
     """Send SIGINT once, wait the grace period, then kill what still carries the mark.
 
     Returns True when the leader has ended and no remaining job process was found.
@@ -128,14 +166,14 @@ def end_job(process, mark, grace, interval=0.1, rounds=50, *, log=None):
     send(marked_pids(mark), group if process.poll() is None else None, signal.SIGINT)
     deadline = time.monotonic() + grace
     while time.monotonic() < deadline:
-        if process.poll() is not None and not job_left(process, mark, log):
+        if process.poll() is not None and not job_left(process, mark, log, probe):
             return True
         time.sleep(interval)
     for _ in range(rounds):
         left = marked_pids(mark)
         alive = process.poll() is None
         if not left and not alive:
-            return not unmarked_child(group, log)
+            return not unmarked_child(group, log, probe)
         send(left, group if alive else None, signal.SIGKILL)
         if alive:
             try:
@@ -144,4 +182,4 @@ def end_job(process, mark, grace, interval=0.1, rounds=50, *, log=None):
                 pass
         time.sleep(interval)
     process.poll()
-    return process.returncode is not None and not job_left(process, mark, log)
+    return process.returncode is not None and not job_left(process, mark, log, probe)

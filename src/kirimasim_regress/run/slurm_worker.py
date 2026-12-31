@@ -10,11 +10,10 @@ import os
 from pathlib import Path
 import shutil
 import signal
-import subprocess
 import sys
 import time
 
-from kirimasim_regress.run.processes import MARK, end_job, job_left, open_log
+from kirimasim_regress.run.processes import MARK, end_job, job_left, launch, open_log
 
 SCHEMA = "kirimasim-regress.slurm/1"
 STATUS = "slurm-result.json"
@@ -67,8 +66,7 @@ def worker(request, directory, batch, identity):
                 return
             result["start"] = utc_time()
             write_json(directory / STARTED, {**identity, "start": result["start"]})
-            process = subprocess.Popen(request["command"], cwd=request["cwd"], env=env, stdin=subprocess.DEVNULL,
-                                       stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            process, probe = launch(request["command"], request["cwd"], env, log)
             deadline = time.monotonic() + request["seconds"]
             while process.poll() is None:
                 if cancelled():
@@ -85,8 +83,10 @@ def worker(request, directory, batch, identity):
         result.update({"class": "error", "reason": f"worker: {error}"})
     finally:
         if process is not None:
-            if process.poll() is None or job_left(process, mark, log):
-                result["cleanup"] = end_job(process, mark, request["grace"], log=log)
+            if process.poll() is None or job_left(process, mark, log, probe):
+                result["cleanup"] = end_job(process, mark, request["grace"], log=log, probe=probe)
+            if probe is not None:
+                probe.close()
             result["exit_code"] = process.returncode
         result["end"] = utc_time()
         write_json(directory / STATUS, result)

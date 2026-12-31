@@ -18,7 +18,6 @@ import re
 import shlex
 import shutil
 import signal
-import subprocess
 import sys
 import time
 import uuid
@@ -36,7 +35,7 @@ from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run import (code_coverage, experiment, formal, functional_coverage, kirimasim_coverage, log_coverage,
                                    measurements)
-from kirimasim_regress.run.processes import MARK, end_job, job_left, open_log
+from kirimasim_regress.run.processes import MARK, end_job, job_left, launch, open_log
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
 if TYPE_CHECKING:
@@ -91,6 +90,7 @@ class Run:
     mark: str = ""
     deadline: float = 0.0
     log: object = None
+    input_probe: object = None
     kind: str = "test"
     adapter: object = None
     build: object = None
@@ -368,8 +368,7 @@ class Regression:
         run.start = now()
         run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
         try:
-            run.process = subprocess.Popen(run.command, cwd=self.job_cwd(run), env=env, stdin=subprocess.DEVNULL,
-                                           stdout=run.log, stderr=subprocess.STDOUT, start_new_session=True)
+            run.process, run.input_probe = launch(run.command, self.job_cwd(run), env, run.log)
         except OSError as error:
             run.end = now()
             run.first_error = str(error)
@@ -380,7 +379,7 @@ class Regression:
         return True
 
     def stop(self, run):
-        if not end_job(run.process, run.mark, self.grace, log=run.log):
+        if not end_job(run.process, run.mark, self.grace, log=run.log, probe=run.input_probe):
             self.cleanup_failed = True
             run.reason = (run.reason + "; " if run.reason else "") + "cleanup error: a process of the job is left"
 
@@ -388,8 +387,10 @@ class Regression:
         run.log.close()
         run.end = now()
         run.exit_code = run.process.returncode
-        if klass is None and job_left(run.process, run.mark, run.log):
+        if klass is None and job_left(run.process, run.mark, run.log, run.input_probe):
             self.stop(run)
+        if run.input_probe is not None:
+            run.input_probe.close()
         self.classify_finished(run, klass, reason)
 
     def classify_finished(self, run, klass=None, reason=""):
