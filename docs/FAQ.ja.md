@@ -14,7 +14,7 @@ README にある機能は、すべて使えます。計画の検査、1 台の�
 
 ### kirimasim-uvm-template と一緒に使うには？
 
-テンプレートで `python3 scripts/dv.py regress` を実行します。プロジェクトの検証項目表を渡してこのツールを起動し、シミュレーションの回帰を 1 つ書きます。`--evidence` と `--formal` を付けると、さらに 2 つ書きます。`triage` や `diff` には、`work/regress/first/sim` のような、そのうちの 1 つのディレクトリを渡します。[kirimasim-uvm-template と組み合わせて使う](UVM_TEMPLATE.ja.md)
+テンプレートで `python3 scripts/dv.py regress` を実行すると、検証項目表をもとに `sim` を作ります。`--evidence` と `--formal` を付けると、それぞれの段階も実行します。開発版で失敗を段階ごとに調べるには `kirimasim-regress triage --parts work/regress/first` を使います。`diff` には同じ段階のディレクトリを 2 つ渡します。[UVM の手順](UVM_TEMPLATE.ja.md)
 
 ### 139 例から 166 件のテストができるのはなぜですか？
 

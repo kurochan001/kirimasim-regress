@@ -2,11 +2,11 @@
 
 [日本語](uvm-parts-proposal.ja.md) · [Issue 8](https://github.com/kurochan001/kirimasim-regress/issues/8) · [Family order](family-integration-proposal.md#order-after-a) · [Triage in the plan](../PLAN.md#triage)
 
-2026-12-31 · F7, M4 and M6. Proposed against [c7d55b45c](https://github.com/kurochan001/kirimasim-regress/commit/c7d55b45cf82eadefd16efc66244e3eae4cb5566). This note asks for a decision on the input directory and the printed result.
+2026-12-31 · F7, M4 and M6. Proposed against [c7d55b45c](https://github.com/kurochan001/kirimasim-regress/commit/c7d55b45cf82eadefd16efc66244e3eae4cb5566). The maintainer chose A. [Acceptance record](#acceptance-record)
 
-## Decision for the maintainer
+## Maintainer decision
 
-I recommend A. In [the two-part trial](family-review-2026-12-31.md#d3-where-the-first-failure-occurs), all eleven simulation jobs passed. Twenty-two checks of their evidence failed. Start the investigation in `evidence`. Keep `sim` open to see which tests supplied the data. Combining their jobs into one list loses the distinction.
+Use A. In [the two-part trial](family-review-2026-12-31.md#d3-where-the-first-failure-occurs), all eleven simulation jobs passed. Twenty-two checks of their evidence failed. Start the investigation in `evidence`. Keep `sim` open to see which tests supplied the data. Combining their jobs into one list loses the distinction.
 
 | Choice | What a person runs | Limit |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ kirimasim-regress triage --parts night --earlier prior --json
 
 Print the selection and a section for each part. Give its state, original job totals, failure groups, example and relative log location. For the trial, the headline in `sim` says 11 jobs and zero groups. In `evidence` it says 27 jobs, 22 failures and 21 groups. `formal` is unselected. The caller can still inspect the failure from just one part with C.
 
-For `--json` I propose `kirimasim-regress.triage-parts/1` on standard output. The root records the summary SHA-256, selection and ordered parts. Each part records its name, state, original counts, diagnostic attempt references and its existing `kirimasim-regress.triage/1` result when readable. Retain each plan digest and result SHA-256. A diagnostic names its parent by part, item, test and seed, and has its own attempt number. Use the pair of part and group ID as the key. Leave the group ID in the single-part format intact.
+For `--json` the command writes `kirimasim-regress.triage-parts/1` on standard output. The root records the summary SHA-256, selection and ordered parts. Each part records its name, state, original counts, diagnostic attempt references and its existing `kirimasim-regress.triage/1` result when readable. Retain each plan digest and result SHA-256. A diagnostic names its parent by part, item, test and seed, and has its own attempt number. Use the pair of part and group ID as the key. Leave the group ID in the single-part format intact.
 
 Compare each earlier part only with the same named part. Check the reference time for that part. A missing, interrupted or differently planned reference gives an explicit reason the part has no comparison. Do not call a failure new when there is no comparable reference. Preserve the current verdict if the diagnostic passes.
 
@@ -46,11 +46,32 @@ Compare each earlier part only with the same named part. Check the reference tim
 
 ## Effect on the plan and acceptance checks
 
-After approval, update the M4 and M6 records, the [command table](../PLAN.md#command-line) and the CLI guide. Keep the saved regression layout, input schema and optional dependencies as they are. The new JSON response goes to the caller. The regression directory gets no index or cache. The [integration order](family-integration-proposal.md#order-after-a) keeps this separate from issue 5.
+The M4 and M6 records, [command table](../PLAN.md#command-line) and [UVM guide](../UVM_TEMPLATE.md) cover the parent mode. It adds a response on stdout and keeps the saved formats and dependencies. Issue 5 covers partitioning one stage.
 
 1. Compare the single-directory text and JSON before and after. Include a plain regression with an unrelated summary. Hash all inputs before and after a read.
 2. Reproduce [the three-part case](family-review-2026-12-31.md#d1-two-summaries-with-complete-plan-snapshots). Swap names, repeat a test and seed across parts, and let a diagnostic pass. Check the original failure, log, attempts and group identity. Check the 11, 27 and 21 counts above on a local fixture.
 3. Remove a part, an attempt file and a saved plan independently. Interrupt one part. Alter the plan, a count and one result. Try a repeated JSON key, an unknown part, an escaping link and a newer reference. Check the states and exit codes above.
 4. Repeat with the pinned template and compare the reader at 3702485c3. Keep the normal CI independent of peer checkouts. Check Linux and macOS. Publish the exact pins, counts and hashes that changed.
 
-Not confirmed: the parent mode and its JSON consumer, a live run containing the formal part, and a link changed during a read. Use fresh copies of the two live selections and the saved three-part example. Repeat with concurrent replacement before accepting the path checks. The CLI choice and the response format need the maintainer's decision before implementation.
+## Acceptance record
+
+2027-01-01 · kirimasim-regress [afad4154b](https://github.com/kurochan001/kirimasim-regress/commit/afad4154b2f0a418d7b72d511b10153297c98be4) · Python 3.14.7 · macOS
+
+In order, the template writer, the editor reader and the writer used for a second three-part check. [`a7fa60452`](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/scripts/regression.py) · [`3702485c3`](https://github.com/kurochan001/kirimasim-vscode/blob/3702485c3667a5ddff7551bec6cba7c36c3f84fa/service/kirimasim_reader/uvm_regression.py) · [`815dd68aa`](https://github.com/kurochan001/kirimasim-uvm-template/blob/815dd68aad0f4cb80d6de794093b3d8b64ba9555/scripts/regression.py)
+
+I compared the same child with [1245b1a60](https://github.com/kurochan001/kirimasim-regress/commit/1245b1a60436b78e3bf337f394321f9cc5849bc9) and the development code. Plain `triage` gave identical stdout, stderr and status. Adding an unrelated `summary.json` to the child gave the same result.
+
+In a temporary checkout I ran `python3 scripts/dv.py regress --tag smoke --jobs 2 --out work/prior`. I repeated it with output `work/night` and added `--wave-rerun --evidence`. I checked the pinned tree of UVM 2020.3.2 and the archive of kirimasim 0.7.4 (`52b90da9e`) against the template lock. The driver returned 0 then 1. Both summaries said `partial=true`. The editor read all selected parts without warnings.
+
+| Selection | Original jobs | Failure groups | Files hashed before and after |
+| --- | --- | --- | ---: |
+| Smoke | 11 passes in sim | 0 in sim | 100 |
+| Smoke with evidence | 11 passes in sim. 5 passes and 22 failures in evidence | 0 in sim, 21 in evidence | 160 |
+
+`triage --parts` returned 0 for both runs. Each nested JSON result matched its child command. With `--earlier work/prior`, only `sim` had a reference. The earlier selection omitted `evidence`. Both omitted `formal`. Each had 11 simulation runs. Zero input SHA-256 values changed.
+
+I repeated the [three-part example](family-review-2026-12-31.md) with our own scripts. The part attempt counts went from 2, 3 and 2 to 3, 3 and 4. In the later run, both `sim` and `evidence` had one failure. The diagnostics of seed 7 passed. Each part kept its own failure in one group. Four launch errors in `formal` gave two original verdicts in one group. Its changed plan excluded it from history. With both writers, the 25 and 28 files retained their hashes and the editor reported zero warnings.
+
+The [automated check](../../tests/test_uvm_parts.py) replaced the results with a link immediately before opening the file. The command returned 2 and wrote no summary. Missing evidence and interrupted parts returned 1 with the verified sibling. Inconsistent verdicts, totals, plans, identities and reference order gave 2.
+
+Not confirmed: a live formal run or a separate application consuming the parent JSON. Add `--formal` in an equipped environment and compare the groups, logs and verdicts in the consumer against the three saved parts.

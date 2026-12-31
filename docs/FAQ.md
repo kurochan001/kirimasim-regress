@@ -14,7 +14,7 @@ Everything that the README describes. Check a plan, run it on one machine or on 
 
 ### How do I use it with kirimasim-uvm-template?
 
-Run `python3 scripts/dv.py regress` in the template. It starts this tool with the item table of the project, and writes one regression for the simulations and, with `--evidence` and `--formal`, two more. Give one of these directories, such as `work/regress/first/sim`, to `triage`, `diff` and the other commands. [Using it with kirimasim-uvm-template](UVM_TEMPLATE.md)
+Run `python3 scripts/dv.py regress` in the template. It starts this tool with the item table of the project, and writes one regression for the simulations and, with `--evidence` and `--formal`, two more. For all stages on the development branch, run `kirimasim-regress triage --parts work/regress/first`. Give `diff` the matching child directories. [UVM guide](UVM_TEMPLATE.md)
 
 ### Why does the example produce 166 tests from 139 examples?
 

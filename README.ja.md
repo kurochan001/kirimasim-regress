@@ -38,7 +38,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 初回リリースは [0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) です。この版で回帰を再現するには、タグ `v0.1.0` を指定します。[検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
 
-[ファミリーの連携レビュー（2026-12-31）](docs/notes/family-review-2026-12-31.ja.md) · [0.1.0 の次に進める順序の提案](docs/notes/family-integration-proposal.ja.md)
+[ファミリーの連携レビュー（2026-12-31）](docs/notes/family-review-2026-12-31.ja.md) · [0.1.0 の次に進める順序の提案](docs/notes/family-integration-proposal.ja.md) · [UVM の段階別トリアージ](docs/notes/uvm-parts-proposal.ja.md#受入の記録)
 
 ## 回帰テストが必要な理由
 
@@ -146,6 +146,7 @@ kirimasim-regress report out/first
 | 何が実行されるか | `run <plan> --list` |
 | 各項目の結果はどうか | `report <regression>` |
 | どの失敗が同じ症状か | `triage <regression>` |
+| UVM 回帰のどの段階で失敗したか | `triage --parts <親ディレクトリ>` |
 | 前回から何が変わったか | `diff <earlier> <later>` |
 | 失敗したとき何が起きているか | `run --rerun <regression> --root . --out <new directory> --wave-rerun` の後に `view <regression> <test>/<seed>` |
 | 2 つの波形はどこで分かれるか | `wave-diff <earlier> <later>` |
@@ -389,9 +390,9 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 | L1・L2 | Linux と macOS で、ローカル GitLab の検査結果が GitHub と一致しました。Linux の受入回帰は比較元と一致し、JUnit と成果物全体を保存しました。[ローカル GitLab CI の計画](docs/PLAN.ja.md#マイルストーン) |
 | M2 | Excel 報告書と保存済み結果からの再生成を実装。GitLab は完了した回帰の報告書を成果物として保存でき、マウント先を指定すると公開する。[M2 の提案](docs/notes/m2-proposal.ja.md) |
 | M3 | `run --coverage` が名前付きログ目標（M3a）、Verilator と kirimasim の機能カバレッジ（M3b）、Verilator 5.052 と kirimasim の RTL コードカバレッジ（M3c）を集計する。計画が kirimasim に直接渡すビルドでは、ランナースクリプトは要らない。[計画のカバレッジ](docs/PLAN.ja.md#カバレッジとランダム検証) |
-| M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` が予算内でシードを探索し、`seeds` が保存済みカバレッジから短い回帰の候補を示す。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) |
+| M4 | `diff` が保存済みの結果を比較し、`run --rerun` が不合格の組を再実行する。`run --until-goals` が予算内でシードを探索し、`seeds` が保存済みカバレッジから短い回帰の候補を示す。[比較](docs/notes/m4-diff-proposal.ja.md) · [再実行](docs/notes/m4-rerun-proposal.ja.md) · [探索](docs/notes/m4-exploration-proposal.ja.md) · [候補](docs/notes/m4-seeds-proposal.ja.md) | · [UVM の段階別トリアージ](docs/notes/uvm-parts-proposal.ja.md)
 | M5 | `run --backend slurm` がビルドとテストを配列で実行する。NFS を共有する Linux の 2 ノードで Slurm 23.11.4 を使い、ローカルとの判定の一致、ワーカーの障害と復旧を検証済み。[M5a の CLI](docs/notes/m5a-slurm-proposal.ja.md) · [M5b の受け入れ](docs/notes/m5b-slurm-backend-proposal.ja.md#受け入れの記録) |
-| M6 | `triage` は失敗を症状ごとにまとめる。`wave-diff` は VCD または FST の最初の観測差を求め、その時刻に合わせて二つのファイルを Surfer で開ける。`view` は失敗の波形を開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) · [M6e の 2 波形表示](docs/notes/m6e-paired-surfer-proposal.ja.md) · [M6f の FST 比較](docs/notes/m6f-fst-comparison-proposal.ja.md) |
+| M6 | `triage` は失敗を症状ごとにまとめる。`wave-diff` は VCD または FST の最初の観測差を求め、その時刻に合わせて二つのファイルを Surfer で開ける。`view` は失敗の波形を開き、`bisect` はその失敗が始まったコミットを特定する。[M6a の失敗の分類](docs/notes/m6a-failure-signatures-proposal.ja.md) · [M6b の VCD 比較](docs/notes/m6b-wave-diff-proposal.ja.md) · [M6c の Surfer 連携](docs/notes/m6c-surfer-view-proposal.ja.md) · [M6d の二分探索](docs/notes/m6d-bisect-proposal.ja.md) · [M6e の 2 波形表示](docs/notes/m6e-paired-surfer-proposal.ja.md) · [M6f の FST 比較](docs/notes/m6f-fst-comparison-proposal.ja.md) | · [UVM の段階別トリアージ](docs/notes/uvm-parts-proposal.ja.md)
 | M7 | ランナーの測定値に、単位、十進数の範囲、絶対許容差を指定できる。JUnit に判定を、Excel に測定値と規則を記録する。[ngspice の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 | M8 | ランナーがフォーマルのチェックを版付きのマニフェストに記録する。規則が状態を判定し、有界の結果には最小の深さを求める。JUnit に規則ごとの判定を、Excel にチェックごとの行を記録する。[題材のフォーマルの例での受入](docs/notes/m8-formal-proposal.ja.md#受入の記録) |
 

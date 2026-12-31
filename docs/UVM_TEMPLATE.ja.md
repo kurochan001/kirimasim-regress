@@ -35,13 +35,26 @@ python3 scripts/dv.py regress --tag smoke --out work/regress/first
 
 | ディレクトリ | 内容 | 読むもの |
 | --- | --- | --- |
-| `first/summary.md`、`summary.json` | 全部分の判定、失敗、カバレッジ、版 | 人、`dv.py signoff` |
+| `first/summary.md`、`summary.json` | 全部分の判定、失敗、カバレッジ、版 | 人、`dv.py signoff`, `triage --parts` |
 | `first/sim/` | シミュレーションの回帰 | このページのすべてのコマンド |
 | `first/evidence/` | アサーション、cover、カバーグループを根拠にする項目 | `triage`、`report` |
 | `first/formal/` | フォーマルの対象を根拠にする項目 | `triage`、`report` |
 | `first/coverage/` | 合格した実行のカバレッジの集計 | 人、`dv.py unr` |
 
-このツールのコマンドには、上のディレクトリではなく、`work/regress/first/sim` のような 1 つの部分を渡します。
+2027-01-01 に検査した開発版の `triage --parts` では、テンプレートが `summary.json` を保存した親を読みます。初回リリース `v0.1.0` を使う場合は、`triage work/regress/first/sim` のように段階を指定します。2 行目の `next` は、比較する新しい回帰です。
+
+```sh
+kirimasim-regress triage --parts work/regress/first
+kirimasim-regress triage --parts work/regress/next --earlier work/regress/first --json
+```
+
+[検査例](notes/uvm-parts-proposal.ja.md#受入の記録) では、`sim` は 11 件すべて合格しました。`evidence` では 27 件中 22 件が不合格で、症状は 21 グループです。`formal` は選択外です。まず `evidence` の代表例を開きます。表示するログのパスは親からの相対パスです。診断用の再実行は初回の判定の横に示し、ジョブ数には初回だけを数えます。
+
+`--earlier` は同名の段階で計画のダイジェストが一致するときに比較します。JSON の `parts[].triage` はその段階の単独出力です。グループを識別するには段階名と `groups[].id` の組を使います。`diagnostics` は初回と再実行のログを示します。ジョブ、項目、シミュレーションの件数はそれぞれ別に読みます。
+
+応答の形式は `kirimasim-regress.triage-parts/1` です。`parts` は `sim`、`evidence`、`formal` の順です。`state` は `complete`（完了）、`unselected`（選択外）、`missing`（入力不足）、`unfinished`（未完了）、`interrupted`（中断）のいずれかです。`triage` が `null` ならグループ数は未確認です。中断や未完了の段階のグループは暫定です。`summary_sha256` は親の要約、`triage.regression.results_sha256` は各段階の結果を識別します。
+
+選択した段階の検査が終わると、テストの失敗があっても終了コードは `0` です。入力の欠落や中断では `1` を返し、読めた段階を表示します。書式、パス、計画、件数、比較順が矛盾すると `2` を返し、標準エラーに理由を出します。`diff` と `report` には各段階のディレクトリを渡します。
 
 検証項目表を、このツールから直接実行することもできます。その場合、カバレッジの集計と共通の要約は作られません。
 

@@ -38,7 +38,7 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 [Release 0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) is the first release. Pin the tag `v0.1.0` to repeat a run with this version. [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
-[Family review, 2026-12-31](docs/notes/family-review-2026-12-31.md) · [Proposed order after 0.1.0](docs/notes/family-integration-proposal.md)
+[Family review, 2026-12-31](docs/notes/family-review-2026-12-31.md) · [Proposed order after 0.1.0](docs/notes/family-integration-proposal.md) · [Triage by UVM part](docs/notes/uvm-parts-proposal.md#acceptance-record)
 
 ## Why regression testing is needed
 
@@ -146,6 +146,7 @@ Seeds 2, 5 and 6 fail, so `run` ends with exit code 1. `triage` finds that the t
 | What would run? | `run <plan> --list` |
 | How did each item fare? | `report <regression>` |
 | Which failures belong together? | `triage <regression>` |
+| Which part of a UVM regression failed? | `triage --parts <parent>` |
 | What changed since the last run? | `diff <earlier> <later>` |
 | What does the failure look like? | `run --rerun <regression> --root . --out <new directory> --wave-rerun`, then `view <regression> <test>/<seed>` |
 | Where do two waveforms part? | `wave-diff <earlier> <later>` |
@@ -389,9 +390,9 @@ Excel itself is not needed to run a plan, and a plan written in TOML needs no Ex
 | L1 and L2 | The local GitLab checks matched GitHub on Linux and macOS. The Linux acceptance regressions matched their references and kept the JUnit results and full artifacts. [Local GitLab CI plan](docs/PLAN.md#milestones) |
 | M2 | Excel reports and regeneration from saved results are implemented. GitLab keeps reports for completed regressions and can publish to a mounted share. [M2 proposal](docs/notes/m2-proposal.md) |
 | M3 | `run --coverage` collects named log goals (M3a), functional coverage of Verilator and kirimasim (M3b) and RTL code coverage of Verilator 5.052 and kirimasim (M3c). The builds that the plan gives to kirimasim need no runner script for it. [Coverage in the plan](docs/PLAN.md#coverage-and-random-verification) |
-| M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) |
+| M4 | `diff` compares saved results, `run --rerun` replays failed pairs, `run --until-goals` explores seeds within a budget, and `seeds` suggests a short regression from saved coverage. [Comparison](docs/notes/m4-diff-proposal.md) · [Replay](docs/notes/m4-rerun-proposal.md) · [Exploration](docs/notes/m4-exploration-proposal.md) · [Seed advice](docs/notes/m4-seeds-proposal.md) | · [Triage by UVM part](docs/notes/uvm-parts-proposal.md)
 | M5 | `run --backend slurm` runs builds and tests in Slurm arrays. The backend matched local verdicts across two Linux nodes sharing NFS with Slurm 23.11.4. Worker loss and recovery were checked. [M5a command transport](docs/notes/m5a-slurm-proposal.md) · [M5b acceptance](docs/notes/m5b-slurm-backend-proposal.md#acceptance-record) |
-| M6 | `triage` groups failure symptoms. `wave-diff` finds the first observed difference in VCD or FST and can open both files in Surfer at that time. `view` opens a saved failure, and `bisect` finds where it began in Git history. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) · [M6b VCD comparison](docs/notes/m6b-wave-diff-proposal.md) · [M6c Surfer](docs/notes/m6c-surfer-view-proposal.md) · [M6d bisection](docs/notes/m6d-bisect-proposal.md) · [M6e paired views](docs/notes/m6e-paired-surfer-proposal.md) · [M6f FST comparison](docs/notes/m6f-fst-comparison-proposal.md) |
+| M6 | `triage` groups failure symptoms. `wave-diff` finds the first observed difference in VCD or FST and can open both files in Surfer at that time. `view` opens a saved failure, and `bisect` finds where it began in Git history. [M6a failure groups](docs/notes/m6a-failure-signatures-proposal.md) · [M6b VCD comparison](docs/notes/m6b-wave-diff-proposal.md) · [M6c Surfer](docs/notes/m6c-surfer-view-proposal.md) · [M6d bisection](docs/notes/m6d-bisect-proposal.md) · [M6e paired views](docs/notes/m6e-paired-surfer-proposal.md) · [M6f FST comparison](docs/notes/m6f-fst-comparison-proposal.md) | · [Triage by UVM part](docs/notes/uvm-parts-proposal.md)
 | M7 | Runner-script measurements support unit checks, decimal bounds and absolute tolerances. JUnit records the verdicts and Excel records the values and rules. [ngspice acceptance](docs/notes/m7-measurements-proposal.md#acceptance-record) |
 | M8 | Runner scripts record formal checks in a versioned manifest. Rules judge their statuses and ask a least depth of a bounded result. JUnit records each rule, and Excel lists each check. [Acceptance on corpus formal examples](docs/notes/m8-formal-proposal.md#acceptance-record) |
 

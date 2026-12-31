@@ -35,13 +35,26 @@ It ran 11 simulations in 36 s, the build included. `--evidence` and `--formal` a
 
 | Directory | Content | Read it with |
 | --- | --- | --- |
-| `first/summary.md`, `summary.json` | The verdicts of all parts, the failures, the coverage and the versions | A person, `dv.py signoff` |
+| `first/summary.md`, `summary.json` | The verdicts of all parts, the failures, the coverage and the versions | A person, `dv.py signoff`, `triage --parts` |
 | `first/sim/` | The regression of the simulations | Every command of this page |
 | `first/evidence/` | The items that rest on assertions, covers and covergroups | `triage`, `report` |
 | `first/formal/` | The items that rest on a formal target | `triage`, `report` |
 | `first/coverage/` | The merged coverage of the passing runs | A person, `dv.py unr` |
 
-The commands of this tool take one part, such as `work/regress/first/sim`, and not the directory above it.
+I checked the development command `triage --parts` on 2027-01-01. Give it the directory where the template wrote `summary.json`. With `v0.1.0`, use a child such as `triage work/regress/first/sim`. In the second command, `next` is the later regression.
+
+```sh
+kirimasim-regress triage --parts work/regress/first
+kirimasim-regress triage --parts work/regress/next --earlier work/regress/first --json
+```
+
+In the [trial](notes/uvm-parts-proposal.md#acceptance-record), all 11 jobs in `sim` passed. In `evidence`, 22 of 27 jobs failed in 21 groups. The selection omitted `formal`. Start with the example in `evidence`. The log path is relative to the parent. A diagnostic rerun appears beside its original verdict. Only the first attempt counts as a job.
+
+`--earlier` compares a part with its namesake when the plan digests match. In JSON, `parts[].triage` holds that part's single-directory result. Identify a group by the part name and `groups[].id` together. `diagnostics` gives both log paths. Jobs, plan items and simulations have separate counts.
+
+The response schema is `kirimasim-regress.triage-parts/1`. The entries of `parts` are `sim`, `evidence` and `formal`, in that order. Their `state` is `complete`, `unselected`, `missing`, `unfinished` or `interrupted`. A null `triage` means the number of groups is unknown. Groups from unfinished or interrupted parts are provisional. Use `summary_sha256` to identify the parent summary and `triage.regression.results_sha256` for a child's results.
+
+Exit `0` means every declared part was checked, even when a test failed. Missing inputs and interruptions give `1` with the readable parts. An inconsistent schema, path, plan, count or reference order gives `2` with the reason on standard error. Give `diff` and `report` the individual child directory.
 
 The tool can also run the item table directly. Then there is no merged coverage and no common summary:
 
