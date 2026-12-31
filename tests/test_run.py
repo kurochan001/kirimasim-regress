@@ -514,6 +514,59 @@ first_error_pattern = "^different line$"
         self.assertTrue(pids.exists(), "the stop handler did not start its child")
         self.assertFalse(alive(int(pids.read_text())), "the child in a new session outlived its job")
 
+    def test_a_hidden_child_cannot_give_a_clean_exit_or_release_a_place(self):
+        # A system program on macOS may keep the mark without showing it to ps.
+        # Force that case even on macOS versions where ps shows the environment.
+        (self.root / "scripts" / "orphan.py").write_text(textwrap.dedent("""
+            import os, pathlib, signal, subprocess, sys, time
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            env = {} if sys.platform == "darwin" else os.environ
+            child = subprocess.Popen(["/bin/sleep", "25"], env=env, start_new_session=sys.argv[1] == "session")
+            pathlib.Path("child.pid").write_text(str(child.pid))
+            if sys.argv[1] == "wait":
+                signal.signal(signal.SIGINT, signal.SIG_DFL)
+                time.sleep(25)
+        """), encoding="utf-8")
+        (self.root / "scripts" / "later.py").write_text("print(123)\n", encoding="utf-8")
+        for mode in ("exit", "wait", "session"):
+            with self.subTest(mode=mode):
+                plan = self.plan(f"""
+[plan]
+name = "cleanup"
+[[item]]
+id = "JOB"
+[[item.test]]
+name = "parent"
+script = "scripts/orphan.py"
+args = ["{mode}"]
+timeout = "2s"
+[[item.test]]
+name = "later"
+script = "scripts/later.py"
+timeout = "10s"
+""")
+                out = self.root / mode
+                pids = self.root / "child.pid"
+                try:
+                    code, _, _ = self.run_cli("run", plan, "--out", out, "-j", 1)
+                    pid = int(pids.read_text())
+                    record = json.loads((out / "regression.json").read_text(encoding="utf-8"))
+                    rows = self.results(out)
+                    if alive(pid):
+                        self.assertEqual(code, 1)
+                        self.assertTrue(record["cleanup_error"])
+                        self.assertFalse(record["finished"])
+                        self.assertEqual((rows[-1]["test"], rows[-1]["reason"]), ("later", "cleanup error"))
+                    else:
+                        self.assertFalse(record["cleanup_error"])
+                        self.assertEqual((rows[-1]["test"], rows[-1]["class"]), ("later", "pass"))
+                finally:
+                    if pids.exists():
+                        pid = int(pids.read_text())
+                        if alive(pid):
+                            os.kill(pid, signal.SIGKILL)
+                        pids.unlink()
+
     def test_a_zombie_counts_as_an_ended_process(self):
         process = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
         try:
