@@ -11,6 +11,7 @@ Save the two regression directories under a fresh path for the L2 JUnit check:
         -s tests -p test_run.py -k test_the_junit_check_at_one_and_four_places
 """
 
+import errno
 import io
 import json
 import os
@@ -165,6 +166,71 @@ class RunTests(unittest.TestCase):
                 self.assertIn("| FIFO-001 | fail |", (out / "summary.md").read_text(encoding="utf-8"))
                 self.assertIn("fail fifo_order/2/attempt-1: c: seed failed", stdout)
                 self.assertIn("pass 2  fail 1  error 0  timeout 0", stdout)
+
+    def test_a_launch_error_leaves_a_complete_regression_and_releases_its_place(self):
+        blocked = self.root / "blocked.sh"
+        blocked.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        blocked.chmod(0o644)
+        (self.root / "good.py").write_text("print('ran')\n", encoding="utf-8")
+        header = '[plan]\nname = "launch"\n[defaults]\ntimeout = "20s"\n'
+        first = '[[item]]\nid = "A"\n[[item.test]]\nname = "blocked"\nscript = "blocked.sh"\n'
+        second = '[[item]]\nid = "B"\n[[item.test]]\nname = "good"\nscript = "good.py"\n'
+        for jobs, tests in ((1, first + second), (2, second + first)):
+            with self.subTest(jobs=jobs):
+                out = self.root / f"out-{jobs}"
+                code, stdout, stderr = self.run_cli("run", self.plan(header + tests), "--out", out, "-j", jobs)
+                self.assertEqual(code, 1, stderr)
+                self.assertIn("pass 1  fail 0  error 1", stdout)
+                self.assertTrue(json.loads((out / "regression.json").read_text(encoding="utf-8"))["finished"])
+                results = self.results(out)
+                self.assertEqual(len(results), 2)
+                rows = {r["test"]: r for r in results}
+                self.assertEqual(rows["good"]["class"], "pass")
+                error = rows["blocked"]
+                self.assertEqual(error["class"], "error")
+                self.assertIsNone(error["exit_code"])
+                self.assertEqual(error["command"], [str(blocked)])
+                self.assertIn("blocked.sh", error["first_error"])
+                self.assertIn(os.strerror(errno.EACCES), error["first_error"])
+                log = out / error["directory"] / "output.log"
+                self.assertIn(error["first_error"], log.read_text(encoding="utf-8"))
+                summary = (out / "summary.md").read_text(encoding="utf-8")
+                self.assertIn("| A | error |", summary)
+                self.assertIn("| B | pass |", summary)
+                suite = ET.parse(out / "junit.xml").getroot()
+                self.assertEqual((suite.get("tests"), suite.get("errors"), suite.get("failures")), ("2", "1", "0"))
+                self.assertIn("blocked.sh", suite.findtext("testcase/error"))
+                self.assertEqual(self.run_cli("report", out)[0], 0)
+                book = openpyxl.load_workbook(out / "report.xlsx", read_only=True)
+                self.addCleanup(book.close)
+                self.assertEqual({row[1]: row[3] for row in list(book[REFERENCES].values)[1:]},
+                                 {"A": "error", "B": "pass"})
+
+    def test_a_missing_interpreter_and_an_exit_of_one_give_different_verdicts(self):
+        script = self.root / "missing.sh"
+        script.write_text("#!/no/such/interpreter\n", encoding="utf-8")
+        script.chmod(0o755)
+        (self.root / "fail.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+        plan = self.plan("""
+[plan]
+name = "interpreter"
+[defaults]
+timeout = "20s"
+[[item]]
+id = "A"
+[[item.test]]
+name = "missing"
+script = "missing.sh"
+[[item.test]]
+name = "failed"
+script = "fail.py"
+""")
+        out = self.root / "out"
+        self.assertEqual(self.run_cli("run", plan, "--out", out)[0], 1)
+        rows = {r["test"]: r for r in self.results(out)}
+        self.assertEqual((rows["missing"]["class"], rows["missing"]["exit_code"]), ("error", None))
+        self.assertIn(os.strerror(errno.ENOENT), rows["missing"]["first_error"])
+        self.assertEqual((rows["failed"]["class"], rows["failed"]["exit_code"]), ("fail", 1))
 
     def test_runner_error_pattern_selects_a_diagnostic_and_preserves_fallbacks(self):
         script = self.root / "scripts" / "messages.py"
