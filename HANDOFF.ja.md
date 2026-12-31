@@ -126,7 +126,7 @@ python3 -m venv .venv
 - GitHub の macOS arm64 のランナー。kirimasim の CI がアカウントの macOS のランナーを使っている間、ジョブが「The job was not acquired by Runner of type hosted even after multiple attempts」という注記とともに、ステップを 1 つも実行せずに取り消されました。それらのランナーが空いたときに、取り消されたジョブを再実行します：`gh run rerun <run> --failed`。
 - プロファイルのためにビルドした kirimasim は、作業ディレクトリに `default.profraw` を書きます。ツールは、シミュレータの確認を一時ディレクトリで実行します（`747aed7`）。
 - テスト名は、大文字と小文字を区別せずに計画の中で一意で、100 文字までです。kirimasim-tests は 7 つのファイル名が重なるので、その計画は、ディレクトリとファイルでテストを名付けます。
-- macOS では、ツールは `ps -x -E -ww` でジョブのプロセスを探します。`-x` がないと、端末のないプロセスを見落とします。一部のシステムプログラムでは印が見えません。終了処理のエラーが出たら[グループとログ](docs/notes/m1b-proposal.ja.md#macos-で残った子プロセス)を確かめます。
+- macOS では、ツールは `ps -x -E -ww` でジョブのプロセスを探します。`-x` がないと、端末のないプロセスを見落とします。一部のシステムプログラムでは印が見えません。終了処理のエラーが出たら[グループとログ](docs/notes/m1b-proposal.ja.md#macos-で残った子プロセス)を確かめます。 macOS では、出力を両方切り替えた子がジョブの空の標準入力を引き継いでいるかも調べます。印が見えず、セッションと標準の 3 つの入出力すべてを切り替える子は見落とす場合があります。
 - 回帰が合格しても、成果物のアップロードで GitLab が HTTP 413 を返すことがあります。L2 では成果物 1 件あたりの上限 100 MiB を超えました。上限を 2 GiB に上げると、再実行で結果全体を保存できました。
 - GitLab がキャンセル済みと表示した後も回帰が動くことがあります。マーク付きプロセスの一度の 0 件は試行の切れ目かもしれません。修正版では、当該 CI ジョブ ID を持つ全プロセスが連続して 0 件になることを確かめます。`2ae6769` の L2 の監視処理は、Runner のプロセスグループの先頭が終了した時点で SIGTERM を送ります。
 - osxkeychain のヘルパーを使うと、`git fetch --all` と `git ls-remote gitlab` が止まりました。何を待っていたかは未確認です。ヘルパーを使わないと、GitLab は認証がないとしてすぐに断りました。fetch は `origin` だけにします。`GIT_TERMINAL_PROMPT=0 git -c credential.helper= ls-remote gitlab` は、GitLab に認証が要るときにすぐ失敗します。
