@@ -104,6 +104,14 @@ name = "later"
 script = "b.sh"
 ```
 
+### C.1. Bin names in old and new inputs
+
+At `794a6c686` I used the [coverage specification at ae8da52db](https://github.com/kurochan001/kirimasim/blob/ae8da52db880ebe3291d71e5735296683cb8374c/docs/spec/ASSERTION_COVERAGE_SPEC.md#L249) and the [local fixture](../../tests/test_kirimasim_coverage.py). I named two instances `read` and `write`. Each had two regular bins and a default. The regular hits per instance were 1 and 0 for seed 1, then 0 and 0 for seed 2. The goal stayed at 2/4. With 41 default hits per instance, the first saved case began with the counts `[1, 0, 41, 1, 0, 41]`.
+
+I tried six inputs. I left names out, added `empty` and `full`, reversed the names, reused `empty` twice and changed just the default counts from 0 to 1 and 41. I removed the raw result copies from each temporary run before regenerating the report. The point sets, goal verdicts and Functional coverage cells agreed. Each comparison to the older input said `same`. Seed advice agreed after removing its regression location. The observations still contained the distinct file hashes and counts.
+
+The misses were `top.watch::seen#read.value[1]` and `top.watch::seen#write.value[1]` in every workbook. That distinguishes instances and preserves identity. It also explains why [issue 9](https://github.com/kurochan001/kirimasim-regress/issues/9) is open. Not confirmed: displaying the source names, carrying an exclusion forward or judging data from a new simulator build. Repeat the six checks on that build and check the same point ID before reusing any exclusion.
+
 ### D. What the three directories mean
 
 The [writer](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) names the parts `sim`, `evidence` and `formal`. The sample in the editor contains 4, 1 and 1 attempt rows respectively. It omits the plan snapshots. Preserve the item, job and simulation counts independently. A template job can run two tests with their own seed, log and result, while contributing a single primary verdict. Each reader must retain the part as well as the attempt key.
@@ -143,6 +151,14 @@ Pass the following synthetic outcome for check `p` to `manifest` with one tool n
 ```
 
 <a id="inventory"></a>
+
+### G. Sharing a test and dividing a run
+
+For [issue 4](https://github.com/kurochan001/kirimasim-regress/issues/4) and [issue 5](https://github.com/kurochan001/kirimasim-regress/issues/5) I used two items and the runner of the [diagnostic trial](wave-rerun-proposal.md#what-the-trial-showed) at `794a6c686`. Both items used seeds 7 and 8. Reusing the test name gave exit 2. Giving the second test another name ran the same workload twice. The two original failures kept their verdicts after two passing diagnostic attempts.
+
+With two places and `--wave-rerun`, a full run saved four primary rows and two diagnostics. Each `--item` selection had two primary rows, one diagnostic and one unselected item. All three runs had the same plan digest. I compared the multisets of test, seed, attempt and class. The two complementary selections together matched the full run. Repeating the first selection would duplicate two primary jobs and leave two others out. The digest alone cannot establish completeness.
+
+The check used separate local directories. Not confirmed: a shared-test verdict, a combined report or independent machines. Check the full set of selected jobs before trying to combine results. Keep the first attempt and its diagnostic together.
 
 ## Roles of the 20 repositories
 
