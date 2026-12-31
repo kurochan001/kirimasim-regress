@@ -318,7 +318,11 @@ class PartTests(unittest.TestCase):
         doc["failures"] = [entry]
         save(self.night / "summary.json", doc)
         self.parts()
-        for key, value in (("log", "sim/../outside"), ("part", "formal"), ("seed", 82), ("attempt", 2)):
+        entry.update(directory="sim/" + self.primary["directory"], attempt=1)
+        save(self.night / "summary.json", doc)
+        self.parts()
+        for key, value in (("log", "sim/../outside"), ("directory", "sim/./alias"), ("path", "/outside"),
+                           ("part", "formal"), ("seed", 82), ("attempt", 2)):
             with self.subTest(field=key):
                 save(self.night / "summary.json", dict(doc, failures=[{**entry, key: value}]))
                 self.rejected()

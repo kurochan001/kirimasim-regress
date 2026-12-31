@@ -68,8 +68,10 @@ def check_failures(doc, parts):
         row = snapshot.primary.get(key)
         if key[0] == "build":
             row = next((job for job in snapshot.builds if history.attempt_identity(job) == key), row)
+        directory = f"{name}/{row['directory']}" if row and row["directory"] else None
         if (not row or record["result"] != row["class"] or row["class"] == "pass"
-                or record.get("log", "") not in ("", f"{name}/{row['directory']}/output.log")):
+                or any(record.get(field, directory) != directory for field in ("path", "directory"))
+                or record.get("log", "") not in ("", f"{directory}/output.log")):
             raise ValueError(f"{name}: inconsistent failure or log for {key}")
 
 
