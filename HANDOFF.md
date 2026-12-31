@@ -94,6 +94,8 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
+Read the [family review](docs/notes/family-review-2026-12-31.md) before choosing the next change. Check A reproduced issue 6 with two jobs. The [launch correction](docs/notes/family-integration-proposal.md) awaits a decision.
+
 1. Open the three cases of [the UVM triage](docs/notes/uvm-triage-proposal.md#acceptance-record) in Surfer on a machine that has it. [Order](docs/notes/review-2026-12-24.md#order)
 2. The three steps of the [proposal for the coverage of kirimasim](docs/notes/kirimasim-coverage-proposal.md) are done. When the runner of the template writes the manifest, judge its whole regression with it. The template was asked for it in its [issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9), and its [issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) is about a `default` bin that its report counts. A goal of 100% for lines waits for [kirimasim issue 357](https://github.com/kurochan001/kirimasim/issues/357) where the scope has concurrent assertions
 3. F10 of the [review](docs/notes/review-2026-12-24.md) is the [first release](docs/notes/release-0.1.0-proposal.md). Use `v0.1.0` to reproduce it. F7, F8 and F14 each need a proposal. F6 is done ([record](docs/notes/report-paths-proposal.md#acceptance-record)).

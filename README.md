@@ -38,6 +38,8 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 [Release 0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) is the first release. Pin the tag `v0.1.0` to repeat a run with this version. [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
+[Family review, 2026-12-31](docs/notes/family-review-2026-12-31.md) · [Proposed order after 0.1.0](docs/notes/family-integration-proposal.md)
+
 ## Why regression testing is needed
 
 A change that fixes one thing can break another. A bug fix, an optimization for timing or area, a new feature, or a new version of a simulator or library can change how parts behave that nobody touched. Rerunning the tests that used to pass after every change finds such a break right after the change that caused it, when the cause is easiest to narrow down.

@@ -1,0 +1,164 @@
+# Review of the development plan against the kirimasim family
+
+[日本語](family-review-2026-12-31.ja.md) · [Proposed order](family-integration-proposal.md) · [Development plan](../PLAN.md) · [Previous review](review-2026-12-24.md)
+
+2026-12-31 · kirimasim-regress [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae), development version `0.1.1.dev0`. The first release is [v0.1.0](release-0.1.0-proposal.md). This review compares the inputs and outputs in use today with the checks in the plan. The recommendations await approval.
+
+[Priorities](#direction) · [Changes in consumers](#contracts) · [Checks A to F](#probes) · [20 repositories](#inventory) · [Not confirmed](#limits)
+
+<a id="direction"></a>
+
+## What to change first
+
+A launch failure ends the run before other tools see the next test. Fix [issue 6](https://github.com/kurochan001/kirimasim-regress/issues/6) first. Then compare the coverage denominator on the template and the DDR project. Use each saved part of a UVM regression while its parent reader is under discussion.
+
+| Priority | Evidence | Consequence for the plan |
+| --- | --- | --- |
+| First | [#6](https://github.com/kurochan001/kirimasim-regress/issues/6) reproduced on both revisions below. [#3](https://github.com/kurochan001/kirimasim-regress/issues/3) concerns cleanup of a child on macOS. | Reopen the M1b exit checks for these two cases. Prevent a launch failure from losing other jobs and their reports. Treat cleanup as a separate check. |
+| Next | The same pair of readers gives two percentages for the same bins. The template can rerun with waves now. | Test the M3 denominator and the M6 rerun on both consumers' pins. The previous wave request has changed. |
+| Next | VS Code accepts the parent directory. The CLI reads a saved plan and regression for each part. | Take F7 in two steps. Start with read-only triage by part. Keep the distinction between one part and one slice of a parallel run. |
+| Separate decision | UNR exports a bounded observation. Its proof and the review of a point have a different lifetime. | Keep M8's evidence path and decide the G2 check before changing M3 exclusions. |
+| Wait for an interface | The plans for P9 and P11 still say proposed. | Keep whole-test reruns and file comparisons as the M6 baseline. Revisit checkpoint restore after a documented save and restore work on the same build. |
+
+## Working with today's commands
+
+First identify the directory. For the template, check the schema and parts in `summary.json`. Find a child that has `regression.json`, `plan.json` and `results.jsonl`. The example assumes two complete simulation parts called `before/sim` and `after/sim`. Use an earlier directory whose run started first.
+
+```sh
+kirimasim-regress triage after/sim --earlier before/sim --json
+kirimasim-regress diff before/sim after/sim --json
+kirimasim-regress seeds after/sim --json
+```
+
+I ran those three commands on two separate copies of the six-seed README example. The readers found one failure group, zero verdict changes and three failed seeds. The input files kept the same contents. This checked the commands on ordinary regressions. The three-part sample is covered by check D.
+
+Keep the original selection, first verdict, seed and attempt number beside the analysis. A replay with only the failures can make a passing seed look missing. Compare like selections to assess a fix. A difference with unverified inputs calls for checking the build and the tool pins. The [FAQ](../FAQ.md#compare-selections) illustrates this with six seeds. For the template's other stages, substitute the appropriate part on both sides.
+
+<a id="contracts"></a>
+
+## Changes since the UVM review
+
+### Producer and version pins
+
+The [template lock](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/tools.lock.json) pins the simulator at `0.7.4` and regress at `ee3f6afd4`. The [DDR lock](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/89c5353630f78b05e8fed2dd3b9474faa325397b/tools.lock.json) pins the simulator at `0.7.5` and regress at `ee3f6afd4`. The two pins of regress precede the first release. Test an unchanged checkout first, then change just one pin in a disposable copy. A passing run at a pin says little about a different combination.
+
+- The template's [item defaults](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/items.py), [simulation runner](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/regress/runners/sim.py) and [driver](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/dv.py) connect `--wave-rerun` to `wave_arg` and `--waves`. The first attempt still decides the verdict. [Template #1](https://github.com/kurochan001/kirimasim-uvm-template/issues/1) was open at review time. The three pieces are present in the inspected tree. Check the workbook used by a copied project separately.
+- The [DDR runner](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/89c5353630f78b05e8fed2dd3b9474faa325397b/regress/runners/sim.py) has its own arguments. The [D5 record](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/89c5353630f78b05e8fed2dd3b9474faa325397b/docs/notes/d5-bench.md) reports 105 passing simulations for 46 tests covering 37 of 112 items. Use it as a second consumer. Count uncovered items separately from failed simulations.
+- The template [collects the parts](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) in `summary.json` (`kirimasim-uvm-template.regression/1`). Its [review on a second design](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/docs/notes/m9-second-design.md) records a collision between the two uses of the name `summary.json`. Dispatch by schema. A coverage summary and a regression summary can live in the same tree.
+
+### Coverage and verdicts
+
+[kirimasim at `bea1b2a81`](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/README.md) names `0.7.5` as the latest release. Its [CLI](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/docs/spec/CLI.md) describes `kirimasim.result/1`. [The coverage specification](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/docs/spec/ASSERTION_COVERAGE_SPEC.md) adds bin names to `kirimasim.coverage/1`. The field is optional for older saved designs. [Issue 205](https://github.com/kurochan001/kirimasim/issues/205) has closed since the [coverage proposal](kirimasim-coverage-proposal.md). The local [reader](../../src/kirimasim_regress/run/kirimasim_coverage.py) still identifies a bin by its ordinal. A bin name would identify a miss in the report. Keep the earlier identifiers stable for saved reports and comparisons.
+
+The template's [judgment](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/sim.py) uses the log and the simulation result. A zero exit from the simulator can accompany a UVM failure. [The runner](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/regress/runners/sim.py) can run several tests in a single job. [Its report](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/cov_report.py) reads `run.json`. The runner still lacks the case manifest requested in [template #9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9). It connects the existing `kirimasim-regress.kirimasim-cases/1` reader to a full K1–K3 trial. Validate one case per simulation, including a failing test whose simulator exited successfully. Only a passing functional case in a passing primary attempt counts.
+
+[Template #8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) concerns the denominator. The specification retains counts on a default bin and leaves it out of the percentage. The two readers below differ on this rule. First compare ordinary bins of weight one at threshold one. Record thresholds, weights and scope before comparing more general goals.
+
+Use the existing [case manifest](kirimasim-coverage-proposal.md) with schema `kirimasim-regress.kirimasim-cases/1`. Its fields are `configuration, case, kind, result, run`. The path in `run` names the result file relative to the attempt's output directory. In a multi-test job the files can be one level deeper. Check each path and use the UVM verdict together with the outer job's verdict. A successful simulator exit by itself misses some testbench failures.
+
+### Readers and formal checks
+
+The [VS Code guide](https://github.com/kurochan001/kirimasim-vscode/blob/f7f0e2f6974b804d8a077cc5a90b7245d48c4152/README.md) now describes opening a template root, both logs, measurements and formal results, a rerun and saved comparisons. Its issues [3](https://github.com/kurochan001/kirimasim-vscode/issues/3), [4](https://github.com/kurochan001/kirimasim-vscode/issues/4), [5](https://github.com/kurochan001/kirimasim-vscode/issues/5), [6](https://github.com/kurochan001/kirimasim-vscode/issues/6) and [7](https://github.com/kurochan001/kirimasim-vscode/issues/7) are closed. [Issue 8](https://github.com/kurochan001/kirimasim-vscode/issues/8) asks for more error locations. The [December guide](../UVM_TEMPLATE.md) records what was visible on the older revision. Retain the first error for grouping and use the attempt log to look for later messages. When opening a saved comparison, check the digest of the plan and the hash of `results.jsonl` for each side.
+
+[kirima-db](https://github.com/kurochan001/kirima-db/blob/1f43c3a68731e0fb8f6dc807dd38942d31e030c6/docs/USER_MANUAL.md) now reads a regression directly. Its CLI can keep a summary of a passing attempt and the waveform of a failing diagnostic attempt. [Database issue 1](https://github.com/kurochan001/kirima-db/issues/1) concerns resolving evidence later. It is a different check from making a database. Keep the test, seed and attempt directory together. A runner with several simulations also needs the subdirectory of each case.
+
+[UNR](https://github.com/kurochan001/kirimasim-unr/blob/8c8b3824141ae08a6872e928c204e53fd5b22c81/kirimasim_unr/regress.py) already writes `kirimasim-regress.formal/1` through `analyze --regress-out`. [G1 and G2](https://github.com/kurochan001/kirimasim-unr/blob/8c8b3824141ae08a6872e928c204e53fd5b22c81/docs/development-priorities.ja.md) still ask how to describe a proof and how to name its point and evidence. Keep the depth of a search in M8. The [UNR proposal](unr-review-proposal.md) leaves an exclusion to a person. A trace can guide a new test. Count its hits after that test passes in a primary simulation.
+
+### Two dependencies that affect the order
+
+- [The template M9 trial](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/docs/notes/m9-second-design.md) and the DDR work now give two ways to check reuse. A launch failure at the script boundary comes before the template can distinguish a test failure (1) from a job that could not run (3). Record a start error in regress and keep the runner's declared rules for codes it actually returns.
+- The [P9](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/docs/notes/p9-simulation-control-plan.md) and [P11](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/docs/notes/p11-checkpoint-triage-plan.md) documents still say proposed. The name of a bin already has a specification. A display change can therefore be tested separately from interactive control.
+
+<a id="probes"></a>
+
+## Checks on these revisions
+
+Python 3.14.7 on macOS. The probes used new temporary directories. They read the pinned files below and wrote no data to the other repositories.
+
+| Check | Observed | How to repeat it |
+| --- | --- | --- |
+| A. Local launch | With one worker, validation returned 0 and `run` returned 1 on both [`3216adb35`](https://github.com/kurochan001/kirimasim-regress/commit/3216adb35a86ec4815ed2ba16ab73e823eaf45ae) and `v0.1.0`. The first job raised `PermissionError`. The second never started. `regression.json` said `finished=false`. There was no `results.jsonl`, `summary.md` or `junit.xml`. | Use the two-test plan below. Check for each file separately. The shell code alone hides the lost verdict. With both files executable, both versions returned 0, completed the run and wrote all three files. |
+| B. Wave request, F8 | The first failure and its diagnostic attempt both failed. The second had `wave=true` in both trials. Only the trial with `wave_arg` passed `--waves` and created the marker under attempt 2. | Use a failing Python runner with `out_arg = "--out"`. Create the directory it names. Write a marker there only on `--waves`. Run with `--wave-rerun` twice in new directories, with and without `wave_arg = "--waves"`. This checks arguments only. The flag records a request. Check the artifact before offering to open a waveform. |
+| C. Same bins, different totals | Our reader counted 1/2 for each of 0, 1 and 41 default hits. The template summary gave 1/3, 2/3 and 2/3. Changing just a regular bin's name left our points and counts identical. | Use [the reader fixture](../../tests/test_kirimasim_coverage.py) with one instance, hits `[1, 0]` and one default. Feed the same data to the local group evaluator and the template's `summarize` with its `_bins` and `_code` functions in isolation. Leave the code coverage section empty. The inputs were synthetic. |
+| D. Three parts, F7 | On the [editor fixture](https://github.com/kurochan001/kirimasim-vscode/tree/f7f0e2f6974b804d8a077cc5a90b7245d48c4152/docs/example/uvm-regression), `triage` at the root returned 1 for missing `regression.json`. Each child returned 2 for missing `plan.json`. | Copy the summary, metadata and result rows of the three parts. Run `triage <directory> --json` on each directory. A trial on real output also needs the plans. |
+| E. Database | On the [database fixture](https://github.com/kurochan001/kirima-db/tree/1f43c3a68731e0fb8f6dc807dd38942d31e030c6/samples/material/regression), `kirima-db regress` produced four databases, one with a waveform. Seed 2 kept distinct attempts 1 and 2. `triage` found one group. A self-comparison found zero verdict changes and two diagnostic rows. | Copy the example to a temporary directory. Run the three commands below. Compare the attempt keys against the four lines of `results.jsonl`. |
+| F. Formal evidence | The UNR writer and the [M8 reader](../../src/kirimasim_regress/run/formal.py) agreed on `unreached`. With `min_depth = 16`, depth 8 failed and depth 16 passed. | Use the synthetic observation below with the two depths. This checks a rule on a saved search answer. Neither checker nor a solver ran. |
+
+### A. A job that cannot start
+
+Use a fresh directory on a file system that honours the executable bit. Save the plan as `plan.toml`. Give `a.sh` and `b.sh` each a `#!/bin/sh` line followed by `exit 0`. Set modes 0644 and 0755 respectively. Run `kirimasim-regress plan validate plan.toml` and `kirimasim-regress run plan.toml -j 1 --out results` separately.
+
+```toml
+[plan]
+name = "launch"
+[defaults]
+timeout = "1m"
+[[item]]
+id = "RUN-1"
+title = "Launch one"
+[[item.test]]
+name = "launch"
+script = "a.sh"
+[[item.test]]
+name = "later"
+script = "b.sh"
+```
+
+### D. What the three directories mean
+
+The [writer](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) names the parts `sim`, `evidence` and `formal`. The sample in the editor contains 4, 1 and 1 attempt rows respectively. It omits the plan snapshots. Preserve the item, job and simulation counts independently. A template job can run two tests with their own seed, log and result, while contributing a single primary verdict. Each reader must retain the part as well as the attempt key.
+
+### E. One database per attempt
+
+Use the directory containing the example copy named `regression`. Start with a fresh destination for `databases`.
+
+```sh
+kirima-db regress regression --out databases
+kirimasim-regress triage regression --json
+kirimasim-regress diff regression regression --json
+```
+
+### F. A search with a depth limit
+
+Pass the following synthetic outcome for check `p` to `manifest` with one tool named `fixture` at version `1`. Use an empty timings table. Write the returned JSON to `out/formal.json` of an attempt. Call `formal.collect` with that file and the rule `check = "p"`, `expect = ["unreached"]`, `min_depth = 16`. The depth belongs to the search. A passing rule for a bounded result confers no exclusion.
+
+```json
+{"verdict":"UNREACHABLE","reason":"EXAMPLE","search":{"verdict":"INCONCLUSIVE","reason":"NOT_REACHED_WITHIN_DEPTH"},"backends":{"native":{"status":"NOT_REACHED"}}}
+```
+
+<a id="inventory"></a>
+
+## Roles of the 20 repositories
+
+The table gives one use of each project. A row is an idea for a check unless the evidence above says it ran. Keep each tool's own judgment with its inputs.
+
+On 2026-12-31 we fetched `main` of each project and read the README at the revision linked below. Issue states are from GitHub on that date.
+
+| Role | Revision read | What the pinned revision supplies | Next check |
+| --- | --- | --- | --- |
+| Simulator | [kirimasim `bea1b2a81`](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/README.md) | 0.7.5 specifies the name of a bin. | Pair the [result file](https://github.com/kurochan001/kirimasim/blob/bea1b2a813c31581822bb3e5feb744c9fef34df5/docs/spec/CLI.md) with coverage from the same run. Try bin names on the pinned version and the release. Keep the two files for a failed run. |
+| Language tests | [kirimasim-tests `1d0b6db03`](https://github.com/kurochan001/kirimasim-tests/blob/1d0b6db0367e8bebaeac642648a938e52f56af17/README.md) | The inventory separates simulations from formal cases. | Select one repeatable simulation and one expected rejection by stable test ID. Check the stage and reason of the rejection. |
+| UVM tests | [kirimasim-uvm-tests `13817ca9c`](https://github.com/kurochan001/kirimasim-uvm-tests/blob/13817ca9c9abfeb67f3e2293bf797a4fa0d18e94/README.md) | The suite separates runs from designs that must be rejected. | Compare the same pinned subset before increasing its size. Record unsupported and timed-out cases with their seeds. |
+| UVM template | [kirimasim-uvm-template `55ec4bfe2`](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/README.md) | Waveform reruns and reproducible randomization now reach the script. | Use one single-case job and one job with several cases. Track the build, test and actual seed from each run. |
+| Editor | [kirimasim-vscode `f7f0e2f69`](https://github.com/kurochan001/kirimasim-vscode/blob/f7f0e2f6974b804d8a077cc5a90b7245d48c4152/README.md) | The editor opens the template summary and checks the hash of saved results. | Open the three parts and follow a failure to the source, log and waveform. Change one result row in a copy and check that the old comparison is refused. |
+| UNR | [kirimasim-unr `8c8b38241`](https://github.com/kurochan001/kirimasim-unr/blob/8c8b3824141ae08a6872e928c204e53fd5b22c81/README.md) | The formal writer is available. Exclusion handoff is in U5. | Check a bounded result and an expired approval separately. Keep the original hit count available for both. |
+| Formal checker | [kirimasim-formal `5869a35d3`](https://github.com/kurochan001/kirimasim-formal/blob/5869a35d344e6f073806e178faa0c42323472db1/README.md) | The checker writes a verdict per property in `report.json`. | Read the checker’s own verdict and trace through a runner. Preserve the engine, version and depth for M8. |
+| Second checker | [kirimasim-formal-native `179ed5d0b`](https://github.com/kurochan001/kirimasim-formal-native/blob/179ed5d0b443d22682fdeb1bf351408bf21f216a/README.md) | A second checker can examine synchronous designs independently. | Compare the same property, assumptions and depth. Record backend disagreement explicitly. |
+| Formal corpus | [kirimasim-formal-tests `5d70122c9`](https://github.com/kurochan001/kirimasim-formal-tests/blob/5d70122c9d6ea34392c8ad28f2825f62fa137cb5/README.md) | The shared suite records bounded checks, witnesses and replays. | Select one witness and one bounded miss from the shared cases. Track the replay separately. |
+| Mixed signal | [kirimasim-ams `21c351a15`](https://github.com/kurochan001/kirimasim-ams/blob/21c351a15f5821734bab2e35362e0c6b9c181777/README.md) | The bridge couples digital signals to a transient simulation through VPI. | Let a runner capture one sampled value with its unit and sampling time. M7 checks a declared limit. |
+| Co-simulation | [kirimasim-fmi `3b7c22a5f`](https://github.com/kurochan001/kirimasim-fmi/blob/3b7c22a5ff609fdacad8dda705753950dd321ad3/README.md) | The Python master coordinates FMI 3 co-simulation units. | Record the communication step next to the value and unit. Compare two step sizes before setting a tolerance. |
+| Circuit simulation | [kirimaspice `9228bdf65`](https://github.com/kurochan001/kirimaspice/blob/9228bdf65e300d76a12ef0b58ffaf91ca4285536/README.md) | The project records a tested build and the result of its own suite. | Choose a small circuit with an analytic answer and check the units of its measurement through M7. |
+| Performance | [kirimasim-bench `5f289163a`](https://github.com/kurochan001/kirimasim-bench/blob/5f289163a4140beb12f3c6d1f2d9530581017456/README.md) | Benchmarks include UVM cases with pinned inputs. | Keep a case ID, configuration and elapsed time together. Apply an M7 limit only under a repeatable measurement procedure. |
+| Handbook | [lsi-verification-handbook `48f8f32cd`](https://github.com/kurochan001/lsi-verification-handbook/blob/48f8f32cd9064c42273941537047b823cafa6f2b/README.md) | The handbook has a nightly run and a corpus for acceptance. | Retain the pinned acceptance set as a reference. Record added and missing case IDs separately on a trial of a newer revision. |
+| Coordination | [kirima-meta `5ec859462`](https://github.com/kurochan001/kirima-meta/blob/5ec8594628741fb5c9db0ab0d8a2f6cb452d67be/README.md) | The pin check and the minimal regression already exist. | Keep the [minimal regression](https://github.com/kurochan001/kirima-meta/blob/5ec8594628741fb5c9db0ab0d8a2f6cb452d67be/tests/smoke/regress_min/run.py) small. Include the writer and reader commits when comparing its rows. |
+| Project generator | [kirimasim-uvm-builder `8ba36c23b`](https://github.com/kurochan001/kirimasim-uvm-builder/blob/8ba36c23b0be555961ab9ba8241a76b6499dca56/README.md) | A generated ZIP includes a test and editor tasks. | Generate a fresh table and compare the defaults with an existing workbook. Record the template revision behind the generated project. |
+| DDR design | [kirimasim-uvm-ddr `89c535363`](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/89c5353630f78b05e8fed2dd3b9474faa325397b/README.md) | D5 has a regression record. D6 and the remaining goals are still ahead. | Use D5 to test a second runner and a partially filled verification plan with a different simulator pin. |
+| UVM library | [kirima-uvm `9c4ed797e`](https://github.com/kurochan001/kirima-uvm/blob/9c4ed797e6c548fa7c8fb445095e44477062c0c8/README.md) | The template selects this library at a fixed revision. | Record the selected library and commit per build. A changed library requires a fresh comparison of the inputs. |
+| Run database | [kirima-db `1f43c3a68`](https://github.com/kurochan001/kirima-db/blob/1f43c3a68731e0fb8f6dc807dd38942d31e030c6/README.md) | The regression reader writes a database per attempt. | Keep both attempts of the same seed, then locate the original data from the diagnostic record. Check the nested and flat layouts. |
+| Lint | [kirima-lint `311664d5c`](https://github.com/kurochan001/kirima-lint/blob/311664d5c7bab270b93756996c5854c45d525a8d/README.md) | The reporter can write SARIF 2.1.0. | Try a separate script job with a clean example and one intentional finding. Keep its rule ID and source location apart from simulation errors. |
+
+<a id="limits"></a>
+
+## Not confirmed
+
+Repeat the pinned template's smoke and full plans on a machine with its approved tools. Check the same plans with one pin changed at a time. Exercise a new copy and an existing workbook on macOS and Linux. Compare the three cursor locations in [the UVM record](uvm-triage-proposal.md) with Surfer. The macOS descendant case in #3, Slurm, distributed CI, live VS Code, a full database evidence lookup, proof checking and the remaining projects' examples were not run here. The [proposal](family-integration-proposal.md) gives the next checks.
