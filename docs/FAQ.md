@@ -118,6 +118,12 @@ The replay reads `out/first/plan.json` and selects the seeds that failed. The sc
 
 Yes. Write the plan in TOML by hand, in the form of the README example. The TOML file is then the plan itself, not a copy: edit it, review its diff in git like code, and keep comments in it, as nothing generates it again. Checking the plan with `plan validate`, the run and the outputs are the same as for a workbook. `plan export` to a TOML copy, `plan check` and `plan dump`, which keep a workbook and its copy in step, are not needed. `report` writes an Excel report for a TOML plan too. A team that moves to Excel later can make its workbook with `plan export --xlsx`. [A plan without Excel](PLAN.md#a-plan-without-excel) · [Plan example](../README.md#what-a-plan-looks-like)
 
+### Why did the workbook export stop at an empty list of arguments?
+
+A blank cell inherits the default. Suppose `[defaults]` sets `wave_arg = ["--waves"]` and one test sets `wave_arg = []`. That test clears the argument. A blank cell in the exported workbook would put `--waves` back on the second attempt. The same applies to `args` on the first attempt.
+
+Move the default to the tests that need it and omit the field on the others. If the plan must keep the empty override, keep the TOML or use `plan export <plan> --json`. The generic workbook export checks both languages before replacing the destination.
+
 ### Can the headings of the workbook be in Japanese?
 
 Yes. The generic layout names each column in English and in Japanese, and the tool takes either as the same column, so a plan can be written in either language. The example generator writes the Japanese headings with `--headings ja`. A workbook with a company's own headings is read through a mapping instead. [Excel layout](PLAN.md#excel-layout)
