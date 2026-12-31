@@ -518,10 +518,12 @@ first_error_pattern = "^different line$"
         # A system program on macOS may keep the mark without showing it to ps.
         # Force that case even on macOS versions where ps shows the environment.
         (self.root / "scripts" / "orphan.py").write_text(textwrap.dedent("""
-            import os, pathlib, signal, subprocess, sys, time
+            import pathlib, signal, subprocess, sys, time
             signal.signal(signal.SIGINT, signal.SIG_IGN)
-            env = {} if sys.platform == "darwin" else os.environ
-            child = subprocess.Popen(["/bin/sleep", "25"], env=env, start_new_session=sys.argv[1] == "session")
+            session = sys.argv[1] == "session"
+            log = None if session else subprocess.DEVNULL
+            env = {} if sys.platform == "darwin" else None
+            child = subprocess.Popen(["/bin/sleep", "25"], env=env, start_new_session=session, stdout=log, stderr=log)
             pathlib.Path("child.pid").write_text(str(child.pid))
             if sys.argv[1] == "wait":
                 signal.signal(signal.SIGINT, signal.SIG_DFL)
@@ -552,12 +554,14 @@ timeout = "10s"
                     pid = int(pids.read_text())
                     record = json.loads((out / "regression.json").read_text(encoding="utf-8"))
                     rows = self.results(out)
-                    if alive(pid):
+                    if sys.platform == "darwin":
+                        self.assertTrue(alive(pid))
                         self.assertEqual(code, 1)
                         self.assertTrue(record["cleanup_error"])
                         self.assertFalse(record["finished"])
                         self.assertEqual((rows[-1]["test"], rows[-1]["reason"]), ("later", "cleanup error"))
                     else:
+                        self.assertFalse(alive(pid))
                         self.assertFalse(record["cleanup_error"])
                         self.assertEqual((rows[-1]["test"], rows[-1]["class"]), ("later", "pass"))
                 finally:
