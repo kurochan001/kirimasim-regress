@@ -1,0 +1,303 @@
+# Copyright (c) 2026 The kirimasim-regress Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+
+"""A template's jobs, simulations and attempts have different units."""
+
+from collections import Counter
+from contextlib import redirect_stderr, redirect_stdout
+from hashlib import sha256
+from io import StringIO
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from kirimasim_regress import cli  # noqa: E402
+
+PARTS = ("sim", "evidence", "formal")
+PLAN = """[plan]
+name = "Parts"
+[defaults]
+seed_arg = "--seed={seed}"
+wave_arg = ["--waves"]
+timeout = "20s"
+[[item]]
+id = "BUS"
+title = "Check a saved job"
+[[item.test]]
+name = "probe"
+script = "runner.py"
+seeds = [7]
+"""
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save(path, data):
+    path.write_text(json.dumps(data) + "\n", encoding="utf-8")
+
+
+def digests(root):
+    return {path.relative_to(root): sha256(path.read_bytes()).hexdigest()
+            for path in root.rglob("*") if path.is_file() and not path.is_symlink()}
+
+
+def summary(root, *declared):
+    parts = {}
+    for key in declared:
+        path = root / key
+        data = load(path / "regression.json")
+        jobs = [row for row in map(json.loads, (path / "results.jsonl").read_bytes().splitlines()) if not row["wave"]]
+        parts[key] = {"tags": data["selection"]["tags"], "start": data["start"], "end": data["end"],
+                      "jobs": len(jobs), "results": dict(Counter(job["class"] for job in jobs))}
+    save(root / "summary.json", {"schema": "kirimasim-uvm-template.regression/1", "run": root.name,
+                                 "partial": True, "source": {"commit": None, "changed": None}, "tools": {},
+                                 "parts": parts, "items": {"BUS": "fail"}, "simulations": {"runs": 3, "passed": 2},
+                                 "date": "2026-12-31", "master_seed": None, "failures": []})
+
+
+class PartTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.plan = self.root / "plan.toml"
+        self.plan.write_text(PLAN, encoding="utf-8")
+        (self.root / "runner.py").write_text(
+            'import sys\nprint("FATAL: packet timeout")\nsys.exit(0 if "--waves" in sys.argv else 1)\n')
+        self.settings = self.root / "settings.toml"
+        self.settings.touch()
+        self.night = self.root / "night"
+        self.night.mkdir()
+        code, _, error = self.invoke("run", self.plan, "--config", self.settings, "--out", self.night / "sim",
+                                     "--wave-rerun", "-j", 1)
+        self.assertEqual(code, 1, error)
+        self.sim = self.night / "sim"
+        self.primary, self.diagnostic = map(json.loads, (self.sim / "results.jsonl").read_bytes().splitlines())
+        summary(self.night, "sim")
+
+    def invoke(self, *command):
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            status = cli.main(list(map(str, command)))
+        return status, out.getvalue(), err.getvalue()
+
+    def parts(self, *args, status=0):
+        code, out, err = self.invoke("triage", "--parts", self.night, *args, "--json")
+        self.assertEqual((code, err), (status, ""), err)
+        root = json.loads(out)
+        self.assertEqual(root["schema"], "kirimasim-regress.triage-parts/1")
+        self.assertEqual([p["name"] for p in root["parts"]], list(PARTS))
+        return root
+
+    def rejected(self, *args):
+        code, out, err = self.invoke("triage", "--parts", self.night, *args, "--json")
+        self.assertEqual(code, 2, (code, out[:120], err))
+        self.assertEqual(out, "")
+        self.assertIn("error:", err)
+        return err
+
+    def test_one_part_is_unchanged_and_attempts_stay_beside_their_primary(self):
+        text = self.invoke("triage", self.sim)
+        before = self.invoke("triage", self.sim, "--json")
+        save(self.sim / "summary.json", {"schema": "unrelated"})
+        self.assertEqual(text, self.invoke("triage", self.sim))
+        self.assertEqual(before, self.invoke("triage", self.sim, "--json"))
+        for part in ("formal", "evidence"):
+            shutil.copytree(self.sim, self.night / part)
+        summary(self.night, "formal", "evidence", "sim")
+        saved = digests(self.night)
+        doc = self.parts()
+        self.assertEqual(doc["summary_sha256"], saved[Path("summary.json")])
+        self.assertTrue(doc["selection"]["partial"])
+        self.assertEqual(doc["simulations"], {"runs": 3, "passed": 2})
+        self.assertEqual(doc["items"], {"BUS": "fail"})
+        groups = []
+        for part in doc["parts"]:
+            key = part["name"]
+            self.assertEqual((part["state"], part["jobs"], part["results"]), ("complete", 1, {"fail": 1}))
+            expected = json.loads(self.invoke("triage", self.night / key, "--json")[1])
+            self.assertEqual(part["triage"], expected)
+            group, = part["triage"]["groups"]
+            groups.append(group["id"])
+            self.assertEqual(group["count"], 1)
+            self.assertEqual(group["representative"]["attempt"], 1)
+            child, = part["diagnostics"]
+            self.assertEqual((child["part"], child["test"], child["seed"], child["attempt"], child["class"]),
+                             (key, "probe", 7, 2, "pass"))
+            self.assertIn("attempt-2", child["log"])
+        self.assertEqual(len(set(groups)), 1)
+        code, out, err = self.invoke("triage", "--parts", self.night)
+        self.assertEqual((code, err), (0, ""))
+        for name in PARTS:
+            self.assertIn(f"{name}/runs/probe/7/attempt-1/output.log", out)
+            self.assertIn(f"{name}/runs/probe/7/attempt-2/output.log", out)
+        self.assertEqual(saved, digests(self.night))
+
+    def test_two_realistic_parts_count_primary_jobs_and_groups_separately(self):
+        # Expand a saved run. None of the successes needs a waveform.
+        for name, size, failures in (("sim", 11, 0), ("evidence", 27, 22)):
+            out = self.night / name
+            if name == "evidence":
+                shutil.copytree(self.sim, out)
+            rows = []
+            for seed in range(size):
+                failing = seed < failures
+                directory = f"runs/probe/{seed}/attempt-1"
+                path = out / directory
+                path.mkdir(exist_ok=True, parents=True)
+                (path / "output.log").write_text("trial")
+                rows.append(dict(self.primary, seed=seed, directory=directory,
+                                 **{"class": "fail" if failing else "pass",
+                                    "first_error": f"fault {chr(65 + seed % 21)}" if failing else ""}))
+            with (out / "results.jsonl").open("w", encoding="utf-8") as handle:
+                handle.writelines(json.dumps(row) + "\n" for row in rows)
+        summary(self.night, "sim", "evidence")
+        sim, evidence, formal = self.parts()["parts"]
+        self.assertEqual((sim["jobs"], sim["triage"]["groups"]), (11, []))
+        self.assertEqual((evidence["jobs"], evidence["results"]["fail"], len(evidence["triage"]["groups"])),
+                         (27, 22, 21))
+        self.assertEqual(formal["state"], "unselected")
+
+    def test_missing_and_interrupted_parts_keep_the_verified_sibling(self):
+        shutil.copytree(self.sim, self.night / "evidence")
+        summary(self.night, "sim", "evidence")
+        child = self.night / "evidence"
+        for file in ["plan.json", "regression.json", "results.jsonl", self.primary["directory"] + "/output.log",
+                     self.diagnostic["directory"] + "/output.log", ""]:
+            with self.subTest(file=file):
+                original = child / file
+                saved = self.root / "withheld"
+                original.rename(saved)
+                try:
+                    sim, missing, absent = self.parts(status=1)["parts"]
+                    self.assertEqual((sim["state"], missing["state"], absent["state"]),
+                                     ("complete", "missing", "unselected"))
+                    self.assertIn("reason", missing)
+                    self.assertIsNone(missing["triage"])
+                finally:
+                    saved.rename(original)
+        meta = load(child / "regression.json")
+        save(child / "regression.json", dict(meta, finished=False, interrupted=True))
+        evidence = self.parts(status=1)["parts"][1]
+        self.assertEqual(evidence["state"], "interrupted")
+        self.assertEqual(len(evidence["triage"]["groups"]), 1)
+        save(child / "regression.json", dict(meta, finished=False))
+        self.assertEqual(self.parts(status=1)["parts"][1]["state"], "unfinished")
+        (child / "results.jsonl").unlink()
+        self.assertIsNone(self.parts(status=1)["parts"][1]["triage"])
+
+    def test_references_must_match_the_part_and_precede_it(self):
+        prior = self.root / "prior"
+        shutil.copytree(self.night, prior)
+        shutil.copytree(self.sim, self.night / "evidence")
+        summary(self.night, "sim", "evidence")
+        arg = ("--earlier", prior)
+        sim, evidence, _ = self.parts(*arg)["parts"]
+        self.assertEqual(len(sim["triage"]["earlier"]), 1)
+        self.assertEqual(evidence["triage"]["earlier"], [])
+        self.assertEqual(evidence["earlier"][0]["state"], "unselected")
+        meta = prior / "sim/regression.json"
+        saved = load(meta)
+        save(meta, dict(saved, interrupted=True, finished=False))
+        result = self.parts(*arg, status=1)["parts"][0]
+        self.assertEqual(result["earlier"][0]["state"], "interrupted")
+        self.assertEqual(result["triage"]["earlier"], [])
+        save(meta, dict(saved, start="2099-01-01T00:00:00Z", end="2099-01-01T00:00:01Z"))
+        summary(prior, "sim")
+        self.assertIn("later", self.rejected(*arg))
+        save(meta, saved)
+        summary(prior, "sim")
+        (prior / "sim/plan.json").unlink()
+        ref = self.parts(*arg, status=1)["parts"][0]
+        self.assertEqual(ref["earlier"][0]["state"], "missing")
+        self.assertIn("reason", ref["earlier"][0])
+
+    def test_refuses_inconsistent_records_and_paths_without_a_partial_verdict(self):
+        metadata = self.night / "summary.json"
+        source = load(metadata)
+        rec = source["parts"]["sim"]
+        for key, other in (("tags", ["elsewhere"]), ("start", "yesterday"), ("jobs", True), ("jobs", 2),
+                           ("results", {"pass": 1}), ("results", {"fail": True}), ("directory", "../sim"),
+                           ("directory", "/sim"), ("directory", "./sim"), ("directory", "evidence")):
+            with self.subTest(key=key, value=other):
+                save(metadata, {**source, "parts": {"sim": {**rec, key: other}}})
+                self.rejected()
+        save(metadata, {**source, "schema": "other/2"})
+        self.rejected()
+        save(metadata, {**source, "parts": {"sim": rec, "other": rec}})
+        self.rejected()
+        metadata.write_text(json.dumps(source).replace('"parts":', '"parts": {}, "parts":', 1))
+        self.rejected()
+        save(metadata, source)
+        path = self.sim / "results.jsonl"
+        for row in [dict(self.primary, directory=folder) for folder in ("../log", "/bad", "runs//test", "a/./b")]:
+            with self.subTest(directory=row["directory"]):
+                path.write_text(json.dumps(row) + "\n")
+                self.rejected()
+        for row in (dict(self.primary, **{"class": "pass"}), dict(self.diagnostic, seed=42),
+                    dict(self.diagnostic, directory=self.primary["directory"])):
+            path.write_text(json.dumps(self.primary) + "\n" + json.dumps(row) + "\n" if row["wave"] else
+                            json.dumps(row) + "\n")
+            self.rejected()
+        path.write_text(json.dumps(self.primary) + "\n")
+        plan = self.sim / "plan.json"
+        plan.write_text(plan.read_text().replace("Parts", "Changed"))
+        self.assertIn("digest", self.rejected())
+
+    def test_rejects_links_in_the_summary_snapshot_and_attempt(self):
+        for name in ["summary.json", "sim", "sim/plan.json", "sim/regression.json", "sim/results.jsonl",
+                     "sim/" + self.primary["directory"], "sim/" + self.primary["directory"] + "/output.log"]:
+            with self.subTest(name=name):
+                child = self.night / name
+                moved = self.root / "external"
+                child.rename(moved)
+                child.symlink_to(moved, target_is_directory=moved.is_dir())
+                try:
+                    self.rejected()
+                finally:
+                    child.unlink()
+                    moved.rename(child)
+        (self.night / "unrelated").mkdir()
+        self.assertEqual(self.parts()["parts"][2]["state"], "unselected")
+        shutil.copytree(self.sim, self.night / "formal")
+        self.rejected()
+
+    def test_replacement_by_a_link_during_open_is_rejected(self):
+        real_open = os.open
+        child = self.sim / "results.jsonl"
+        outside = self.root / "outside"
+
+        def replace(name, flags, *args, **kwargs):
+            if Path(name).name == child.name and child.exists() and not child.is_symlink():
+                child.rename(outside)
+                child.symlink_to(outside)
+            return real_open(name, flags, *args, **kwargs)
+
+        with patch.object(os, "open", replace):
+            self.rejected()
+        self.assertTrue(child.is_symlink())
+
+    def test_absent_summary_and_a_different_reference_plan(self):
+        prior = self.root / "prior"
+        prior.mkdir()
+        sim = self.parts("--earlier", prior, status=1)["parts"][0]
+        self.assertEqual(sim["earlier"][0]["state"], "missing")
+        self.plan.write_text(PLAN.replace("Parts", "Prior"))
+        code, _, error = self.invoke("run", self.plan, "--config", self.settings, "--out", prior / "sim", "-j", 1)
+        self.assertEqual(code, 1, error)
+        summary(prior, "sim")
+        meta = load(self.sim / "regression.json")
+        save(self.sim / "regression.json", dict(meta, start="2099-01-01T00:00:00Z", end="2099-01-01T00:01:00Z"))
+        summary(self.night, "sim")
+        sim = self.parts("--earlier", prior)["parts"][0]
+        self.assertEqual(sim["earlier"][0]["state"], "different plan")
+        self.assertEqual(sim["triage"]["earlier"], [])
+        (self.night / "summary.json").unlink()
+        self.assertEqual(self.parts(status=1)["state"], "missing")
