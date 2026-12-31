@@ -10,6 +10,7 @@ as error without being started.
 
 import datetime
 import hashlib
+import html
 import json
 import os
 import platform
@@ -802,9 +803,13 @@ class Regression:
                 for text in filter(None, (measurement["error"], *measurement.get("notes", []))):
                     lines.append(f"- {measurement['item']} / {measurement['configuration']} — {text}")
             for _, measurement, point in functional_coverage.missed_points(evidence):
+                name = ""
+                if "bin_name" in point:
+                    literal = html.escape(point["bin_name"], quote=False)
+                    name = " (" + re.sub(r"([\\`*_\[\]])", r"\\\1", literal) + ")"
                 needed = f" of {point['at_least']}" if point.get("at_least", 1) > 1 else ""
                 lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
-                             f"{point['hierarchy']} — {point['hits']}{needed} hits")
+                             f"{point['hierarchy']}{name} — {point['hits']}{needed} hits")
             for _, row, error in log_coverage.errors(evidence):
                 lines.append(f"- {error_source(row)} — {error}")
             lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]

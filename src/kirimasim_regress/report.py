@@ -432,10 +432,13 @@ def functional_goal_rows(coverage):
         errors.extend(("Note", number, measurement["item"], note) for note in measurement.get("notes", []))
     for number, measurement, point in functional_coverage.missed_points(coverage):
         misses.append((number, measurement["item"], measurement.get("configuration"), point["hierarchy"],
-                       point.get("source"), point.get("line"), point["hits"], point.get("at_least", 1)))
+                       point.get("source"), point.get("line"), point["hits"], point.get("at_least", 1),
+                       point.get("bin_name")))
     if misses:
-        rows += [(), ("Measurement", "Item", "Configuration", "Unreached point", "Source", "Line", "Hits", "Required hits"),
-                 *misses]
+        headings = ("Measurement", "Item", "Configuration", "Unreached point", "Source", "Line", "Hits", "Required hits")
+        if any(row[-1] for row in misses):
+            headings += ("Bin name",)
+        rows += [(), headings, *(row[:len(headings)] for row in misses)]
     errors.extend(("Observation", number, row["item"], error) for number, row, error in log_coverage.errors(coverage))
     if errors:
         rows += [(), ("Record type", "Evidence record", "Item", "Collection error"), *errors]

@@ -73,6 +73,7 @@ class Files:
         self.parts = [name for name, wanted in (("functional", functional), ("code", code)) if wanted]
         self.sets = {"functional": PointSets(), "code": PointSets()}
         self.seen = {}
+        self.bin_names = {}  # by coverage file, separate from the points used to add runs
 
     def read(self, out, result):
         """What a result file and its coverage file say. An error of one part does not hide the other part."""
@@ -90,6 +91,10 @@ class Files:
                 for part in self.parts:
                     try:
                         found[part] = self.points(part, data)
+                        if part == "functional":
+                            names = tuple(bin_name(row) for row in data["points"])
+                            if any(names):
+                                self.bin_names[path] = names + (None,) * len(data["directives"])
                     except ValueError as error:
                         found[part] = str(error)
             except (OSError, ValueError, RecursionError) as error:
@@ -198,6 +203,14 @@ def place(row, names):
     require(isinstance(source, list) and len(source) == 3 and all(whole(value) for value in source), "invalid source position")
     name = names[source[0]] if source[0] < len(names) else ""
     return {"source": name or f"source {source[0]}", "line": source[1], "column": source[2]}
+
+
+def bin_name(row):
+    """An optional name. Bad display text cannot change the verdict of the evidence."""
+    name = row.get("name")
+    if isinstance(name, str) and name.strip() and name.isprintable():
+        return name
+    return None
 
 
 def functional_points(data):

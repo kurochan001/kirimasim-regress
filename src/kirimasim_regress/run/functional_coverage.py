@@ -195,6 +195,20 @@ def saved_points(data, row):
     return [dict(point, hits=count) for point, count in zip(data["point_sets"][row["point_set"]], row["counts"])]
 
 
+def measurement_names(primary, sources, files):
+    """Use names that agree among the credited cases. Older files can omit them."""
+    vectors = {files.bin_names[path] for index, _ in primary for path in sources[index] if path in files.bin_names}
+    if not vectors:
+        return ()
+    if len(vectors) == 1:
+        return vectors.pop()
+    names = []
+    for column in zip(*vectors, strict=True):
+        present = set(column) - {None}
+        names.append(present.pop() if len(present) == 1 else None)
+    return tuple(names) if any(names) else ()
+
+
 def missed_points(data):
     """The points that were not reached, with the number of their measurement. A file of kirimasim holds every covergroup
     of the testbench, so only the points of the measurement's own goals are named."""
@@ -202,9 +216,12 @@ def missed_points(data):
     for goal in data["goals"]:
         goals[goal["measurement"]].append((goal["selector"], goal["goal"]))
     for number, measurement in enumerate(data["measurements"], 1):
-        for point in saved_points(data, measurement):
+        names = data["bin_name_sets"][measurement["bin_names"]] if "bin_names" in measurement else ()
+        for index, point in enumerate(saved_points(data, measurement)):
             if point["hits"] < point.get("at_least", 1) and ("point_set" not in measurement or any(
                     kirimasim_coverage.belongs(point, *goal) for goal in goals[number])):
+                if names and names[index]:
+                    point = dict(point, bin_name=names[index])
                 yield number, measurement, point
 
 
@@ -217,6 +234,7 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
     data = {"schema": SCHEMA, "kind": "functional", "plan_digest": digest(model), "partial": partial,
             "interrupted": interrupted, "goals": [], "measurements": [], "observations": []}
     by_item, sources = defaultdict(list), {}
+    name_sets = {}
     merger, files = VerilatorMerge(command), files or kirimasim_coverage.Files(code=False)
     point_sets, builds = files.sets["functional"].rows, kirimasim_builds(model)
     for run in sorted(attempts, key=lambda row: (row.order, row.seed is not None, row.seed or 0, row.attempt)):
@@ -242,6 +260,8 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
                     points = [] if chosen is None else point_sets[chosen]
                     groups = {name for selector, name, _ in required if selector == "group"}
                     measured = {"point_set": chosen, "counts": counts, "notes": kirimasim_coverage.notes(points, groups)}
+                    if chosen is not None and (names := measurement_names(primary, sources, files)):
+                        measured["bin_names"] = name_sets.setdefault(names, len(name_sets))
                 else:
                     points, fingerprint, error = measure(primary, sources, lambda files: merger.merge(files, version))
                     measured = {"points": point_rows(points)}
@@ -256,6 +276,8 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
     if any(row["simulator"] == "kirimasim" for row in data["observations"]):
         data["schema"] = POINT_SET_SCHEMA
         kirimasim_coverage.number_sets(data, point_sets)
+        if name_sets:
+            data["bin_name_sets"] = list(name_sets)
     return data
 
 
@@ -272,6 +294,24 @@ def valid_point_sets(data, own_fields):
     return all(row["point_set"] is None or type(row["point_set"]) is int and 0 <= row["point_set"] < len(sets)
                and isinstance(row.get("counts"), list) and len(row["counts"]) == len(sets[row["point_set"]])
                and all(type(count) is int and count >= 0 for count in row["counts"]) for row in rows if "point_set" in row)
+
+
+def validate_bin_names(data):
+    """A measurement can refer only to a vector as long as its point set."""
+    table = data.get("bin_name_sets", [])
+    if not isinstance(table, list):
+        raise ValueError(f"{FILE}: invalid bin name table")
+    for names in table:
+        if not isinstance(names, list) or not names or any(
+                name is not None and (not isinstance(name, str) or not name.strip() or not name.isprintable()) for name in names):
+            raise ValueError(f"{FILE}: invalid bin name set")
+    for row in data["measurements"]:
+        if "bin_names" not in row:
+            continue
+        number = row["bin_names"]
+        if (type(number) is not int or not 0 <= number < len(table)
+                or row.get("point_set") is None or len(table[number]) != len(row["counts"])):
+            raise ValueError(f"{FILE}: invalid reference to bin names")
 
 
 def read_saved(directory, plan_digest, required=False, *, read=None):
@@ -313,4 +353,5 @@ def read_saved(directory, plan_digest, required=False, *, read=None):
         raise ValueError(f"{FILE}: invalid point set or counts")
     if data["schema"] == SCHEMA and any("point_set" in row for row in data["measurements"]):
         raise ValueError(f"{FILE}: a point set needs schema 2")
+    validate_bin_names(data)
     return data
