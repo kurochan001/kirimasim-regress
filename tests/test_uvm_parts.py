@@ -18,6 +18,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from kirimasim_regress import cli  # noqa: E402
+from kirimasim_regress.plan.model import digest  # noqa: E402
+from kirimasim_regress.report import explicit_plan  # noqa: E402
 
 PARTS = ("sim", "evidence", "formal")
 PLAN = """[plan]
@@ -146,6 +148,12 @@ class PartTests(unittest.TestCase):
             out = self.night / name
             if name == "evidence":
                 shutil.copytree(self.sim, out)
+            plan = load(out / "plan.json")
+            plan["item"][0]["test"][0]["seeds"] = list(range(size))
+            save(out / "plan.json", plan)
+            meta = load(out / "regression.json")
+            meta["plan"]["digest"] = digest(explicit_plan(out / "plan.json").model)
+            save(out / "regression.json", meta)
             rows = []
             for seed in range(size):
                 failing = seed < failures
@@ -241,7 +249,8 @@ class PartTests(unittest.TestCase):
             with self.subTest(directory=row["directory"]):
                 path.write_text(json.dumps(row) + "\n")
                 self.rejected()
-        for row in (dict(self.primary, **{"class": "pass"}), dict(self.diagnostic, seed=42),
+        for row in (dict(self.primary, item="other"), dict(self.primary, seed=42, directory="runs/probe/42/attempt-1"),
+                    dict(self.primary, **{"class": "pass"}), dict(self.diagnostic, seed=42),
                     dict(self.diagnostic, directory=self.primary["directory"])):
             path.write_text(json.dumps(self.primary) + "\n" + json.dumps(row) + "\n" if row["wave"] else
                             json.dumps(row) + "\n")
@@ -301,3 +310,89 @@ class PartTests(unittest.TestCase):
         self.assertEqual(sim["triage"]["earlier"], [])
         (self.night / "summary.json").unlink()
         self.assertEqual(self.parts(status=1)["state"], "missing")
+
+    def test_a_result_cannot_select_another_attempt_from_the_summary(self):
+        doc = load(self.night / "summary.json")
+        entry = {key: self.primary[key] for key in ("item", "test", "seed", "attempt")}
+        entry.update(part="sim", result="fail", log="sim/" + self.primary["directory"] + "/output.log")
+        doc["failures"] = [entry]
+        save(self.night / "summary.json", doc)
+        self.parts()
+        for key, value in (("log", "sim/../outside"), ("part", "formal"), ("seed", 82), ("attempt", 2)):
+            with self.subTest(field=key):
+                save(self.night / "summary.json", dict(doc, failures=[{**entry, key: value}]))
+                self.rejected()
+
+    def test_keep_a_build_in_the_totals_and_out_of_the_repeated_test(self):
+        # Save a plan that declares a build. Give its job a distinct directory.
+        path = self.sim / "plan.json"
+        doc = load(path)
+        doc["build"] = [{"name": "bus", "simulator": "kirimasim", "top": "bus", "sources": ["bus.sv"]}]
+        save(path, doc)
+        meta = load(self.sim / "regression.json")
+        meta["plan"]["digest"] = digest(explicit_plan(path).model)
+        save(self.sim / "regression.json", meta)
+        folder = self.sim / "builds/bus"
+        folder.mkdir(parents=True)
+        (folder / "output.log").touch()
+        row = dict(self.primary, kind="build", item="build", test="bus", seed=None, directory="builds/bus")
+        save(self.sim / "results.jsonl", row)
+        summary(self.night, "sim")
+        sim = self.parts()["parts"][0]
+        self.assertEqual((sim["jobs"], len(sim["triage"]["groups"]), sim["diagnostics"]), (1, 1, []))
+
+    def test_coverage_and_legacy_evidence_never_follow_links(self):
+        external = self.root / "outside"
+        external.mkdir()
+        target = self.sim / "coverage"
+        if target.exists():
+            target.rename(self.root / "backup")
+        target.symlink_to(external, target_is_directory=True)
+        self.rejected()
+        target.unlink()
+        row = dict(self.primary)
+        row.pop("simulator_error", None)
+        row.pop("first_error_case", None)
+        save(self.sim / "results.jsonl", row)
+        result = self.sim / row["directory"] / "result.json"
+        save(result, {"schema": "kirimasim.result/1", "exit_code": 1, "first_error": {"message": "a missed request"}})
+        expected = self.invoke("triage", self.sim, "--json")
+        self.assertEqual(self.parts()["parts"][0]["triage"], json.loads(expected[1]))
+        result.rename(external / "result.json")
+        result.symlink_to(external / "result.json")
+        self.rejected()
+
+    def test_absolute_and_relative_parent_links_and_non_regular_inputs(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.night, target_is_directory=True)
+        self.rejected("--earlier", alias)
+        self.rejected("--earlier", self.night / ".." / self.night.name)
+        file = self.sim / "results.jsonl"
+        file.unlink()
+        os.mkfifo(file)
+        self.rejected()
+
+    def test_summary_and_saved_records_require_a_single_identity(self):
+        for filename in ("regression.json", "plan.json", "results.jsonl"):
+            path = self.sim / filename
+            data = path.read_bytes()
+            path.write_bytes(data.replace(b"{", b'{"duplicate":1,"duplicate":2,', 1))
+            self.rejected()
+            path.write_bytes(data)
+        path = self.night / "summary.json"
+        source = load(path)
+        for key in ("results_sha256", "plan_digest"):
+            saved = load(path)
+            saved["parts"]["sim"][key] = "0" * 64
+            save(path, saved)
+            self.rejected()
+            save(path, source)
+
+    def test_equal_digest_is_not_enough_when_a_reference_has_another_name(self):
+        prior = self.root / "prior"
+        prior.mkdir()
+        shutil.copytree(self.sim, prior / "evidence")
+        summary(prior, "evidence")
+        sim = self.parts("--earlier", prior)["parts"][0]
+        self.assertEqual(sim["triage"]["earlier"], [])
+        self.assertIn("reason", sim["earlier"][0])
