@@ -520,17 +520,23 @@ first_error_pattern = "^different line$"
         (self.root / "scripts" / "orphan.py").write_text(textwrap.dedent("""
             import pathlib, signal, subprocess, sys, time
             signal.signal(signal.SIGINT, signal.SIG_IGN)
-            session = sys.argv[1] == "session"
-            log = None if session else subprocess.DEVNULL
+            assert sys.stdin.buffer.read(1) == b""
+            mode = sys.argv[1]
+            session = mode in ("session", "redirect", "stop", "interrupt")
+            log = None if mode == "session" else subprocess.DEVNULL
             env = {} if sys.platform == "darwin" else None
             child = subprocess.Popen(["/bin/sleep", "25"], env=env, start_new_session=session, stdout=log, stderr=log)
             pathlib.Path("child.pid").write_text(str(child.pid))
-            if sys.argv[1] == "wait":
+            if mode in ("wait", "stop", "interrupt"):
                 signal.signal(signal.SIGINT, signal.SIG_DFL)
                 time.sleep(25)
         """), encoding="utf-8")
         (self.root / "scripts" / "later.py").write_text("print(123)\n", encoding="utf-8")
-        for mode in ("exit", "wait", "session"):
+        other = subprocess.Popen(["/bin/sleep", "90"], start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(other.wait, timeout=5)
+        self.addCleanup(other.kill)
+        for mode in ("exit", "wait", "session", "redirect", "stop", "interrupt"):
             with self.subTest(mode=mode):
                 plan = self.plan(f"""
 [plan]
@@ -550,20 +556,38 @@ timeout = "10s"
                 out = self.root / mode
                 pids = self.root / "child.pid"
                 try:
-                    code, _, _ = self.run_cli("run", plan, "--out", out, "-j", 1)
+                    args = ["run", str(plan), "--out", str(out), "-j", "1"]
+                    if mode == "interrupt":
+                        env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+                        with subprocess.Popen([sys.executable, "-m", "kirimasim_regress", *args], cwd=self.root,
+                                              env=env, stdout=subprocess.DEVNULL) as tool:
+                            for _ in range(120):
+                                if pids.is_file() and pids.stat().st_size:
+                                    break
+                                time.sleep(0.02)
+                            tool.send_signal(signal.SIGINT)
+                            code = tool.wait(timeout=20)
+                        self.assertEqual(code, 130)
+                    else:
+                        code, _, _ = self.run_cli(*args)
+                    self.assertIsNone(other.poll(), "cleanup hit an unrelated session")
                     pid = int(pids.read_text())
                     record = json.loads((out / "regression.json").read_text(encoding="utf-8"))
                     rows = self.results(out)
                     if sys.platform == "darwin":
                         self.assertTrue(alive(pid))
-                        self.assertEqual(code, 1)
+                        self.assertEqual(code, 130 if mode == "interrupt" else 1)
                         self.assertTrue(record["cleanup_error"])
                         self.assertFalse(record["finished"])
-                        self.assertEqual((rows[-1]["test"], rows[-1]["reason"]), ("later", "cleanup error"))
+                        why = "interrupted" if mode == "interrupt" else "cleanup error"
+                        self.assertEqual((rows[-1]["test"], rows[-1]["reason"]), ("later", why))
                     else:
                         self.assertFalse(alive(pid))
                         self.assertFalse(record["cleanup_error"])
-                        self.assertEqual((rows[-1]["test"], rows[-1]["class"]), ("later", "pass"))
+                        if mode == "interrupt":
+                            self.assertEqual(rows[-1]["reason"], "interrupted")
+                        else:
+                            self.assertEqual((rows[-1]["test"], rows[-1]["class"]), ("later", "pass"))
                 finally:
                     if pids.exists():
                         pid = int(pids.read_text())
