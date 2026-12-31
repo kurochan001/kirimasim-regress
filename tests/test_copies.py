@@ -138,6 +138,43 @@ class CopyTests(unittest.TestCase):
                 self.assertEqual((folder / "plan.toml").read_text(encoding="utf-8"), path.read_text(encoding="utf-8"))
                 self.assertEqual(dump(again.model), dump(model))
 
+    @needs_openpyxl
+    def test_a_blank_cell_cannot_clear_inherited_runner_arguments(self):
+        plan, out = self.root / "waves.toml", self.root / "copy.xlsx"
+        template = """[plan]
+name = "waveform"
+[defaults]
+{defaults}
+[[item]]
+id = "A"
+title = "One runner"
+[[item.test]]
+name = "probe"
+script = "runner.py"
+{override}
+"""
+        for key in ("args", "wave_arg"):
+            default = f'{key} = ["--waves"]'
+            for headings in ("en", "ja"):
+                with self.subTest(key=key, headings=headings):
+                    out.write_bytes(b"earlier workbook")
+                    plan.write_text(template.format(defaults=default, override=f"{key} = []"), encoding="utf-8")
+                    code, _, error = self.cli("plan", "export", plan, "--xlsx", out, "--headings", headings)
+                    self.assertEqual(code, 2)
+                    self.assertIn(f"test probe: {key}", error)
+                    self.assertIn("defaults", error)
+                    self.assertEqual(out.read_bytes(), b"earlier workbook")
+                    self.assertFalse(list(self.root.glob("*.tmp.xlsx")))
+            for defaults, override, expected in ((default, "", ["--waves"]), (default, f'{key} = ["--trace"]', ["--trace"]),
+                                                 ("", f"{key} = []", [])):
+                with self.subTest(key=key, override=override):
+                    plan.write_text(template.format(defaults=defaults, override=override), encoding="utf-8")
+                    code, _, error = self.cli("plan", "export", plan, "--xlsx", out)
+                    self.assertEqual(code, 0, error)
+                    model = self.read(out).model
+                    test = model["item"][0]["test"][0]
+                    self.assertEqual(test.get(key, model["defaults"].get(key, [])), expected)
+
     def test_values_that_the_generic_layout_cannot_hold(self):
         model = self.source().model
         model["item"][0]["test"][0]["env"] = {"X": "1"}
