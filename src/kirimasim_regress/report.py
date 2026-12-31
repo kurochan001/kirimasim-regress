@@ -49,28 +49,28 @@ def provenance(commit, ci_run):
     return {"commit": commit.lower(), "ci_run": ci_run}
 
 
-def explicit_plan(path, mapping=None):
+def explicit_plan(path, mapping=None, *, content=None):
     problems = Problems()
-    plan = read_plan(path, problems, mapping)
+    plan = read_plan(path, problems, mapping, content=content)
     check_model(plan, problems)
     if problems.errors:
         raise ValueError("\n".join(str(p) for p in problems.errors))
     return plan
 
 
-def load_plan(directory, recorded, source, mapping, generic, template):
+def load_plan(directory, recorded, source, mapping, generic, template, *, content=None):
     snapshot = directory / "plan.json"
     original = Path(recorded["file"]).suffix.lower() == ".xlsx"
     copying = original and not generic and template is None
     if copying and (source is None or source.suffix.lower() != ".xlsx"):
         raise ValueError("use --plan with the original workbook, or give --generic")
-    if source is None and not snapshot.is_file():
+    if content is None and source is None and not snapshot.is_file():
         raise ValueError("this run has no plan.json; give the matching plan with --plan")
     if mapping and source is None:
         raise ValueError("--map requires --plan")
     if copying and recorded.get("mapping_sha256") and mapping is None:
         raise ValueError("give the run's external workbook mapping with --map")
-    plan = explicit_plan(source or snapshot, mapping)
+    plan = explicit_plan(source or snapshot, mapping, content=content)
     if copying and plan.file_sha256 != recorded["sha256"]:
         raise ValueError("the workbook's SHA-256 differs from the regression")
     if copying and recorded.get("mapping_sha256") not in (None, plan.mapping_sha256):
@@ -81,35 +81,39 @@ def load_plan(directory, recorded, source, mapping, generic, template):
 
 
 def read_results(path, finished):
-    seen = set()
     if not path.exists() and not finished:
         return
     with path.open(encoding="utf-8") as stream:
-        for number, line in enumerate(stream, 1):
-            try:
-                row = json.loads(line)
-                if row["schema"] != "kirimasim-regress.results/1":
-                    raise ValueError("unknown results schema")
-                kind, item, test, seed, attempt = (row[key] for key in ("kind", "item", "test", "seed", "attempt"))
-                if (kind not in ("test", "build") or not isinstance(item, str) or not isinstance(test, str)
-                    or (seed is not None and type(seed) is not int) or type(attempt) is not int or attempt < 1
-                    or row["class"] not in ("pass", *ORDER)
-                    or any(type(row[key]) is not bool for key in ("known", "wave"))
-                    or any(not isinstance(row[key], str) for key in ("first_error", "reason"))
-                    or any(row.get(key) is not None and not isinstance(row[key], str)
-                           for key in ("known_issue", "waveform"))
-                    or not first_errors.valid(row)
-                    or not isinstance(row["command"], list) or any(not isinstance(word, str) for word in row["command"])
-                    or (row["directory"] is not None and not isinstance(row["directory"], str))
-                    or (row["known"] and row["class"] != "fail")):
-                    raise ValueError("invalid result fields")
-                key = (kind, item, test, seed, attempt)
-                if key in seen:
-                    raise ValueError("duplicate attempt")
-                seen.add(key)
-            except (ValueError, TypeError, KeyError) as error:
-                raise ValueError(f"{path.name}:{number}: {error}") from None
-            yield row
+        yield from result_rows(path.name, stream)
+
+
+def result_rows(name, stream, *, parse=json.loads):
+    seen = set()
+    for number, line in enumerate(stream, 1):
+        try:
+            row = parse(line)
+            if row["schema"] != "kirimasim-regress.results/1":
+                raise ValueError("unknown results schema")
+            kind, item, test, seed, attempt = (row[key] for key in ("kind", "item", "test", "seed", "attempt"))
+            if (kind not in ("test", "build") or not isinstance(item, str) or not isinstance(test, str)
+                or (seed is not None and type(seed) is not int) or type(attempt) is not int or attempt < 1
+                or row["class"] not in ("pass", *ORDER)
+                or any(type(row[key]) is not bool for key in ("known", "wave"))
+                or any(not isinstance(row[key], str) for key in ("first_error", "reason"))
+                or any(row.get(key) is not None and not isinstance(row[key], str)
+                       for key in ("known_issue", "waveform"))
+                or not first_errors.valid(row)
+                or not isinstance(row["command"], list) or any(not isinstance(word, str) for word in row["command"])
+                or (row["directory"] is not None and not isinstance(row["directory"], str))
+                or (row["known"] and row["class"] != "fail")):
+                raise ValueError("invalid result fields")
+            key = (kind, item, test, seed, attempt)
+            if key in seen:
+                raise ValueError("duplicate attempt")
+            seen.add(key)
+        except (ValueError, TypeError, KeyError) as error:
+            raise ValueError(f"{name}:{number}: {error}") from None
+        yield row
 
 
 def result_label(row):

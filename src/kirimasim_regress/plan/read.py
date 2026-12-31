@@ -515,7 +515,7 @@ def csv_sheets(path, content, problems, encoding):
     return sheets
 
 
-def read_plan(path, problems, mapping_path=None, encoding=None):
+def read_plan(path, problems, mapping_path=None, encoding=None, *, content=None):
     """Read the plan at path; record each problem; return the Plan, whose model may be partial."""
     path = Path(path)
     plan = Plan(path)
@@ -523,10 +523,11 @@ def read_plan(path, problems, mapping_path=None, encoding=None):
     if suffix not in FORMATS:
         problems.error(Place(path.name), f"a plan is a file ending in {', '.join(FORMATS)}")
         return plan
-    if not path.is_file():
-        problems.error(Place(path.name), "the plan does not exist")
-        return plan
-    content = path.read_bytes()
+    if content is None:
+        if not path.is_file():
+            problems.error(Place(path.name), "the plan does not exist")
+            return plan
+        content = path.read_bytes()
     plan.file_sha256 = hashlib.sha256(content).hexdigest()
     if suffix in (".toml", ".json"):
         try:

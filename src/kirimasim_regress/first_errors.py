@@ -48,6 +48,10 @@ def from_root(file, directory, root):
 def simulator_error(attempt, root=None):
     """The simulator's first error, or None when the simulator itself did not fail."""
     name, result = result_file(Path(attempt).resolve())
+    return from_result(result, name, attempt, root)
+
+
+def from_result(result, name, attempt=None, root=None):
     if result is None or result.get("exit_code") == 0:
         return None
     first = result.get("first_error")

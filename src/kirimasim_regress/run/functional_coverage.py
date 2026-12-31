@@ -11,7 +11,7 @@ import re
 from kirimasim_regress.plan.log_goals import goal_specs, relative_path
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.run import kirimasim_coverage
-from kirimasim_regress.run.log_coverage import STATES, VERDICTS, file_inside, scopes
+from kirimasim_regress.run.log_coverage import STATES, saved_document, VERDICTS, file_inside, scopes
 from kirimasim_regress.run.rtl_counters import code_points
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge, functional_points
 
@@ -274,11 +274,10 @@ def valid_point_sets(data, own_fields):
                and all(type(count) is int and count >= 0 for count in row["counts"]) for row in rows if "point_set" in row)
 
 
-def read_saved(directory, plan_digest, required=False):
-    path = directory / FILE
-    if not path.exists() and not required:
+def read_saved(directory, plan_digest, required=False, *, read=None):
+    data = saved_document(directory, FILE, required, read)
+    if data is None:
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or data.get("schema") not in (SCHEMA, POINT_SET_SCHEMA) or data.get("kind") != "functional"
         or data.get("plan_digest") != plan_digest or any(type(data.get(key)) is not bool for key in ("partial", "interrupted"))
         or any(not isinstance(data.get(key), list) for key in ("goals", "measurements", "observations"))):

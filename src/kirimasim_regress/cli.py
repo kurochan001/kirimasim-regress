@@ -22,6 +22,7 @@ from kirimasim_regress import config
 from kirimasim_regress import failure_signatures
 from kirimasim_regress import history
 from kirimasim_regress import seed_advice
+from kirimasim_regress import uvm_parts
 from kirimasim_regress import viewer
 from kirimasim_regress import waveforms
 from kirimasim_regress.plan import export as copies
@@ -118,6 +119,7 @@ def parser():
     seeds.add_argument("--json", action="store_true", help="write the structured seed advice")
     triage = commands.add_parser("triage", help="group the first errors of saved failures")
     triage.add_argument("directory", type=Path)
+    triage.add_argument("--parts", action="store_true", help="read a UVM template parent and group each part separately")
     triage.add_argument("--earlier", type=Path, action="append", default=[], help="also look for the first occurrence here")
     triage.add_argument("--json", action="store_true", help="write structured failure groups")
     wave_diff = commands.add_parser("wave-diff", help="find the first observed difference in two VCD or FST waveforms")
@@ -454,7 +456,10 @@ def seeds(args):
 
 def triage(args):
     try:
-        found = history.triage(args.directory, args.earlier)
+        if args.parts:
+            found, status = uvm_parts.triage(args.directory, args.earlier)
+        else:
+            found, status = history.triage(args.directory, args.earlier), 0
     except (KeyError, TypeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
@@ -464,8 +469,9 @@ def triage(args):
     if args.json:
         print(json.dumps(found, ensure_ascii=False, indent=2))
     else:
-        print("\n".join(failure_signatures.describe(found)))
-    return 0
+        describe = uvm_parts.describe if args.parts else failure_signatures.describe
+        print("\n".join(describe(found)))
+    return status
 
 
 def wave_diff(args):

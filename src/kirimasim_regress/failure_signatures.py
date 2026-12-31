@@ -160,7 +160,7 @@ def add_sheet(sections, groups, occupied=()):
     return {**sections, sheet: sheet_rows(groups)}
 
 
-def describe(triage):
+def describe(triage, *, prefix=""):
     groups = triage["groups"]
     lines = [f"{len(groups)} failure group{'' if len(groups) == 1 else 's'} in {triage['regression']['directory']}"]
     for group in groups:
@@ -171,7 +171,7 @@ def describe(triage):
                   f"  First observed {first['time'] or 'at an unrecorded time'} in {first['directory']}",
                   f"  {sample['item']} / {sample['test']} / {seed} / attempt {sample['attempt']}"]
         if sample["log"]:
-            lines.append(f"  {sample['log']}")
+            lines.append(f"  {prefix}{sample['log']}")
         if sample["simulator_error"]:
             lines.append(f"  Simulator: {sample['simulator_error']}")
         if group["positions"]:

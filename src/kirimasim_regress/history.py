@@ -32,14 +32,17 @@ class Snapshot:
     results_sha256: str
 
 
-def read_snapshot(directory):
-    metadata = json.loads((directory / "regression.json").read_text(encoding="utf-8"))
+def read_snapshot(directory, *, saved=None):
+    """A parent reader supplies files pinned to a child directory descriptor."""
+    metadata = (saved.document("regression.json") if saved else
+                json.loads((directory / "regression.json").read_text(encoding="utf-8")))
     if (not isinstance(metadata, dict) or metadata.get("schema") != "kirimasim-regress.regression/1"
         or any(type(metadata.get(key)) is not bool for key in ("finished", "interrupted"))
         or not isinstance(metadata.get("simulators", {}), dict) or not isinstance(metadata.get("selection"), dict)
         or type(metadata["selection"].get("not_selected")) is not int or metadata["selection"]["not_selected"] < 0):
         raise ValueError(f"{directory.name}: invalid saved regression metadata")
-    original, _ = load_plan(directory, metadata["plan"], None, None, True, None)
+    content = saved.content("plan.json") if saved else None
+    original, _ = load_plan(directory, metadata["plan"], None, None, True, None, content=content)
     digest = metadata["plan"]["digest"]
     provenance = metadata.get("provenance") or {}
     if not isinstance(provenance, dict):
@@ -48,8 +51,12 @@ def read_snapshot(directory):
                "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
     primary, diagnostics, builds = {}, [], []
-    results_sha256 = sha256(directory / "results.jsonl")
-    for row in read_results(directory / "results.jsonl", metadata["finished"]):
+    if saved:
+        results_sha256, rows = saved.results(original.model)
+    else:
+        results_sha256 = sha256(directory / "results.jsonl")
+        rows = read_results(directory / "results.jsonl", metadata["finished"])
+    for row in rows:
         if row["kind"] != "test":
             builds.append(row)
             continue
@@ -57,7 +64,8 @@ def read_snapshot(directory):
             diagnostics.append(row)
         elif row["attempt"] == 1:
             primary[attempt_identity(row)] = row
-    coverage = {name: reader.read_saved(directory, digest, required=metadata.get(flag) is True and metadata["finished"])
+    coverage = {name: reader.read_saved(directory, digest, required=metadata.get(flag) is True and metadata["finished"],
+                                        read=saved.document if saved else None)
                 for name, flag, reader in (("log", "log_coverage", log_coverage),
                                            ("functional", "functional_coverage", functional_coverage),
                                            ("code", "code_coverage", code_coverage))}
@@ -76,15 +84,20 @@ def named(place, snapshot):
 
 
 def triage(directory, earlier):
-    snapshot = read_snapshot(directory)
+    return triage_snapshots(directory, read_snapshot(directory), ((path, read_snapshot(path)) for path in earlier))
+
+
+def check_reference(path, start, earlier):
+    if start and earlier and failure_signatures.time_key(earlier) > failure_signatures.time_key(start):
+        raise ValueError(f"{path.name}: the reference regression started later than the current one")
+
+
+def triage_snapshots(directory, snapshot, earlier):
     current = failure_signatures.location(directory, snapshot.metadata)
     previous, sources = [], []
-    for path in earlier:
-        previous_snapshot = read_snapshot(path)
+    for path, previous_snapshot in earlier:
         source = failure_signatures.location(path, previous_snapshot.metadata)
-        if (current["start"] and source["start"] and
-            failure_signatures.time_key(source["start"]) > failure_signatures.time_key(current["start"])):
-            raise ValueError(f"{path.name}: the reference regression started later than the current one")
+        check_reference(path, current["start"], source["start"])
         previous.append((source, [*previous_snapshot.builds, *previous_snapshot.primary.values()]))
         sources.append(named(source, previous_snapshot))
     groups = failure_signatures.group_failures(snapshot.model, [*snapshot.builds, *snapshot.primary.values()],

@@ -4,13 +4,12 @@
 """Collect, exclude and judge native code points by their declared coverage build."""
 
 from collections import defaultdict
-import json
 
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.run import kirimasim_coverage
 from kirimasim_regress.run.functional_coverage import kirimasim_builds, measure, observe, point_rows, saved_points, valid_point_sets
-from kirimasim_regress.run.log_coverage import STATES
+from kirimasim_regress.run.log_coverage import STATES, saved_document
 from kirimasim_regress.run.rtl_counters import matching_exclusions, merge_code, score
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge
 
@@ -199,11 +198,10 @@ def has_blocking_goal(data):
     return any(goal["status"] != "reached" for goal in (data or {}).get("goals", []))
 
 
-def read_saved(directory, plan_digest, required=False):
-    path = directory / FILE
-    if not path.exists() and not required:
+def read_saved(directory, plan_digest, required=False, *, read=None):
+    data = saved_document(directory, FILE, required, read)
+    if data is None:
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
     if (not isinstance(data, dict) or data.get("schema") not in (SCHEMA, POINT_SET_SCHEMA) or data.get("kind") != "code"
         or data.get("plan_digest") != plan_digest or any(type(data.get(key)) is not bool for key in ("partial", "interrupted"))
         or any(not isinstance(data.get(key), list) for key in ("goals", "measurements", "observations", "unselected_builds"))):

@@ -223,11 +223,23 @@ def collect(model, attempts, directory, simulators, partial, interrupted):
     return data
 
 
-def read_saved(directory, plan_digest, required=False):
-    path = directory / FILE
+def saved_document(directory, name, required, read):
+    """Parent triage supplies its descriptor-relative reader for all three coverage files."""
+    if read is not None:
+        return read(name, required)
+    path = directory / name
     if not path.exists() and not required:
         return None
-    found = json.loads(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data is None:
+        raise ValueError(f"{name}: expected a saved coverage object")
+    return data
+
+
+def read_saved(directory, plan_digest, required=False, *, read=None):
+    found = saved_document(directory, FILE, required, read)
+    if found is None:
+        return None
     if (not isinstance(found, dict) or found.get("schema") != SCHEMA or found.get("kind") != "log"
         or found.get("plan_digest") != plan_digest
         or any(type(found.get(key)) is not bool for key in ("partial", "interrupted"))
