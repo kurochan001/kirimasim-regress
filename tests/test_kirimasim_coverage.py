@@ -69,6 +69,23 @@ cases = []
 for configuration, case, kind in (("small", "run", "functional"), ("small", "fault", "diagnostic")):
     hits = [1, 1] if kind == "diagnostic" else [int(not second), int(second)]
     instances, points = [instance(0)], bins(0, hits, default=3)
+    if args.problem.startswith("names"):
+        if args.problem == "names-twice":
+            instances = [instance(0, name="read"), instance(1, name="write")]
+            points += bins(1, hits)
+        for row in points:
+            if kind == "diagnostic":
+                row["name"] = "ignore"
+            elif args.problem == "names-mixed" and second:
+                continue
+            elif args.problem == "names-disagree" and second and row["bin"] == 1:
+                row["name"] = "busy"
+            elif args.problem == "names-same":
+                row["name"] = "shared"
+            elif args.problem == "names-text":
+                row["name"] = "=top|signal"
+            else:
+                row["name"] = ("empty", "full", "other")[row["bin"]]
     if args.problem == "instances":
         instances.append(instance(1))
         points += bins(1, hits)
@@ -260,6 +277,89 @@ class RegressionTests(unittest.TestCase):
         note = "top.watch::seen: only the order of construction tells its 2 instances apart. Give each an option.name"
         self.assertEqual({tuple(row["notes"]) for row in evidence["measurements"]}, {(note,)})
         self.assertIn(note, (directory / "summary.md").read_text(encoding="utf-8"))
+
+    def test_names_identify_the_missed_bin_without_changing_the_counts(self):
+        plain, status, old = self.regress("plain")
+        self.assertNotIn("bin_name_sets", old)
+        run, code, data = self.regress("new", "names")
+        self.assertEqual((status, old["goals"], old["point_sets"]), (code, data["goals"], data["point_sets"]))
+        self.assertEqual(data["bin_name_sets"], [["empty", "full", "other", None, None]])
+        self.assertEqual([m["bin_names"] for m in data["measurements"]], [0, 0, 0])
+        first = data["measurements"][0]
+        self.assertEqual(first["counts"][:3], [1, 1, 6])
+        self.assertFalse(data["point_sets"][first["point_set"]][2]["counted"])
+        self.assertEqual((data["goals"][0]["counted"], data["goals"][0]["total"]), (2, 2))
+        contents = (run / "summary.md").read_text()
+        for index, label in enumerate(("empty", "full")):
+            self.assertIn(f"top.watch::seen.value[{index}] ({label})", contents)
+        self.assertNotIn("(other)", contents)
+        for file in run.rglob("out/*.json"):
+            file.unlink()
+        result, _, error = self.invoke("report", run)
+        self.assertEqual(result, 0, error)
+        book = load_workbook(run / "report.xlsx", read_only=True)
+        self.addCleanup(book.close)
+        rows = list(book["Functional coverage"].values)
+        start = next(i for i, line in enumerate(rows) if "Unreached point" in line)
+        self.assertEqual(rows[start][8], "Bin name")
+        self.assertEqual([(row[3], row[8]) for row in rows[start + 1:]],
+                         [("top.never", None), ("top.watch::seen.value[1]", "full"), ("top.watch::seen.value[0]", "empty")])
+        self.assertEqual(self.invoke("report", plain)[0], 0)
+
+    def test_names_are_local_to_a_scope_and_never_select_a_point(self):
+        mixed, _, data = self.regress("mixed", "names-mixed")
+        aggregate, one, two = data["measurements"]
+        names = data["bin_name_sets"]
+        self.assertEqual(names[aggregate["bin_names"]], names[one["bin_names"]])
+        self.assertNotIn("bin_names", two)
+        self.assertNotIn("ignore", (mixed / FILE).read_text())
+        changed, _, data = self.regress("conflict", "names-disagree")
+        aggregate, one, two = data["measurements"]
+        names = data["bin_name_sets"]
+        self.assertEqual(names[aggregate["bin_names"]][:2], ["empty", None])
+        self.assertEqual([names[m["bin_names"]][1] for m in (one, two)], ["full", "busy"])
+        self.assertEqual(len(data["point_sets"]), 1)
+        self.assertEqual(self.goals(data)[("group", "top.watch::seen", None)], ("reached", 2, 2))
+        for entry in ("value[0] (empty)", "value[1] (full)", "top.never"):
+            self.assertIn(entry, (changed / "summary.md").read_text())
+
+    def test_the_ordinal_and_the_instance_survive_repeated_names(self):
+        run, _, data = self.regress("twice", "names-twice")
+        md = (run / "summary.md").read_text()
+        for instance in ("read", "write"):
+            self.assertIn(f"top.watch::seen#{instance}.value[1] (full)", md)
+        self.assertEqual(self.goals(data)[("group", "top.watch::seen", None)], ("reached", 4, 4))
+        run, _, _ = self.regress("same", "names-same")
+        for ordinal in (0, 1):
+            self.assertIn(f"top.watch::seen.value[{ordinal}] (shared)", (run / "summary.md").read_text())
+
+    def test_a_bin_name_cannot_change_a_comparison_or_seed_advice(self):
+        plan = "\n".join(line for line in PLAN.splitlines() if 'over = "run"' not in line and "top.never" not in line)
+        first, _, _ = self.regress("plain", plan=plan)
+        later, _, _ = self.regress("pretty", "names", plan=plan)
+
+        def read(*args):
+            code, out, error = self.invoke(*args, "--json")
+            self.assertEqual(code, 0, error)
+            return json.loads(out)
+
+        self.assertEqual(read("diff", first, first)["coverage"], read("diff", first, later)["coverage"])
+        advice, renamed = read("seeds", first), read("seeds", later)
+        for key in ("ranked", "candidate"):
+            self.assertEqual(advice[key], renamed[key])
+
+    def test_invalid_saved_bin_name_references_are_refused(self):
+        directory, _, original = self.regress("broken", "names")
+        for invalid in (True, -1, 3, None, "0"):
+            with self.subTest(invalid=invalid):
+                data = json.loads(json.dumps(original))
+                data["measurements"][0]["bin_names"] = invalid
+                (directory / FILE).write_text(json.dumps(data))
+                self.assertIn(FILE, self.invoke("report", directory)[2])
+        for invalid in ([], [None], [["too short"]], [[1] * 5], ["label"]):
+            with self.subTest(table=invalid):
+                (directory / FILE).write_text(json.dumps(dict(original, bin_name_sets=invalid)))
+                self.assertIn(FILE, self.invoke("report", directory)[2])
 
     def test_damaged_counts_are_refused(self):
         directory, _, evidence = self.regress("damaged")
