@@ -53,7 +53,7 @@ class CommandTests(unittest.TestCase):
         project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(project["project"]["scripts"], {"kirimasim-regress": "kirimasim_regress.cli:main"})
         self.assertEqual(project["project"]["license"], "Apache-2.0 WITH LLVM-exception")
-        self.assertEqual(project["project"]["requires-python"], ">=3.11")
+        self.assertEqual(project["project"]["requires-python"], ">=3.12")
         self.assertEqual(project["project"]["dependencies"], ["openpyxl>=3.1.5,<3.2"])
         self.assertEqual(project["tool"]["setuptools"]["dynamic"]["version"],
                          {"attr": "kirimasim_regress.__version__"})
