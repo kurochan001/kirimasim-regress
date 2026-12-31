@@ -226,8 +226,12 @@ name = "failed"
 script = "fail.py"
 """)
         out = self.root / "out"
-        self.assertEqual(self.run_cli("run", plan, "--out", out)[0], 1)
-        rows = {r["test"]: r for r in self.results(out)}
+        self.assertEqual(self.run_cli("run", plan, "--out", out, "--wave-rerun")[0], 1)
+        results = self.results(out)
+        self.assertCountEqual([(r["test"], r["attempt"], r["class"]) for r in results],
+                              [("missing", 1, "error"), ("missing", 2, "error"),
+                               ("failed", 1, "fail"), ("failed", 2, "fail")])
+        rows = {r["test"]: r for r in results if r["attempt"] == 1}
         self.assertEqual((rows["missing"]["class"], rows["missing"]["exit_code"]), ("error", None))
         self.assertIn(os.strerror(errno.ENOENT), rows["missing"]["first_error"])
         self.assertEqual((rows["failed"]["class"], rows["failed"]["exit_code"]), ("fail", 1))
