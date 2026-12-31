@@ -1,6 +1,6 @@
 # FAQ
 
-[日本語](FAQ.ja.md) · [Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md)
+[Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md) · [日本語](FAQ.ja.md)
 
 [Getting started](#getting-started) · [Plan files and workbooks](#plan-files-and-workbooks) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
 
