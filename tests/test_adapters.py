@@ -164,12 +164,13 @@ class AdapterTests(unittest.TestCase):
     def test_a_build_launch_error_reaches_the_test_waiting_for_it(self):
         self.source("blocked.sv")
         (self.root / "bin" / "iverilog").chmod(0o644)
-        code, rows, _, _ = self.run_plan(self.plan("icarus", [("blocked", "")]))
+        code, rows, out, _ = self.run_plan(self.plan("icarus", [("blocked", "")]))
         self.assertEqual(code, 1)
         build, test = rows["blocked_tb/build"], rows["blocked"]
         self.assertEqual((build["class"], build["exit_code"]), ("error", None))
         self.assertIn("iverilog", build["first_error"])
-        self.assertEqual((test["class"], test["directory"]), ("error", None))
+        self.assertEqual((test["class"], test["exit_code"]), ("error", None))
+        self.assertFalse((out / test["directory"]).exists())
         self.assertEqual(test["first_error"], build["first_error"])
 
     def test_icarus_plusargs(self):

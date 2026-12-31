@@ -203,7 +203,7 @@ class RunTests(unittest.TestCase):
                 self.assertEqual(self.run_cli("report", out)[0], 0)
                 book = openpyxl.load_workbook(out / "report.xlsx", read_only=True)
                 self.addCleanup(book.close)
-                self.assertEqual({row[1]: row[3] for row in list(book[REFERENCES].values)[1:]},
+                self.assertEqual({row[0]: row[2] for row in list(book["Tests"].values)[1:]},
                                  {"A": "error", "B": "pass"})
 
     def test_a_missing_interpreter_and_an_exit_of_one_give_different_verdicts(self):
