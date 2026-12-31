@@ -108,6 +108,22 @@ script = "b.sh"
 
 The [writer](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) names the parts `sim`, `evidence` and `formal`. The sample in the editor contains 4, 1 and 1 attempt rows respectively. It omits the plan snapshots. Preserve the item, job and simulation counts independently. A template job can run two tests with their own seed, log and result, while contributing a single primary verdict. Each reader must retain the part as well as the attempt key.
 
+### D.1. Two summaries with complete plan snapshots
+
+At `445270bd3` I used the [template writer](https://github.com/kurochan001/kirimasim-uvm-template/blob/55ec4bfe2ed9bcbec9ee26702ca7c55c459ee820/scripts/regression.py) and the [editor reader](https://github.com/kurochan001/kirimasim-vscode/blob/f7f0e2f6974b804d8a077cc5a90b7245d48c4152/service/kirimasim_reader/uvm_regression.py) on copies of independent script results. Each part had its own `plan.json`, `regression.json` and `results.jsonl`. The parts reused the same test name and seeds. I used the template's `gather` and `write` with a small item verdict supplied by the fixture. The editor service read six attempts from the earlier parent and ten from the later one.
+
+| Part | Earlier jobs | Later jobs | Later attempts | Groups | Failed seeds |
+| --- | --- | --- | ---: | ---: | ---: |
+| sim | 2 passes | 1 failure, 1 pass | 3 | 1 | 1 |
+| evidence | 1 failure, 1 pass | 1 failure, 1 pass | 3 | 1 | 1 |
+| formal | 2 passes | 2 launch errors | 4 | 1 | 2 |
+
+For each part I ran the three [commands above](#working-with-todays-commands). For `diff` I compared each part with its counterpart. The later simulation of seed 7 failed first and passed on the diagnostic attempt. Its original failure stayed in the group. The two failures to launch in the formal directory produced four errors with diagnostics. Only the first two counted toward the verdict. I hashed every original file before and after reading. All hashes matched.
+
+I changed one thing at a time in fresh copies. The editor service reported `PART_UNREADABLE` for a missing results file, `SUMMARY_MISMATCH` for a changed job count and `PART_NOT_LISTED` for an existing part omitted from the summary. It rejected an unknown schema. With `finished=false` it kept the part and showed that flag. A missing plan and a swapped plan each gave exit 2 from `triage` on that part. A later reference run also gave exit 2. Keep the earlier run's actual time.
+
+The template uses fixed names. Extra `directory` fields pointing to a sibling part or outside the root had no effect on the reader. A repeated test name alone cannot identify the job. Retain the part, test, seed and attempt together. The [trial with the workbook](wave-rerun-proposal.md#counting-attempts-in-a-template-report) checks item counts separately. Not confirmed: UVM execution or formal verification in this probe. Repeat it with real per-case records and the pinned template's small plan.
+
 ### E. One database per attempt
 
 Use the directory containing the example copy named `regression`. Start with a fresh destination for `databases`.
