@@ -367,8 +367,17 @@ class Regression:
         run.log = open(run.directory / "output.log", "wb")
         run.start = now()
         run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
-        run.process = subprocess.Popen(run.command, cwd=self.job_cwd(run), env=env, stdin=subprocess.DEVNULL,
-                                       stdout=run.log, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            run.process = subprocess.Popen(run.command, cwd=self.job_cwd(run), env=env, stdin=subprocess.DEVNULL,
+                                           stdout=run.log, stderr=subprocess.STDOUT, start_new_session=True)
+        except OSError as error:
+            run.end = now()
+            run.first_error = str(error)
+            with run.log:
+                run.log.write((run.first_error + "\n").encode("utf-8", errors="replace"))
+            self.classify_finished(run, "error", "launch error")
+            return False
+        return True
 
     def stop(self, run):
         if not end_job(run.process, run.mark, self.grace):
@@ -619,7 +628,9 @@ class Regression:
         while pending or self.running:
             while pending and not self.interrupted and not self.cleanup_failed and pending[0].cpus <= free:
                 run = pending.popleft()
-                self.start(run)
+                if not self.start(run):
+                    self.queue_diagnostic(run, pending)
+                    continue
                 self.running.append(run)
                 free -= run.cpus
             for run in list(self.running):
