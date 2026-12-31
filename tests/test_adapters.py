@@ -173,6 +173,12 @@ class AdapterTests(unittest.TestCase):
         self.assertFalse((out / test["directory"]).exists())
         self.assertEqual(test["first_error"], build["first_error"])
 
+    def test_wave_rerun_warning_only_applies_to_scripts(self):
+        self.source("finish.sv")
+        code, _, _, text = self.run_plan(self.plan("icarus", [("finish", "")]), "--wave-rerun")
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("wave_arg", text)
+
     def test_icarus_plusargs(self):
         self.source("args.sv")
         code, rows, out, _ = self.run_plan(self.plan("icarus", [("args", '  seeds = [7]\n  params = { MODE = 3 }\n')],

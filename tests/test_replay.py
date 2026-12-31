@@ -115,6 +115,31 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual(tests["beta"][3], str(self.beta))
         self.assertEqual(tests["skipped"][2], "not selected")
 
+    def test_wave_rerun_warning_uses_replayable_tests_of_the_saved_plan(self):
+        earlier = self.root / "without-waves"
+        plan = self.plan.read_text().replace('wave_arg = ["--wave"]', "")
+        self.plan.write_text(plan + """
+[[item.test]]
+name = "green"
+script = "runner.py"
+seeds = 1
+args = ["-1"]
+""")
+        status, _, _ = self.invoke("run", self.plan, "--out", earlier, "--random-seeds", "--master-seed", 29)
+        self.assertEqual(status, 1)
+        self.plan.unlink()
+        status, _, error = self.invoke("run", "--rerun", earlier, "--root", self.root, "--wave-rerun",
+                                       "--list", "--test", "alpha", "--test", "green")
+        self.assertEqual(status, 0, error)
+        warnings = [line for line in error.splitlines() if "--wave-rerun" in line]
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("warning: alpha: --wave-rerun", warnings[0])
+        (self.root / "settings.txt").write_text("changed")
+        status, _, error = self.invoke("run", "--rerun", earlier, "--root", self.root, "--wave-rerun",
+                                       "--list", "--test", "alpha")
+        self.assertEqual(status, 2)
+        self.assertNotIn("wave_arg", error)
+
     def test_replay_checks_the_plan_settings_and_filters_before_starting(self):
         out = self.root / "partial"
         (self.root / "fixed").touch()

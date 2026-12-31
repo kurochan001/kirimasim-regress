@@ -758,6 +758,70 @@ id = "FIFO-003"
         self.assertEqual(classes[0], classes[1])
         self.assertEqual(classes[0], [(1, "pass"), (2, "fail"), (3, "pass"), (4, "pass")])
 
+    def test_wave_rerun_warns_once_per_selected_script_in_plan_order(self):
+        text = PLAN.replace('id = "FIFO-001"', 'id = "FIFO-001"\npriority = 3') + """
+  wave_arg = []
+  [[item.test]]
+  name = "configured"
+  script = "scripts/check.py"
+  [[item.test]]
+  name = "skipped"
+  script = "scripts/check.py"
+  skip = "fixture"
+  wave_arg = []
+[[item]]
+id = "SECOND"
+priority = 1
+  [[item.test]]
+  name = "early"
+  script = "scripts/check.py"
+  wave_arg = []
+"""
+        plan = self.plan(text)
+        out = self.root / "preview"
+        listing = ("run", plan, "--list", "--out", out)
+        code, plain, error = self.run_cli(*listing)
+        self.assertEqual((code, error), (0, ""))
+        code, listed, error = self.run_cli(*listing, "--wave-rerun")
+        self.assertEqual((code, listed), (0, plain))
+        self.assertFalse(out.exists())
+        self.assertEqual([line.split(": ")[1] for line in error.splitlines()], ["fifo_order", "early"])
+        self.assertIn("wave_arg", error)
+        self.assertIn("[defaults]", error)
+        self.assertEqual(self.run_cli(*listing, "--test", "configured", "--wave-rerun")[2], "")
+
+    def test_wave_rerun_keeps_both_logs_and_the_original_failure_without_arguments(self):
+        plan = self.plan(PLAN.replace('wave_arg = ["--wave"]', ""))
+        for jobs in (1, 2):
+            out = self.root / f"repeated-{jobs}"
+            with self.subTest(jobs=jobs):
+                code, _, warning = self.run_cli("run", plan, "--list", "--wave-rerun", "-j", jobs)
+                self.assertEqual(code, 0)
+                self.assertEqual(len(warning.splitlines()), 1)
+                self.assertIn("warning: fifo_order: --wave-rerun", warning)
+                code, stdout, error = self.run_cli("run", plan, "--out", out, "--wave-rerun", "-j", jobs)
+                self.assertEqual((code, error), (1, warning))
+                self.assertIn("pass 1  fail 2", stdout)
+                rows = sorted((r for r in self.results(out) if r["seed"] == 2), key=lambda r: r["attempt"])
+                self.assertEqual([(r["class"], r["wave"]) for r in rows], [("fail", False), ("fail", True)])
+                for row in rows:
+                    self.assertNotIn("--wave", row["command"])
+                    self.assertTrue((out / row["directory"] / "output.log").is_file())
+                self.assertIn("| FIFO-001 | fail |", (out / "summary.md").read_text(encoding="utf-8"))
+
+    def test_wave_rerun_warns_before_a_pass_but_not_on_rejected_runs(self):
+        plan = self.plan(PLAN.replace('wave_arg = ["--wave"]', "").replace("seeds = [1, 2]", "seeds = [1]"))
+        out = self.root / "green"
+        code, _, err = self.run_cli("run", plan, "--out", out, "--wave-rerun")
+        self.assertEqual(code, 0)
+        self.assertIn("warning: fifo_order: --wave-rerun", err)
+        self.assertEqual(len(self.results(out)), 1)
+        for args in ((), ("--out", out), ("--test", "absent", "--list"), ("--list", "-j", 0)):
+            with self.subTest(args=args):
+                code, _, err = self.run_cli("run", plan, "--wave-rerun", *args)
+                self.assertEqual(code, 2)
+                self.assertNotIn("wave_arg", err)
+
     def test_list_and_random_seeds(self):
         plan = self.plan(PLAN.replace("seeds = [1, 2]", "seeds = 2"))
         code, out, _ = self.run_cli("run", plan, "--list", "--random-seeds", "--master-seed", 5)
