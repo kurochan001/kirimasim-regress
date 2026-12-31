@@ -21,7 +21,7 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 ## Principles
 
 1. Separate from simulators. A simulator is run as an external command, and only its documented outputs are read: exit codes, logs, coverage files, and kirimasim's result file. Nothing here changes how a simulator behaves, and the simulator knows nothing of this tool.
-2. Simulator-neutral through adapters. An adapter says how to build and run a test with one simulator and how to read its outputs. kirimasim comes first, then Icarus Verilog (both in M1) and Verilator (M3). Adapters for commercial simulators are not kept in this repository at first; the adapter interface is public, so a user can write one locally. (The tool cannot load such an adapter yet; a runner script does the same work. Verilator, too, is started by runner scripts, and the tool reads its coverage files.) Output of commercial simulators is never committed here: not in tests, examples or documents.
+2. Simulator integration. A plan's `build` selects a built-in adapter, `kirimasim` or `icarus`. The adapter defines how to build and run and how to interpret the output. Use a [runner script](#tests-that-are-runner-scripts) for a project-specific integration. For example, runners start Verilator and this tool reads its coverage files. This repository accepts neither commercial simulator adapters nor their output.
 3. The user's formats stay with the user. A company's report template and its verification plans are used where the user keeps them; this repository carries only generic examples.
 4. Every result can be reproduced. Each run records its command line, seed, simulator and tool versions, start and end times, and a fingerprint of the design: kirimasim's design database fingerprint (kirimasim P8 M1b) when it is available, otherwise the SHA-256 of the input files.
 5. Pass and fail follow written rules only. The plan states, for each test, which exit codes pass, which log patterns are required or forbidden, and which coverage goals apply. Defaults are documented; there are no hidden ones.
@@ -325,6 +325,8 @@ An Excel workbook can be committed to git, but git treats it as binary: `git dif
 ### Tests that are runner scripts
 
 Many verification repositories already have one runner script per test, which builds and runs its own simulations and writes a JUnit file. Such a test is written with `script` instead of `build`: the tool runs the script with `args`, gives it its own output directory through `out_arg`, then judges the exit code and the JUnit file.
+
+To integrate an existing tool, first run both seeds of the [working example](../examples/runner-script/README.md). Then point `script` at your runner and supply the arguments it takes. A build test instead selects a built-in `simulator`. The `command` setting selects the executable for that name. It cannot register an adapter.
 
 ```toml
   [[item.test]]
@@ -982,7 +984,7 @@ One point is open: the `line` rows of concurrent assertions, which nothing can r
 
 ## Out of scope
 
-- Adapters for commercial simulators in this repository at first, and any output of commercial simulators.
+- Development of adapters for commercial simulators here and inclusion of their output.
 - Changing any simulator.
 - A requirements management system, and a web server or dashboard. A static HTML report without a server is a candidate for a later proposal (see "Report").
 - A waveform viewer of its own. A failure's waveform opens in Surfer (see "Triage").
@@ -1005,7 +1007,7 @@ One point is open: the `line` rows of concurrent assertions, which nothing can r
 - Coverage numbers are a tool's own. What counts as a line, a branch, an expression or a toggle differs between tools and versions, and so does the file that holds them. An adapter reads one tool's file at the versions it was checked with, the report names that version, and a change of version is a reason to look at the denominators again before the numbers are compared with older ones. The UVM examples of the corpus showed this on 2026-11-30: Verilator 5.054 names the bins of a covergroup in its coverage file differently from what examples written for 5.052 expect (see "An additional check with UVM").
 - The cost of coverage. Collecting coverage slows runs down and the files can be large. M3 measures the time and the size on the corpus before the defaults for keeping coverage files are set.
 - Third-party sources in the acceptance corpus retain their own licences. For example, the SoCLib sources under LGPL-2.1-only stay in lsi-verification-handbook. The project licence matches the `LICENSE` files of kirimasim at `8310cb83` and lsi-verification-handbook at `2a9aa2f`. [Project licence](../LICENSE)
-- A local adapter is Python code that the tool loads, so it runs with the user's rights, like a plan (principle 7). There is no way to name one yet (finding F14 of the [review of 2026-12-24](notes/review-2026-12-24.md)).
+- A run executes the scripts named by the plan and the commands chosen by the configuration with the user's permissions. Review both before a run. There is no setting that loads a local Python adapter. [Review F14](notes/review-2026-12-24.md) · [Decision and checks](notes/runner-boundary-proposal.md)
 - WCP is young. Surfer's release notes name some of its messages (greetings, required since 0.4.0; `add_scope`, `add_scope_recursive` and `waveforms_loaded` in 0.4.0; `set_cursor` before 0.6.0), but its whole list of commands, its framing and its default port are not confirmed for this plan, and the protocol may change. The proposal of `view` records the Surfer version it was written against, and a test runs the client against a small WCP server written in the test, so that CI needs no Surfer.
 
 ### Local GitLab CI

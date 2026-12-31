@@ -49,7 +49,13 @@ Not on Windows itself. It runs in WSL2, where the regressions of kirimasim-uvm-t
 
 ### Can I use a commercial simulator?
 
-Not through this repository. It keeps no adapter for a commercial simulator, and no output of one is ever committed here, in tests, examples or documents. In your own workspace, a runner script can start any simulator, as the tool judges only the exit code, the log and the JUnit file. A way to load an adapter of your own is described in the plan, but it is not implemented. [Principles](PLAN.md#principles) · [Runner scripts](PLAN.md#tests-that-are-runner-scripts)
+This project prohibits using a commercial simulator and accepts no output from one. [Policy](../AI_POLICY.md) · [Principles](PLAN.md#principles)
+
+### How do I connect a tool from my project?
+
+Use `script` in `[[item.test]]`. Declare the seed argument and the rule for a pass. In the [example](../examples/runner-script/README.md), seed 7 passes and seed 8 fails. Each attempt has its own log.
+
+A `[[build]]` selects `icarus` or `kirimasim` with `simulator`. You can set the executable of either with `command`. Adding an unknown name gives `no adapter` at run time. [Runner contract](PLAN.md#tests-that-are-runner-scripts)
 
 ### Is it safe to run a plan that someone else wrote?
 

@@ -27,3 +27,7 @@ Change the description in principle 2 and the risk about locally loaded code. Re
 ## Decision record
 
 2027-01-01 · The maintainer delegated decisions on recommended choices for this work period. Use A for the documentation and example. A loader would need a new proposal.
+
+## Acceptance record
+
+The [example and checks](../../examples/runner-script/README.md) of A are at `14f695533`. On Python 3.14 the plan check returned 0, the run 1 and triage 0. I checked both built-ins by name. The plan with the unknown name passed validation with 0. Its run ended with 1. The test had class `error`, reason `no adapter`, an empty command and a null exit code. The marker program in the configuration never started. The [repeatable checks](../../tests/test_run.py) use temporary directories. They exercise the dispatch decision and an ordinary runner. They require no simulator or plug-in loader.
