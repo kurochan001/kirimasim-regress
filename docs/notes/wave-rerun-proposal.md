@@ -36,6 +36,14 @@ At `bc0050a` on macOS, I ran a small Python script with seeds 7 and 8. Seed 7 ex
 | Ordinary execution | 2 | 1 | fail | no second attempt |
 | Diagnostic, seeds 8 and 9 | 2 | 0 | pass | no second attempt |
 
+## Counting attempts in a template report
+
+I also tried `-j 1` and `-j 2` at `445270bd`. I used the [template defaults and reader](family-review-2026-12-31.md#producer-and-version-pins) at `55ec4bfe`. Seed 7 needed `--waves` to pass. The new script used the template's output and seed switches and wrote a small JUnit file. The empty file named `waves.fst` was a marker for testing path discovery. No simulator was involved.
+
+The reader counted two primary jobs in each of 16 runs. With the argument inherited or set on the test, the original failure kept its diagnostic pass and one path. With no argument or an empty list the rerun failed with zero paths. A script that always created the marker failed twice and supplied one path. Two failing seeds gave two failed jobs for one failed item and four JUnit failures. With two passing seeds, or without the rerun option, the reader found no diagnostic attempt.
+
+I used the template's `write_request` to create a workbook and mapping, `report --template … --report-map …` to fill it, then `read_regression` and `gather`. For eight of these runs I checked the item verdict and job counts together. I also tried a non-executable runner. Its two launch errors reached the template as two error jobs for one item in error. Every read preserved the SHA-256 of `results.jsonl`.
+
 ## Effect on the plan and checks after approval
 
 In [Running](../PLAN.md#running), keep the unconditional retry of eligible failures and add the warning to the description of `--wave-rerun` and `--list`. Preserve attempt numbers, both logs, the first verdict, exit status and saved formats. Keep `wave` as the request for a diagnostic. A result file is separate evidence of what was written.

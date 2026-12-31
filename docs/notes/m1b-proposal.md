@@ -129,9 +129,9 @@ On 2026-12-31 the maintainer chose [A](family-integration-proposal.md). On macOS
 
 An invalid timeout returned 2. Interrupting a parallel runner after the launch error returned 130 and ended the child it started. The two rows retained the launch error and the interruption. This used the child in `tests/test_run.py`. The [system program case](https://github.com/kurochan001/kirimasim-regress/issues/3) needs a separate check.
 
-I ran `report`, `triage --json` and a self-comparison with `diff --json` on directories from `v0.1.0`, `fc27083` and the correction. The first two ran both tests successfully. The new directory had one failure group. No directory had a verdict change against itself. The SHA-256 of each `results.jsonl` stayed the same. With the [review pins](family-review-2026-12-31.md), the VS Code reader accepted both attempts and rejected zero rows. The database tool found no simulation in the two script attempts and wrote no database.
+I ran `report`, `triage --json` and a self-comparison with `diff --json` on directories from `v0.1.0`, `fc27083` and the correction. The first two ran both tests successfully. The new directory had one failure group. No directory had a verdict change against itself. Compared with each older directory, the new one changed just the verdict of `launch`. The other job passed in all three. The SHA-256 of each `results.jsonl` stayed the same. With the [review pins](family-review-2026-12-31.md), the VS Code reader accepted both attempts and rejected zero rows. The database tool found no simulation in the two script attempts and wrote no database.
 
-Not confirmed here: Linux and the live editor. Check the pushed commit in CI and open the two-job directory in the editor. Check both attempts and open the failed attempt's log.
+The launch checks passed in GitHub CI on Ubuntu 24.04 and macOS 26. Not confirmed: the live editor. Open the two-job directory, find the two attempts and open the log of the one that could not start.
 
 ## Leftover children on macOS
 
