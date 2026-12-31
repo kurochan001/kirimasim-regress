@@ -24,7 +24,7 @@ Base implementation and verification on published standards and specifications, 
 
 [![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
 [![Release 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#requirements)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#requirements)
 [![Target platforms: Linux and macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.md#where-it-runs)
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -72,7 +72,7 @@ It does not change any simulator, and it does not measure coverage, make stimulu
 
 ## Try it
 
-This example needs Python 3.11 or later and no simulator. Install the tool from a clone of this repository:
+This example needs Python 3.12 or later and no simulator. Install the tool from a clone of this repository:
 
 ```sh
 git clone --branch v0.1.0 --depth 1 https://github.com/kurochan001/kirimasim-regress.git
@@ -229,7 +229,7 @@ An example of twelve weeks, and after:
 
 ## Generate an example plan
 
-From the root of this repository, use Git and Python 3.11 or later. The generator writes the plan as an Excel workbook, which needs openpyxl, and runs without a simulator. The following commands install openpyxl in a virtual environment, create a fresh checkout of the example collection, pin it to the revision used for acceptance and write the workbook.
+From the root of this repository, use Git and Python 3.12 or later. The generator writes the plan as an Excel workbook, which needs openpyxl, and runs without a simulator. The following commands install openpyxl in a virtual environment, create a fresh checkout of the example collection, pin it to the revision used for acceptance and write the workbook.
 
 ```sh
 python3 -m venv .venv
@@ -367,7 +367,7 @@ Run `kirimasim-regress report out/nightly` to create a workbook from a saved run
 
 | Software | What it is for | Needed |
 | --- | --- | --- |
-| Python 3.11 or later | The tool | Always |
+| Python 3.12 or later | The tool | Always |
 | openpyxl 3.1.5 or later in 3.1 | Reading plans from Excel workbooks and writing Excel reports | Always. `pip` installs it |
 | Git | The commit in the record of a regression, and `bisect` | For `bisect` |
 | kirimasim 0.7.1 | The builds of a plan with `simulator = "kirimasim"`. The adapter reads its result file | For these builds |

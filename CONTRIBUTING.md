@@ -30,7 +30,7 @@ The maintainer decides what the plan lists in "Approvals this plan needs": the p
 
 ## Code
 
-- Python 3.11 or later. The standard library, the dependency that the maintainer approved for run time (openpyxl), and the tools of development in `requirements-dev.txt`. A new dependency waits for the maintainer.
+- Python 3.12 or later. The standard library, the dependency that the maintainer approved for run time (openpyxl), and the tools of development in `requirements-dev.txt`. A new dependency waits for the maintainer.
 - Each Python file starts with the two lines of the licence (`# Copyright (c) 2026 The kirimasim-regress Authors` and `# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`).
 - Commands are started as lists of arguments, never through a shell (principle 7 of the plan).
 - Tests use `unittest`. The checks before a push accept no skipped test.

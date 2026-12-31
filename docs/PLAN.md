@@ -30,7 +30,7 @@ It is the tool side of phase P10 of [kirimasim](https://github.com/kurochan001/k
 
 ## Where it runs
 
-- Python 3.11 or later, on Linux and macOS, the systems kirimasim supports. Project regressions run on Linux. Both systems run development checks, including unit tests and lint. Windows itself is not supported, but WSL2 is Linux and works: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
+- Python 3.12 or later, on Linux and macOS, the systems kirimasim supports. Project regressions run on Linux. Both systems run development checks, including unit tests and lint. Windows itself is not supported, but WSL2 is Linux and works: ending a job means ending its whole process group, which is written for POSIX, and the runners of the acceptance corpus need POSIX too.
 - The tool is installed from this repository as a Python package and started as `kirimasim-regress` (the name was approved with M0). openpyxl, which reads and writes `.xlsx`, is a dependency that the tool needs from the start, as a team's plan is expected to be an Excel workbook. Reading a CSV, TOML or JSON plan, running it, and writing the results file, the Markdown summary and the JUnit file use the standard library.
 
 ## Inputs
@@ -43,7 +43,7 @@ There is one plan schema and four ways to write it. All four are read into the s
 | --- | --- | --- |
 | Excel workbook (`.xlsx`) | The usual way to write and review a verification plan, as a table | openpyxl (required from M1a) |
 | CSV (`.csv`) | The same table saved as CSV | The standard library (`csv`) |
-| TOML (`.toml`) | Plans kept as text under version control, where differences are reviewed line by line | The standard library (`tomllib`, Python 3.11 and later) |
+| TOML (`.toml`) | Plans kept as text under version control, where differences are reviewed line by line | The standard library (`tomllib`, Python 3.12 and later) |
 | JSON (`.json`) | Plans that tools generate, such as `examples/lsi-verification-handbook/make_plan.py` | The standard library (`json`) |
 
 #### Excel layout

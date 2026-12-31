@@ -15,7 +15,7 @@ check:
   parallel:
     matrix:
       - RUNNER_OS: [linux, macos]
-        PYTHON_VERSION: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        PYTHON_VERSION: ["3.12", "3.13", "3.14", "3.15"]
   tags:
     - $RUNNER_OS
   script:

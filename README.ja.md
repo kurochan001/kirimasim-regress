@@ -24,7 +24,7 @@
 
 [![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
 [![リリース 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
-[![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#必要なもの)
+[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#必要なもの)
 [![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
 [![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
@@ -72,7 +72,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 試してみる
 
-この例に必要なのは Python 3.11 以降だけで、シミュレータは要りません。このリポジトリを取得して、ツールをインストールします。
+この例に必要なのは Python 3.12 以降だけで、シミュレータは要りません。このリポジトリを取得して、ツールをインストールします。
 
 ```sh
 git clone --branch v0.1.0 --depth 1 https://github.com/kurochan001/kirimasim-regress.git
@@ -229,7 +229,7 @@ RTL のシミュレーションでジッターを加えても、クロックド�
 
 ## サンプル計画の生成
 
-このリポジトリのルートで、Git と Python 3.11 以降を使います。生成スクリプトは、計画を Excel のブックとして書きます。これには openpyxl が要りますが、シミュレータのインストールは不要です。次のコマンドで、openpyxl を仮想環境に入れ、検証例を新しいディレクトリに取得して受入用に選んだ版に固定し、ブックを書きます。
+このリポジトリのルートで、Git と Python 3.12 以降を使います。生成スクリプトは、計画を Excel のブックとして書きます。これには openpyxl が要りますが、シミュレータのインストールは不要です。次のコマンドで、openpyxl を仮想環境に入れ、検証例を新しいディレクトリに取得して受入用に選んだ版に固定し、ブックを書きます。
 
 ```sh
 python3 -m venv .venv
@@ -367,7 +367,7 @@ Excel を使わないチームは、この TOML だけを手で書いて計画�
 
 | ソフトウェア | 用途 | 必要な場合 |
 | --- | --- | --- |
-| Python 3.11 以降 | ツール本体 | 常に |
+| Python 3.12 以降 | ツール本体 | 常に |
 | openpyxl 3.1 系の 3.1.5 以降 | Excel のブックからの計画の読み込みと、Excel の報告書の書き出し | 常に。`pip` が入れる |
 | Git | 回帰の記録に入れるコミットと、`bisect` | `bisect` を使うとき |
 | kirimasim 0.7.1 | 計画の `simulator = "kirimasim"` のビルド。アダプターが結果ファイルを読む | このビルドを使うとき |

@@ -30,7 +30,7 @@ issue には、IEEE 1800 や IEEE 1800.2 の本文、図、コード例、他人
 
 ## コード
 
-- Python 3.11 以降。標準ライブラリ、保守者が実行時のために承認した依存（openpyxl）、`requirements-dev.txt` にある開発のためのツールを使う。新しい依存は保守者を待つ。
+- Python 3.12 以降。標準ライブラリ、保守者が実行時のために承認した依存（openpyxl）、`requirements-dev.txt` にある開発のためのツールを使う。新しい依存は保守者を待つ。
 - 各 Python のファイルは、ライセンスの 2 行（`# Copyright (c) 2026 The kirimasim-regress Authors` と `# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`）で始める。
 - コマンドは引数のリストとして起動し、シェルを通さない（計画の原則 7）。
 - テストは `unittest` を使う。push の前の検査は、スキップしたテストを認めない。

@@ -77,7 +77,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` は、`git diff --check`、ライセンスの行、ruff、skip のない `unittest`、`tools/check_docs.py` を実行し、「result: pass」か「result: fail」で終わります。
-- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.11〜3.15 で同じスクリプトを実行します。`93d6053` では Mac と Ubuntu 24.04 arm64 の VM で、各 OS の Python 5 版で直接実行しました。全構成でテスト 154 件、スキップ 0 件、文書 43 組、図 28 点が通りました。`1301ea1` では Mac の Python 3.14.7 で、テスト 156 件、スキップ 0 件、文書 44 組、図 28 点が通りました。
+- コミットはこの検査が通ったときに行い、push の前に保守者の指示を受けます。CI は ubuntu-24.04 と macos-26 の Python 3.12〜3.15 で同じスクリプトを実行します。`93d6053` では Mac と Ubuntu 24.04 arm64 の VM で、各 OS の Python 5 版で直接実行しました。全構成でテスト 154 件、スキップ 0 件、文書 43 組、図 28 点が通りました。`1301ea1` では Mac の Python 3.14.7 で、テスト 156 件、スキップ 0 件、文書 44 組、図 28 点が通りました。
 - 実行時の依存は openpyxl だけで、ruff は開発のツールです。新しい依存は保守者を待ちます。
 
 ## ローカル GitLab CI

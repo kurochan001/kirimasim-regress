@@ -77,7 +77,7 @@ python3 -m venv .venv
 ```
 
 - `tools/local_ci.py` runs `git diff --check`, the licence lines, ruff, `unittest` with no skipped test, and `tools/check_docs.py`, and ends with "result: pass" or "result: fail".
-- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.11 to 3.15. Direct runs for `93d6053` on the Mac and Ubuntu 24.04 arm64 VM covered those five Python versions on each platform. Each run passed 154 tests with zero skips, 43 document pairs and 28 figures. At `1301ea1` on the Mac, with Python 3.14.7, it passed 156 tests with zero skips, 44 document pairs and 28 figures.
+- Commit only when it passes, and get the maintainer's instruction before a push. CI runs the same script on ubuntu-24.04 and macos-26 with Python 3.12 to 3.15. Direct runs for `93d6053` on the Mac and Ubuntu 24.04 arm64 VM covered those five Python versions on each platform. Each run passed 154 tests with zero skips, 43 document pairs and 28 figures. At `1301ea1` on the Mac, with Python 3.14.7, it passed 156 tests with zero skips, 44 document pairs and 28 figures.
 - The dependency at run time is openpyxl only; ruff is the tool of development. A new dependency waits for the maintainer.
 
 ## Local GitLab CI
