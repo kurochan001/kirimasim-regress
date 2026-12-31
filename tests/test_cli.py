@@ -35,7 +35,7 @@ class CommandTests(unittest.TestCase):
     def test_version_is_the_package_version(self):
         text = (SOURCE / "kirimasim_regress/__init__.py").read_text(encoding="utf-8")
         version = re.search(r'^__version__ = "([^"]+)"$', text, re.M).group(1)
-        self.assertEqual(version, "0.1.0")
+        self.assertEqual(version, "0.1.1.dev0")
         self.assertIn(f"kirimasim-regress {version} ", command("--version").stdout)
 
     def test_no_command_prints_help_and_exits_with_2(self):
