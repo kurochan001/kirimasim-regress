@@ -74,7 +74,13 @@ for configuration, case, kind in (("small", "run", "functional"), ("small", "fau
             instances = [instance(0, name="read"), instance(1, name="write")]
             points += bins(1, hits)
         for row in points:
-            if kind == "diagnostic":
+            if args.problem == "names-bad" and row["bin"] == 0:
+                row["name"] = 42
+            elif args.problem == "names-blank" and row["bin"] == 1:
+                row["name"] = " "
+            elif args.problem == "names-markup":
+                row["name"] = "<read,write>"
+            elif kind == "diagnostic":
                 row["name"] = "ignore"
             elif args.problem == "names-mixed" and second:
                 continue
@@ -302,7 +308,7 @@ class RegressionTests(unittest.TestCase):
         rows = list(book["Functional coverage"].values)
         start = next(i for i, line in enumerate(rows) if "Unreached point" in line)
         self.assertEqual(rows[start][8], "Bin name")
-        self.assertEqual([(row[3], row[8]) for row in rows[start + 1:]],
+        self.assertEqual([(row[3], row[8] if len(row) > 8 else None) for row in rows[start + 1:] if row and row[0]],
                          [("top.never", None), ("top.watch::seen.value[1]", "full"), ("top.watch::seen.value[0]", "empty")])
         self.assertEqual(self.invoke("report", plain)[0], 0)
 
@@ -326,8 +332,8 @@ class RegressionTests(unittest.TestCase):
     def test_the_ordinal_and_the_instance_survive_repeated_names(self):
         run, _, data = self.regress("twice", "names-twice")
         md = (run / "summary.md").read_text()
-        for instance in ("read", "write"):
-            self.assertIn(f"top.watch::seen#{instance}.value[1] (full)", md)
+        for label in ("read", "write"):
+            self.assertIn(f"top.watch::seen#{label}.value[1] (full)", md)
         self.assertEqual(self.goals(data)[("group", "top.watch::seen", None)], ("reached", 4, 4))
         run, _, _ = self.regress("same", "names-same")
         for ordinal in (0, 1):
@@ -348,6 +354,28 @@ class RegressionTests(unittest.TestCase):
         for key in ("ranked", "candidate"):
             self.assertEqual(advice[key], renamed[key])
 
+    def test_non_text_or_blank_names_change_only_their_own_position(self):
+        for problem, names in (("names-bad", [None, "full"]), ("names-blank", ["empty", None])):
+            with self.subTest(problem=problem):
+                _, _, data = self.regress(problem, problem)
+                self.assertEqual(data["bin_name_sets"][0][:2], names)
+                self.assertEqual(self.goals(data)["group", "top.watch::seen", None], ("reached", 2, 2))
+
+    def test_missed_cross_names_are_literal_text_in_markdown(self):
+        run, _, _ = self.regress("html", "names-markup")
+        md = (run / "summary.md").read_text()
+        self.assertIn("value[1] (&lt;read,write&gt;)", md)
+        self.assertNotIn("<read,write>", md)
+
+    def test_a_bin_name_is_text_in_the_saved_workbook(self):
+        run, _, _ = self.regress("literal", "names-text")
+        code, _, error = self.invoke("report", run)
+        self.assertEqual(code, 0, error)
+        book = load_workbook(run / "report.xlsx", read_only=True)
+        self.addCleanup(book.close)
+        found = [row[8] for row in book["Functional coverage"].rows if len(row) > 8 and row[8].value == "=top|signal"]
+        self.assertEqual([cell.data_type for cell in found], ["s", "s"])
+
     def test_invalid_saved_bin_name_references_are_refused(self):
         directory, _, original = self.regress("broken", "names")
         for invalid in (True, -1, 3, None, "0"):
@@ -356,7 +384,7 @@ class RegressionTests(unittest.TestCase):
                 data["measurements"][0]["bin_names"] = invalid
                 (directory / FILE).write_text(json.dumps(data))
                 self.assertIn(FILE, self.invoke("report", directory)[2])
-        for invalid in ([], [None], [["too short"]], [[1] * 5], ["label"]):
+        for invalid in ([], [None], [["too short"]], [[1] * 5], ["label"], [["bad\nname"] * 5]):
             with self.subTest(table=invalid):
                 (directory / FILE).write_text(json.dumps(dict(original, bin_name_sets=invalid)))
                 self.assertIn(FILE, self.invoke("report", directory)[2])
