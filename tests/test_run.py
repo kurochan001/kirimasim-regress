@@ -143,6 +143,52 @@ class RunTests(unittest.TestCase):
     def results(self, out):
         return [json.loads(line) for line in (out / "results.jsonl").read_text(encoding="utf-8").splitlines()]
 
+    def test_queue_runner_in_the_guide_records_both_verdicts(self):
+        example = ROOT / "examples" / "runner-script"
+        plan = self.plan((example / "plan.toml").read_text(encoding="utf-8"))
+        (self.root / "check.py").write_bytes((example / "check.py").read_bytes())
+        code, _, error = self.run_cli("plan", "validate", plan)
+        self.assertEqual(code, 0, error)
+        out = self.root / "out"
+        code, _, error = self.run_cli("run", plan, "--out", out, "-j", 1)
+        self.assertEqual(code, 1, error)
+        rows = self.results(out)
+        self.assertEqual([(r["seed"], r["exit_code"], r["class"]) for r in rows], [(7, 0, "pass"), (8, 1, "fail")])
+        self.assertEqual(rows[1]["first_error"], "ERROR: burst of 8 exceeds 7 free slots")
+        self.assertEqual(self.run_cli("triage", out, "--json")[0], 0)
+
+    def test_a_command_setting_cannot_register_a_new_simulator(self):
+        from kirimasim_regress.run.adapters import adapter_for
+
+        command = self.root / "check.py"
+        command.write_text("#!/usr/bin/env python3\nfrom pathlib import Path\n"
+                           "Path(__file__).with_name('started').touch()\n", encoding="utf-8")
+        command.chmod(0o700)
+        config = self.root / "config.toml"
+        config.write_text('[simulator.example_tool]\ncommand = ' + json.dumps(str(command)) + "\n", encoding="utf-8")
+        for name in ("kirimasim", "icarus"):
+            self.assertEqual(adapter_for(name, {}).name, name)
+        plan = self.plan("""[plan]
+name = "Adapter selector"
+[[build]]
+name = "probe"
+simulator = "example_tool"
+[[item]]
+id = "SELECT"
+[[item.test]]
+name = "select"
+build = "probe"
+timeout = "10s"
+""")
+        out = self.root / "unknown"
+        self.assertEqual(self.run_cli("plan", "validate", plan)[0], 0)
+        code, _, error = self.run_cli("run", plan, "--out", out, "--config", config)
+        self.assertEqual(code, 1, error)
+        row, = self.results(out)
+        self.assertEqual((row["class"], row["exit_code"], row["command"]), ("error", None, []))
+        self.assertIn("no adapter: example_tool", row["reason"])
+        self.assertFalse((self.root / "started").exists())
+
     def test_the_junit_check_at_one_and_four_places(self):
         plan = self.plan(PLAN)
         artifacts = os.environ.get("KIRIMASIM_REGRESS_JUNIT_ARTIFACTS")

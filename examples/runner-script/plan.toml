@@ -1,0 +1,16 @@
+[plan]
+name = "Queue capacity"
+
+[defaults]
+timeout = "10s"
+seed_arg = "--seed={seed}"
+
+[[item]]
+id = "QUEUE-001"
+title = "A burst fits the remaining slots"
+
+  [[item.test]]
+  name = "burst"
+  script = "check.py"
+  seeds = [7, 8]
+  pass.require = ['^PASS ']
