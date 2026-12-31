@@ -2,7 +2,7 @@
 
 [日本語](release-0.1.0-proposal.ja.md) · [Review order](review-2026-12-24.md#order) · [Design plan](../PLAN.md)
 
-Status: proposed on 2026-12-31 at `6079507`. This answers F10 of the review of 2026-12-24.
+Status: approved on 2026-12-31. The maintainer accepted all four recommendations in the proposal at `a8bfebc`. This answers F10 of the review of 2026-12-24.
 
 ## Purpose
 

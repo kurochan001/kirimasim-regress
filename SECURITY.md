@@ -12,4 +12,4 @@ This repository holds the regression tool, for example a way in which a plan or 
 
 ## Supported versions
 
-kirimasim-regress has not made a release yet. Until it does, only the latest commit on `main` is supported.
+Security fixes cover the latest release and the tip of `main`. We publish fixes to a released version as a patch release with a new tag.

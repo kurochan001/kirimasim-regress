@@ -11,7 +11,7 @@ Do not use or post their output or diagnostics, including third-party results, a
 [Development progress](#development-progress) · [Why regression testing is needed](#why-regression-testing-is-needed) · [What it does](#what-it-does) · [Try it](#try-it) · [Commands](#commands) · [With a UVM project](#with-a-uvm-project) · [How a team uses it](#how-a-team-uses-it) · [An example of operation](#an-example-of-operation) · [Generate an example plan](#generate-an-example-plan) · [What a plan looks like](#what-a-plan-looks-like) · [Where settings come from](#where-settings-come-from) · [How a regression works](#how-a-regression-works) · [Requirements](#requirements) · [Milestones](#milestones) · [Repository contents](#repository-contents) · [Design plan](docs/PLAN.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
-[![Version 0.1.0.dev0, no release yet](https://img.shields.io/badge/version-0.1.0.dev0%2C%20no%20release-875400)](#development-progress)
+[![Release 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#requirements)
 [![Target platforms: Linux and macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.md#where-it-runs)
 [![License: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
@@ -24,7 +24,7 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 ![As of 2026-12-24, M0 to M8 are implemented, but for three open points: exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
 
-There is no release yet. Use a commit of `main` and pin it. [Review of 2026-12-24, with the findings that are open](docs/notes/review-2026-12-24.md) · [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
+[Release 0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) is the first release. Pin the tag `v0.1.0` to repeat a run with this version. [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
 ## Why regression testing is needed
 
@@ -50,15 +50,21 @@ A change that fixes one thing can break another. A bug fix, an optimization for 
 
 It does not change any simulator, and it does not measure coverage, make stimulus or sign anything off: simulators and testbenches do the measuring, and people approve the results. [Out of scope](docs/PLAN.md#out-of-scope)
 
+## Limits of 0.1.0
+
+- Run `triage` on one regression directory at a time. For a project with several stages, use `diff` to compare the same stage across two runs.
+- For a runner script, set `wave_arg` to the arguments that make it write a waveform. Without them, `--wave-rerun` repeats the same command.
+- The built-in simulator adapters are `icarus` and `kirimasim`. Use a runner script for other tools. The CLI cannot load a custom adapter.
+
 ## Try it
 
 This example needs Python 3.11 or later and no simulator. Install the tool from a clone of this repository:
 
 ```sh
-git clone https://github.com/kurochan001/kirimasim-regress.git
+git clone --branch v0.1.0 --depth 1 https://github.com/kurochan001/kirimasim-regress.git
 python3 -m venv kirimasim-regress/.venv
 . kirimasim-regress/.venv/bin/activate
-python -m pip install -e kirimasim-regress
+python -m pip install ./kirimasim-regress
 ```
 
 A runner script stands for the simulation. Save it as `check.py` in a new directory:
@@ -174,7 +180,7 @@ The nightly run gives new seeds to the tests that have a count of seeds, and kee
 ![The triage of one failure. Read the report, reproduce the failure with the same command and seed, and find its cause: the design, the testbench, the environment or the simulator. A failure fixed now has its fix merged after review and its failed seed added to the plan. A failure not fixed yet is named in the Known issue column and counted apart. The next night confirms. A rerun never replaces a failure.](docs/images/operation-triage.svg)
 
 - Read. `summary.md` and the report list the failures by item. `diff` with the night before shows which tests newly fail, and `triage` puts failures with the same symptom into one group.
-- Reproduce. Each failure has the command that runs it again with the same seed. `run --rerun` with `--wave-rerun` writes waveforms, and `view` opens one at the first error in Surfer.
+- Reproduce. Each failure has the command that runs it again with the same seed. `run --rerun` with `--wave-rerun` requests waveforms, and `view` opens one at the first error in Surfer.
 - Find the cause. The owner of the item, or the person on duty that day, decides which of four it is: the design, the testbench, the environment (a missing tool, a full disk, or a time limit too close to the test's time), or the simulator.
 - Act. A fix goes through a merge request like any other change. The failed seed joins the plan as a fixed seed, so that it runs every night. A failure that cannot be fixed now gets its issue in the Known issue column: it is then counted apart from new failures, and never as a pass. A fault of the simulator goes to its developers; the failure of `local-cordic` on kirimasim is such a case (kirimasim issue 144).
 - Confirm. The next night shows whether the fix works. When a test with a known issue passes, the report says so, and the entry is removed.

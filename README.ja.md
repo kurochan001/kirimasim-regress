@@ -11,7 +11,7 @@
 [開発の進捗](#開発の進捗) · [回帰テストが必要な理由](#回帰テストが必要な理由) · [できること](#できること) · [試してみる](#試してみる) · [コマンド](#コマンド) · [UVM のプロジェクトで使う](#uvm-のプロジェクトで使う) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [マイルストーン](#マイルストーン) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
 
 [![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
-[![版は 0.1.0.dev0。リリースはまだない](https://img.shields.io/badge/version-0.1.0.dev0%2C%20no%20release-875400)](#開発の進捗)
+[![リリース 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#必要なもの)
 [![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
 [![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
@@ -24,7 +24,7 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 3 つ。kirimasim-unr を使ってレビューした除外、レビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
 
-リリースはまだありません。`main` のコミットを選び、固定して使ってください。[未対応の指摘を載せた 2026-12-24 のレビュー](docs/notes/review-2026-12-24.ja.md) · [検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
+初回リリースは [0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) です。この版で回帰を再現するには、タグ `v0.1.0` を指定します。[検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
 
 ## 回帰テストが必要な理由
 
@@ -50,15 +50,21 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 シミュレータは変えず、カバレッジの計測、刺激の生成、サインオフもしません。計測するのはシミュレータとテストベンチで、結果を承認するのは人です。[対象外](docs/PLAN.ja.md#対象外)
 
+## 0.1.0 の制限
+
+- `triage` は回帰ディレクトリごとに実行します。複数の段階がある場合は、2 回の実行の同じ段階を `diff` で比較します。
+- ランナースクリプトには、波形を書き出すための引数を `wave_arg` に指定します。省略すると `--wave-rerun` は同じコマンドを繰り返します。
+- 組み込みのシミュレータアダプターは `icarus` と `kirimasim` です。他のツールはランナースクリプトから呼びます。CLI には自作アダプターを読み込む機能がありません。
+
 ## 試してみる
 
 この例に必要なのは Python 3.11 以降だけで、シミュレータは要りません。このリポジトリを取得して、ツールをインストールします。
 
 ```sh
-git clone https://github.com/kurochan001/kirimasim-regress.git
+git clone --branch v0.1.0 --depth 1 https://github.com/kurochan001/kirimasim-regress.git
 python3 -m venv kirimasim-regress/.venv
 . kirimasim-regress/.venv/bin/activate
-python -m pip install -e kirimasim-regress
+python -m pip install ./kirimasim-regress
 ```
 
 ランナースクリプトを、シミュレーションの代わりにします。新しいディレクトリに `check.py` という名前で保存してください。
@@ -174,7 +180,7 @@ kirimasim-regress run plan.xlsx --random-seeds --out nightly-2027-01-15  # at 01
 ![1 件の失敗のトリアージ。報告書を読み、同じコマンドとシードで失敗を再現し、原因を突き止める。原因は、設計、テストベンチ、環境、シミュレータのどれか。すぐ直せる失敗は、レビューを経て修正をマージし、失敗したシードを計画に足す。まだ直せない失敗は、既知の問題の列に書き、別に数える。次の夜に確かめる。再実行が失敗を置き換えることはない。](docs/images/operation-triage.ja.svg)
 
 - 読む。`summary.md` と報告書は、失敗を項目ごとに並べます。前の夜との `diff` で、新しく失敗したテストが分かります。`triage` は、同じ症状の失敗を 1 つのグループにまとめます。
-- 再現する。どの失敗にも、同じシードでもう一度実行するコマンドが付きます。`run --rerun` に `--wave-rerun` を付けると波形を書き、`view` がその波形を Surfer で最初のエラーの時刻に開きます。
+- 再現する。どの失敗にも、同じシードでもう一度実行するコマンドが付きます。`run --rerun` に `--wave-rerun` を付けて波形の出力を要求し、`view` がその波形を Surfer で最初のエラーの時刻に開きます。
 - 原因を突き止める。項目の担当者か、その日の当番が、4 つのどれかを決めます。設計、テストベンチ、環境（ツールがない、ディスクがいっぱい、時間の上限がテストの時間に近すぎる）、シミュレータです。
 - 対応する。修正は、ほかの変更と同じくマージリクエストを通します。失敗したシードは固定のシードとして計画に入り、毎晩実行されます。すぐには直せない失敗は、既知の問題の列に課題を書きます。すると、新しい失敗とは別に数えられ、合格には数えられません。シミュレータの不具合は、その開発元に伝えます。kirimasim での `local-cordic` の失敗は、その例です（kirimasim の issue 144）。
 - 確かめる。次の夜に、修正が効いたかが分かります。既知の問題を持つテストが合格すると、報告書がそれを示し、その記載を外します。

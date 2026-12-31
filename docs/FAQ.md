@@ -8,7 +8,7 @@
 
 ### What can I run today?
 
-Everything that the README describes. Check a plan, run it on one machine or on a Slurm cluster, write the Excel report, compare two regressions, group failures, open a waveform and search for the first failing commit. "Try it" in the README needs only Python and takes a few minutes. There is no release yet, so pin a commit of `main`. The [review of 2026-12-24](notes/review-2026-12-24.md) lists what is still open. [Try it](../README.md#try-it) · [Commands](../README.md#commands)
+Everything that the README describes. Check a plan, run it on one machine or on a Slurm cluster, write the Excel report, compare two regressions, group failures, open a waveform and search for the first failing commit. "Try it" in the README needs only Python and takes a few minutes. Pin `v0.1.0` for the first release. [Limits of 0.1.0](../README.md#limits-of-010) · [Try it](../README.md#try-it) · [Commands](../README.md#commands)
 
 ### How do I use it with kirimasim-uvm-template?
 
