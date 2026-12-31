@@ -336,7 +336,7 @@ A replay checks the [plan digest](GLOSSARY.md#plan-digest) against the saved one
 
 ### Why is there no waveform after a diagnostic rerun?
 
-Compare the commands for attempts 1 and 2 in `results.jsonl`. For a runner script, check `wave_arg` in the test and the effective defaults. Without it, `--wave-rerun` repeats the same command. If the arguments changed, check the second log for the output path and check the directory of the second attempt. [Waveform and viewer](GLOSSARY.md#waveform)
+Compare the commands for attempts 1 and 2 in `results.jsonl`. For a runner script, check `wave_arg` in the test and the effective defaults. Run `kirimasim-regress run <plan> --list --wave-rerun` to check before launching. Each selected script test with no effective wave arguments gets one warning on standard error. If the script always writes a trace, check its output directory. Otherwise set `wave_arg` to the arguments the script accepts. If the arguments changed, check the second log for the output path and check the directory of the second attempt. [Waveform and viewer](GLOSSARY.md#waveform)
 
 <a id="write-report"></a>
 

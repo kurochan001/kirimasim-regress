@@ -53,3 +53,13 @@ In [Running](../PLAN.md#running), keep the unconditional retry of eligible failu
 3. Run the script and adapter checks, regenerate the workbook, and verify the same classifications on Linux and macOS. Keep the CLI status and the list on standard output stable.
 
 Not confirmed: the warning itself, the outcome of the empty override on every plan input, and a live template run. First run the tests above. Then run the template's pinned small plan and inspect the second command and the file it wrote.
+
+## Acceptance record
+
+The maintainer chose A on 2026-12-31. At `5f5558b84` the local backend ran all five cases above under `-j 1` and `-j 2`. Both modes gave the same results. The preview and the actual run wrote one warning in the first and fifth cases, zero in the other three. Ordinary lists kept the same standard output. A runner that always wrote the marker reran and warned once. A passing diagnostic left its original failure in the report. The two attempts had separate logs and the same seed.
+
+I checked TOML, JSON, CSV and the two sets of workbook headings. With no argument the test warned. With an inherited argument or a test argument it did not. An explicit `wave_arg = []` over a nonempty default cleared it in TOML and JSON. A blank CSV or workbook cell inherited it. [Issue 11](https://github.com/kurochan001/kirimasim-regress/issues/11) records that export could change the second command. The warning uses the arguments of the plan being run.
+
+I ran [the template runner](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/regress/runners/sim.py) at `a7fa60452` with its [defaults](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/scripts/items.py) on `t_smoke`, seed 1. I verified the simulator archive and the UVM tree against the [tool lock](https://github.com/kurochan001/kirimasim-uvm-template/blob/a7fa6045258e94b196212ff7196c9342c1a094e7/tools.lock.json). A deliberately missing required log pattern forced a diagnostic. Both runner exits were 0. The regression exited 1, as expected. Only the second command added `--waves` and only its output contained `waves.fst` (16,984 bytes). Both the preview and the run were quiet.
+
+Not confirmed: opening that trace in the viewer and a real Slurm submission. Open the second file in the viewer and repeat the small plan on a Linux submission host. The [DDR runner](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/8e4f3f11db22d4e67bdd0e28b7679819205ed4eb/regress/runners/sim.py) at `8e4f3f11d` has its own options. Check its command before setting any argument on its tests.

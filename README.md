@@ -67,7 +67,7 @@ It does not change any simulator, and it does not measure coverage, make stimulu
 ## Limits of 0.1.0
 
 - Run `triage` on one regression directory at a time. For a project with several stages, use `diff` to compare the same stage across two runs.
-- For a runner script, set `wave_arg` to the arguments that make it write a waveform. Without them, `--wave-rerun` repeats the same command.
+- For a runner script, set `wave_arg` to the arguments that make it write a waveform. Use `run <plan> --list --wave-rerun` to check the selection. A warning names each script test that would repeat the same command.
 - The built-in simulator adapters are `icarus` and `kirimasim`. Use a runner script for other tools. The CLI cannot load a custom adapter.
 
 ## Try it
