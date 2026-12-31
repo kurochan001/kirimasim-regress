@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from kirimasim_regress.run.processes import MARK, end_job, marked_pids
+from kirimasim_regress.run.processes import MARK, end_job, job_left, open_log
 
 SCHEMA = "kirimasim-regress.slurm/1"
 STATUS = "slurm-result.json"
@@ -61,7 +61,7 @@ def worker(request, directory, batch, identity):
         env = {**os.environ, **request["env"], MARK: mark}
         if request["path"]:
             env["PATH"] = os.pathsep.join([*request["path"], env.get("PATH", "")])
-        with (directory / "output.log").open("wb") as log:
+        with open_log(directory) as log:
             if cancelled():
                 result.update({"class": "not run", "reason": "interrupted"})
                 return
@@ -85,8 +85,8 @@ def worker(request, directory, batch, identity):
         result.update({"class": "error", "reason": f"worker: {error}"})
     finally:
         if process is not None:
-            if process.poll() is None or marked_pids(mark):
-                result["cleanup"] = end_job(process, mark, request["grace"])
+            if process.poll() is None or job_left(process, mark, log):
+                result["cleanup"] = end_job(process, mark, request["grace"], log=log)
             result["exit_code"] = process.returncode
         result["end"] = utc_time()
         write_json(directory / STATUS, result)

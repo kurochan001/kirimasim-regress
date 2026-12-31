@@ -36,7 +36,7 @@ from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
 from kirimasim_regress.run import (code_coverage, experiment, formal, functional_coverage, kirimasim_coverage, log_coverage,
                                    measurements)
-from kirimasim_regress.run.processes import MARK, end_job, marked_pids
+from kirimasim_regress.run.processes import MARK, end_job, job_left, open_log
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
 if TYPE_CHECKING:
@@ -364,7 +364,7 @@ class Regression:
         env = {**os.environ, **env, MARK: run.mark}
         if path:
             env["PATH"] = os.pathsep.join([*path, env.get("PATH", "")])
-        run.log = open(run.directory / "output.log", "wb")
+        run.log = open_log(run.directory)
         run.start = now()
         run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
         try:
@@ -380,7 +380,7 @@ class Regression:
         return True
 
     def stop(self, run):
-        if not end_job(run.process, run.mark, self.grace):
+        if not end_job(run.process, run.mark, self.grace, log=run.log):
             self.cleanup_failed = True
             run.reason = (run.reason + "; " if run.reason else "") + "cleanup error: a process of the job is left"
 
@@ -388,7 +388,7 @@ class Regression:
         run.log.close()
         run.end = now()
         run.exit_code = run.process.returncode
-        if klass is None and marked_pids(run.mark):
+        if klass is None and job_left(run.process, run.mark, run.log):
             self.stop(run)
         self.classify_finished(run, klass, reason)
 

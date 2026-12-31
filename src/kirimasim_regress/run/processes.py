@@ -10,6 +10,7 @@ processes of its own user that carry a job's mark in /proc/<pid>/environ on
 Linux and with ps -x -E -ww on macOS.
 """
 
+import fcntl
 import os
 import re
 import signal
@@ -18,6 +19,54 @@ import sys
 import time
 
 MARK = "KIRIMASIM_REGRESS_JOB"
+
+
+def open_log(directory):
+    """The job inherits the open log as stdout and stderr, even across a new session."""
+    log = (directory / "output.log").open("wb")
+    if sys.platform == "darwin":
+        try:
+            fcntl.flock(log, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except OSError:
+            # Some volumes have no advisory locks. The group and the mark still work there.
+            pass
+    return log
+
+
+def unmarked_child(group, log):
+    """Check for survivors on macOS when ps withholds a program's environment.
+
+    Neither a group number after its leader exited nor a lock identifies a PID
+    to signal. Use them only to refuse a clean exit.
+    """
+    if sys.platform != "darwin":
+        return False
+    try:
+        os.killpg(group, 0)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        return True
+    else:
+        return True
+    if log is not None:
+        # Close our copy first. The shared lock lasts until the last inherited copy closes.
+        log.close()
+        try:
+            fd = os.open(log.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as probe:
+                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return True
+        except OSError:
+            # A moved log or a volume without locking supplies no evidence.
+            pass
+    return False
+
+
+def job_left(process, mark, log):
+    """Called after reaping the leader, before returning a place to the pool."""
+    return bool(marked_pids(mark)) or unmarked_child(process.pid, log)
 
 
 def marked_pids(mark):
@@ -69,24 +118,24 @@ def send(pids, group, sig):
             pass
 
 
-def end_job(process, mark, grace, interval=0.1, rounds=50):
+def end_job(process, mark, grace, interval=0.1, rounds=50, *, log=None):
     """Send SIGINT once, wait the grace period, then kill what still carries the mark.
 
-    Returns True when neither the job's first process nor any marked process is left.
+    Returns True when the leader has ended and no remaining job process was found.
     """
     group = process.pid
     # The group is signalled only while its first process lives, so that a reused number is never hit.
     send(marked_pids(mark), group if process.poll() is None else None, signal.SIGINT)
     deadline = time.monotonic() + grace
     while time.monotonic() < deadline:
-        if process.poll() is not None and not marked_pids(mark):
+        if process.poll() is not None and not job_left(process, mark, log):
             return True
         time.sleep(interval)
     for _ in range(rounds):
         left = marked_pids(mark)
         alive = process.poll() is None
         if not left and not alive:
-            return True
+            return not unmarked_child(group, log)
         send(left, group if alive else None, signal.SIGKILL)
         if alive:
             try:
@@ -95,4 +144,4 @@ def end_job(process, mark, grace, interval=0.1, rounds=50):
                 pass
         time.sleep(interval)
     process.poll()
-    return process.returncode is not None and not marked_pids(mark)
+    return process.returncode is not None and not job_left(process, mark, log)
