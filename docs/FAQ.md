@@ -2,7 +2,9 @@
 
 [Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md) · [日本語](FAQ.ja.md)
 
-[Getting started](#getting-started) · [Plan files and workbooks](#plan-files-and-workbooks) · [Runs and verdicts](#runs-and-verdicts) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
+[Getting started](#getting-started) · [Walking through the first regression](#walking-through-the-first-regression) · [Plan files and workbooks](#plan-files-and-workbooks) · [Runs and verdicts](#runs-and-verdicts) · [Investigating saved results](#investigating-saved-results) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
+
+[Why the example fails](#first-run) · [Repeat the failures](#repeat-failures) · [Find the log](#evidence-files) · [Read a diff](#compare-selections) · [CI exit codes](#ci-status)
 
 ## Getting started
 
@@ -64,6 +66,51 @@ A settings file belongs to one test. It is what the testbench reads, such as reg
 ### How do I see which settings a run used?
 
 `run --list` prints the settings in effect and the jobs without running anything, and every regression writes the settings to `regression.json`. Each setting is shown with the place it came from: an argument, the personal configuration file, the project's file or a documented default. [Settings of an environment](PLAN.md#settings-of-an-environment)
+
+## Walking through the first regression
+
+### How do I tell which version I am running?
+
+Activate the environment you used for [Try it](../README.md#try-it). Run `kirimasim-regress --version` in the shell that will run the tests. The first release prints `kirimasim-regress 0.1.0`, followed by the Python and openpyxl versions. To reproduce the release, use the tag `v0.1.0`. A version ending in `.dev0` identifies a development build. Record its commit as well.
+
+### How can I preview the six runs?
+
+In the directory with `plan.toml` and `check.py`, run the following two commands.
+
+```sh
+kirimasim-regress plan validate plan.toml
+kirimasim-regress run plan.toml --list
+```
+
+The first command checks the plan. The second shows the settings and the commands for the selected tests. Look for six different seed arguments and check the path to the script. If the script is missing, check the [plan root](GLOSSARY.md#plan-root). A plan can pass validation even when a test will fail at run time.
+
+<a id="first-run"></a>
+
+### Why does the example exit with 1 after validation passed?
+
+Validation checks the plan. The test checks whether the sum fits in eight bits. In the log for seed 2, compare the sum with 255, the largest value that fits. Seeds 2, 5 and 6 exceed that limit.
+
+From the directory with `plan.toml`, run the commands one at a time. If you already have `out/first`, start at the second line.
+
+```sh
+kirimasim-regress run plan.toml --out out/first
+kirimasim-regress triage out/first
+```
+
+`run` returns [exit code](GLOSSARY.md#regression-exit) `1`. Open `out/first/summary.md` to find all three failures. The [file guide](#evidence-files) shows where to look up a seed. `triage` groups the messages because only the numbers differ. The example shows six runs, three failures and [one group](GLOSSARY.md#counting-example).
+
+<a id="repeat-failures"></a>
+
+### How do I repeat just those three failures?
+
+Run these commands from the directory that holds `check.py`. Choose an output directory that does not exist yet. The first command lists the selected seeds. The second runs them.
+
+```sh
+kirimasim-regress run --rerun out/first --root . --list
+kirimasim-regress run --rerun out/first --root . --out out/again
+```
+
+The replay reads `out/first/plan.json` and selects the seeds that failed. The script path is relative to the [plan root](GLOSSARY.md#plan-root), so `--root .` points to the current directory. Expect exit code `1` again with the example unchanged. Check `out/again/summary.md` for seeds 2, 5 and 6. [Compare the selections](#compare-selections) · [Replay and diagnostic rerun](GLOSSARY.md#replay)
 
 ## Plan files and workbooks
 
@@ -219,7 +266,103 @@ Not as it stands, because of the names. The exact command is in `results.jsonl`,
 
 Not to watch one that runs. The tool prints its progress in the terminal: the runs finished, the count of each class and the jobs running, and each new failure as one line with its test, seed and attempt directory. CI logs keep these lines. After the run, the Excel report, `summary.md` and the JUnit view of GitLab show the results, and [kirimasim-vscode](https://github.com/kurochan001/kirimasim-vscode) lists the attempts in VS Code. `view` opens a waveform in Surfer. A web server or dashboard is out of scope. [Look at the results in VS Code](UVM_TEMPLATE.md#look-at-the-results-in-vs-code) · [Report](PLAN.md#report)
 
+## Investigating saved results
+
+<a id="evidence-files"></a>
+
+### Which files should I open or keep?
+
+Start in the directory passed to `run --out`. In the [README example](../README.md#try-it) it is `out/first`.
+
+| Question | Start here | What to look for |
+| --- | --- | --- |
+| What failed? | `summary.md` | Counts, item verdicts and the list of failed runs |
+| What did CI count? | `junit.xml` | Test cases and the totals for failures, errors and skips |
+| What ran for seed 2? | `results.jsonl` | The test record with seed 2, its command and attempt directory |
+| What did the script print? | `runs/sum_random/2/attempt-1/` | The log of this attempt |
+| Which tests were selected? | `regression.json` | Selection, settings, versions and completion flags |
+| What did the plan say at the time? | `plan.json` | The saved plan, including defaults and pass rules |
+
+Keep the regression directory together, including logs and coverage files. A workbook on its own cannot supply the inputs to `triage`, `diff` or `run --rerun`. To repeat the experiment, keep the matching source revision, settings files and tool versions as well. [Saved files](GLOSSARY.md#saved-files) · [Outputs of a regression](PLAN.md#outputs-of-a-regression)
+
+<a id="choose-command"></a>
+
+### Should I start with `triage`, `diff` or `seeds`?
+
+Choose by the question you want to answer. These commands read saved regressions. You can run them after the simulator has stopped.
+
+| Question | Command | What the answer means |
+| --- | --- | --- |
+| Did this symptom occur before? | `kirimasim-regress triage out/again --earlier out/first` | Earliest match in the directories you supplied |
+| Which verdicts changed? | `kirimasim-regress diff out/first out/again` | Changes in verdict, read from the earlier run on the left to the later run on the right |
+| Which seeds should I investigate? | `kirimasim-regress seeds out/first` | Failed attempts, then passing attempts ranked by coverage contribution |
+
+Use `--json` with any of the three to process the results in a script. Check the [identity of the results](GLOSSARY.md#result-identity) before attaching a comparison to a CI job.
+
+<a id="compare-selections"></a>
+
+### Why does the replay show three changes when the same three seeds failed?
+
+In the example, the original regression ran six seeds. The replay ran the three that failed. Read the direction of each change in `diff out/first out/again`.
+
+| Seeds | First | Replay | How to read the comparison |
+| --- | --- | --- | --- |
+| 1, 3, 4 | `pass` | `missing` | The replay left these out. Their current verdict is unknown. |
+| 2, 5, 6 | `fail` | `fail` | The verdict stayed the same. These pairs add no verdict changes. |
+
+Check the selection when you see [partial](GLOSSARY.md#partial-regression). To verify a fix, run all six seeds again in a new directory and compare the complete regressions. The unchanged README script gives zero changes in this comparison. [Missing attempt](GLOSSARY.md#missing-attempt) · [Experiment check](GLOSSARY.md#experiment-check)
+
+```sh
+kirimasim-regress run plan.toml --out out/second
+kirimasim-regress diff out/first out/second
+```
+
+### How do `missing`, `not selected`, `not run` and `skipped` differ?
+
+| Label | Where | What to check |
+| --- | --- | --- |
+| `missing` | `diff` | Only one side has a record for that item, test and seed. Check both selections. |
+| `not selected` | Report | This test fell outside the selection. Check the filters or replay selection. |
+| `not run` | Report | A selected attempt has no completed result. Check for an interruption and read the reason. |
+| `skipped` | Report | The plan's `skip` field kept the test from running. Read the recorded reason. |
+
+<a id="changed-plan"></a>
+
+### Why does `--rerun` reject the plan after I edited it?
+
+A replay checks the [plan digest](GLOSSARY.md#plan-digest) against the saved one. Changing `seeds = 6` to `seeds = 4` changes the plan. Run the edited plan in a new directory. To replay the old failures, use the saved plan with `--root` pointing to the original sources. It also checks the saved hashes of settings files. Restore a changed file from the original revision before trying to reproduce that run.
+
+<a id="diagnostic-wave"></a>
+
+### Why is there no waveform after a diagnostic rerun?
+
+Compare the commands for attempts 1 and 2 in `results.jsonl`. For a runner script, check `wave_arg` in the test and the effective defaults. Without it, `--wave-rerun` repeats the same command. If the arguments changed, check the second log for the output path and check the directory of the second attempt. [Waveform and viewer](GLOSSARY.md#waveform)
+
+<a id="write-report"></a>
+
+### How do I make a second Excel report from the same results?
+
+Run `kirimasim-regress report out/first` once to write `out/first/report.xlsx`. If that name is already in use, the command exits with `2`. Give the next workbook a new name to reuse the saved results.
+
+```sh
+kirimasim-regress report out/first --out out/first/review.xlsx
+```
+
+For a plan read from Excel, pass the original workbook with `--plan` to keep its layout. Supply the original `--map` too if you used an external mapping. The tool checks both files against the recorded hashes. Use `--generic` and a new output name to build a standard report from the saved plan when the original workbook is unavailable. [Workbook and report mappings](GLOSSARY.md#report-mapping)
+
+### Which files do I attach to a bug report?
+
+Start with the version, a minimal plan and script you wrote, the command, the seed and the expected and actual verdicts. Check logs, exact commands and structured output for private paths and data before sharing. Use a small example that others can run with the project's approved tools. [Issue guidelines](../CONTRIBUTING.md) · [Private vulnerability reports](../SECURITY.md)
+
 ## Coverage goals
+
+<a id="seed-candidate"></a>
+
+### Why does `seeds` list failures but offer no shorter regression?
+
+Run `kirimasim-regress seeds out/first` and read the reasons at the end. The README example has three failed [primary attempts](GLOSSARY.md#primary-attempt) and no verified positive coverage evidence. Passing a test tells you its verdict. To rank its contribution, the tool also needs measurements.
+
+For a plan with coverage goals, run a complete regression with `--coverage`. Check that every primary attempt and item passed, the required goals were met and the measurements are present. A [short-regression candidate](GLOSSARY.md#short-regression) is a suggestion for review. The original plan still controls the next run.
 
 ### Which coverage tells me whether the FIFO reached full?
 
@@ -273,6 +416,41 @@ No. `seeds` ranks the passing runs by the goals and points that only they reach,
 The form of a simulator's coverage file can change between versions, while the counts stay right. Two UVM examples of the corpus fail with Verilator 5.054 and pass with 5.052 for this reason: 5.054 writes the name of a covergroup's bin under another key and with another name. The tool reads the coverage files only of the versions it was checked with: functional coverage of Verilator 5.052 and 5.054, and RTL coverage of 5.052. The files of kirimasim have a format number, and the tool goes by it. It gives "not measured" for another version, with the version in the report. Results are compared only between runs of the same simulator version. [How coverage is counted](PLAN.md#how-coverage-is-counted) · [The additional check with UVM](PLAN.md#an-additional-check-with-uvm)
 
 ## CI and cluster execution
+
+<a id="ci-status"></a>
+
+### How should CI handle the exit code of `run`?
+
+Save the status of `run` before calling `report` or `triage`. In the README example, both finish with `0` even though `run` returned `1`. A pipeline that returns only the last status would accept the three failures.
+
+| Code | First check |
+| --- | --- |
+| `0` | The selection passed under the active rules. Check the scope and any exceptions for known failures (`--allow-known`) or skips (`--allow-skipped`). |
+| `1` | Open the summary. Check the selected tests, applicable required coverage goals and cleanup messages. |
+| `2` | Read the command's error message. Check the plan, options and destination before submitting again. |
+| `130` | Check which attempts finished before the interrupt. Retain the partial evidence. |
+
+Here is a shell step for a fresh `out/ci`. It keeps the regression status when a test fails. If the regression passed, a failed export sets the status. An invalid plan or an interruption goes straight to the caller.
+
+```sh
+run_status=0
+kirimasim-regress run plan.toml --out out/ci || run_status=$?
+if [ "$run_status" -gt 1 ]; then
+    exit "$run_status"
+fi
+report_status=0
+kirimasim-regress report out/ci || report_status=$?
+if [ "$run_status" -ne 0 ]; then
+    exit "$run_status"
+fi
+exit "$report_status"
+```
+
+CI can show the test results from `junit.xml` even if the Excel export fails. [Regression exit codes](PLAN.md#regression-exit-codes) · [Verdict and exit code](GLOSSARY.md#regression-exit)
+
+### All selected tests passed. Why is my CI job still red?
+
+Check which command returned a nonzero code. For `run --coverage`, an unmet or unmeasured required goal can fail the regression. Look for `coverage_goal_unmet`. A cleanup error can also give `1`. If `run` returned `0`, check the next command. A common example is a second [report](#write-report) with an existing destination.
 
 ### Does GitLab create a job for every seed? Where does Slurm fit?
 

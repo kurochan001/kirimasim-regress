@@ -2,9 +2,11 @@
 
 [日本語](GLOSSARY.ja.md) · [Project README](../README.md) · [FAQ](FAQ.md) · [Design plan](PLAN.md)
 
-The terms of the plans, the results and the commands of kirimasim-regress, and those of kirimasim that they use.
+Use the file names and CLI labels below to look up a term from a plan, a log or a comparison. The [FAQ](FAQ.md#first-run) follows the same six seeds through a regression and its replay.
 
-[Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Coverage](#coverage) · [CI and scheduling](#ci-and-scheduling) · [kirimasim phases and terms](#kirimasim-phases-and-terms)
+[Plans and tests](#plans-and-tests) · [Runs and results](#runs-and-results) · [Reading a regression directory](#reading-a-regression-directory) · [Comparing failures](#comparing-failures) · [Coverage](#coverage) · [CI and scheduling](#ci-and-scheduling) · [kirimasim phases and terms](#kirimasim-phases-and-terms)
+
+[Count runs and failures](#counting-example) · [Identify saved results](#result-identity) · [Compare two runs](#experiment-check) · [Replay failures](#replay)
 
 ## Plans and tests
 
@@ -23,7 +25,7 @@ The terms of the plans, the results and the commands of kirimasim-regress, and t
 | Priority / tag | `priority` is a whole number for an item: 1 starts first, and items without one start after those with one. `tags` are names on a test, such as `smoke` or `nightly`, and `--tag` selects tests by them. |
 | Skip | A test with a `skip` reason is not run, and the report shows the reason apart from the passes. It is the only way to switch a test off: hidden rows, filtered rows and hidden sheets are read like any others. |
 | Plan validation | `plan validate` reads a plan in any of its four forms and reports every problem with its sheet and cell, or its line. An error stops a run, for example a test name used twice or an invalid pattern. A warning does not, for example a test without a time limit. `run` makes the same check first. |
-| TOML copy / plan digest | `plan export` writes `plan.toml` beside a workbook, so that git shows a plan's changes line by line. Its header holds the SHA-256 of the plan as normalized JSON, which does not change when an unchanged plan is saved again. `plan check` fails when the copy is stale. A TOML plan without a workbook is not a copy: it is the plan itself, edited by hand. `plan export --xlsx` writes a workbook back from a TOML plan, without the original formatting. |
+| TOML copy | `plan export` writes `plan.toml` beside a workbook, so that git shows a plan's changes line by line. Its header holds the [plan digest](#plan-digest), which does not change when an unchanged plan is saved again. `plan check` fails when the copy is stale. A TOML plan without a workbook is not a copy: it is the plan itself, edited by hand. `plan export --xlsx` writes a workbook back from a TOML plan, without the original formatting. |
 | Acceptance corpus / reference runner | The examples of lsi-verification-handbook at `2a9aa2f`, on which M1 is accepted. That repository's `tools/run_regression.py` and its "Kirimasim latest" workflow are the reference: M1e compares each job's verdict with theirs. |
 | Settings file | A file that one test reads, most often a register settings file. The plan names it by kind, such as `REGFILE`, and says how it reaches the test: in an argument, or as a copy under a fixed name. Each attempt records its SHA-256. |
 | Parameter | A named value of one test, such as a mode number or a baud rate, written in a column of its own and passed by a rule such as `+{name}={value}`. A parameter that is fixed when the design is built is a build, not one of these. |
@@ -43,7 +45,7 @@ The terms of the plans, the results and the commands of kirimasim-regress, and t
 | `results.jsonl` | The results file. Each line is a JSON record for one build or one attempt. An attempt record includes the command, seed, verdict and path to its logs. |
 | Pass rule | Conditions for one run. The plan lists accepted exit codes. It can also require a log pattern with `require` or reject a pattern with `forbid`. |
 | Known failure | A failing test linked to an issue through `known_issue`. The report counts these failures separately and flags a linked test that starts passing. |
-| Partial regression | A regression over a chosen subset, for example one tag. The summary says so at its top, with the number of tests left out, even if every selected test passes. The Excel report marks these tests as “not selected”, and the summary an item with no selected test. |
+| <a id="partial-regression"></a>Partial regression | A regression over a chosen subset, for example one tag. The summary says so at its top, with the number of tests left out, even if every selected test passes. The Excel report marks these tests as “not selected”, and the summary an item with no selected test. |
 | Design fingerprint | Identifies the design inputs used for a run. When comparing repeated seeds, check the fingerprint, plan and simulator version so that the two runs describe the same experiment. |
 | `regression.json` | The record of the whole regression. It stores the selection, versions, seed settings and completion status. Use it alongside the per-attempt rows in `results.jsonl`. |
 | Timeout / command timeout | `timeout` limits a whole job in wall-clock time, with every process it started. `command_timeout` is passed to a runner through `timeout_arg` and limits each command inside it. A job can reach its timeout while a command still has time left. |
@@ -53,11 +55,43 @@ The terms of the plans, the results and the commands of kirimasim-regress, and t
 | Failure signature / group | The first error after numbers, times and paths have been replaced: that of the simulator with its scope when the result has one (`simulator_error`), or else the recorded message. `triage` puts failures with the same signature into one group. `triage.signature_rules` of the plan adds replacements. A group stands for one symptom, which can have more than one cause. |
 | Surfer | An open-source waveform viewer (EUPL-1.2) that reads VCD, FST and GHW and runs on Linux, macOS and Windows. `view` opens a failure's waveform in it, and `wave-diff --view` opens two. |
 | WCP | The Waveform Control Protocol, through which another tool tells a waveform viewer what to show: load a file, add signals, move the cursor, add markers. The viewer is the host. |
-| Regression exit code | The one code that CI receives for a whole regression. 0: every selected test and applicable required goal passed. 1: a selected test did not pass, or cleanup failed, also when only known failures fail, unless `--allow-known` is given. 2: the command line or the plan is invalid. 130: interrupted. |
+| <a id="regression-exit"></a>Regression exit code | The status of the entire `run` command that the shell receives. In the example, the three failures together give `1`. A later `triage` can return `0` because it grouped them successfully. [CI exit codes and exceptions](FAQ.md#ci-status) |
 | Result file (`kirimasim.result/1`) | The JSON file that kirimasim writes for a run given `--result=<file>` (P10 M1). The adapter reads from it the stage where the run ended, the reason and the first error. Readers ignore fields they do not know. |
 | Fixed seeds / exploring seeds | Fixed seeds are a list: those of the short regression and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`) and are derived from the master seed. The plan and the report keep the two apart. |
 | Round / budget | With `run --until-goals`, exploring seeds run in rounds. The seeds of a round are fixed before it starts. Another round starts only while goals are open and the plan's budget of rounds, seeds or time remains. |
 | Settings in effect | The settings that a run used, after arguments, the personal configuration file and the project's file were applied in that order of precedence. `run --list` prints them and `regression.json` records them, each with the place it came from. |
+
+## Reading a regression directory
+
+<a id="counting-example"></a>
+In the [README example](FAQ.md#first-run), one verification item has one test with six seeds. Its six primary attempts include three failures (seeds 2, 5 and 6). The messages differ only in their numbers, so `triage` shows one group. Replaying the failures creates three primary attempts in a new regression.
+
+| Term | Where it appears and how to read it |
+| --- | --- |
+| <a id="saved-files"></a>Regression directory | The directory created by `run --out`. Each `run` gets its own directory. Pass that directory to `report`, `diff` and `triage`. [File guide](FAQ.md#evidence-files) |
+| Plan snapshot (`plan.json`) | The plan the tool read, saved in the regression directory. The snapshot preserves pass rules and seed specifications. Keep the source files and runner scripts at the revision that goes with it. |
+| <a id="plan-digest"></a>Plan digest (`plan_digest`) | The SHA-256 of the plan expressed as normalized JSON. Two layouts can describe the same plan. Changing a pass rule or seed count changes the digest. A replay checks this value. [Plan changes](FAQ.md#changed-plan) |
+| File hash (`sha256`) | A value computed from the bytes of one file. Changing the formatting of an Excel workbook can change its hash even if the plan digest stays the same. |
+| <a id="result-identity"></a>Results hash (`results_sha256`) | Identifies the exact bytes of `results.jsonl`. In the JSON from `triage` and `diff`, use this value to identify the result file and `plan_digest` to identify the plan. Two regressions can share a plan and have different results. [Compare saved results](FAQ.md#choose-command) |
+| Summary (`summary.md`) | A Markdown report of one regression. Look for a partial selection at the top and follow the failure list to the attempts. |
+| Artifact | A file kept from a job, such as a log, waveform or report. The attempt directory says which run produced it. CI can retain a whole regression as one artifact. |
+| <a id="report-mapping"></a>Plan mapping / report mapping | `--map` tells the tool where to read plan fields. `--report-map` tells it where to write results in the workbook given by `--template`. [Writing a second report](FAQ.md#write-report) |
+
+## Comparing failures
+
+| Term | Meaning in a comparison |
+| --- | --- |
+| <a id="primary-attempt"></a>Primary attempt | The first ordinary attempt for one item, test and seed in a regression. In the example, seed 2 has a primary attempt in each of `out/first` and `out/again`. [Example](FAQ.md#first-run) |
+| <a id="replay"></a>Replay (`run --rerun`) | Starts a new regression using saved test and seed pairs. It selects primary failures, errors, timeouts and tests left unrun by interruption. A diagnostic attempt with `--wave-rerun` belongs to the current regression. [Replay command](FAQ.md#repeat-failures) |
+| Selection | The tests and seeds included in this regression. The plan can stay the same while the selection changes. For example, the replay has three seeds from a plan for six. |
+| <a id="missing-attempt"></a>Missing attempt (`missing`) | A comparison found the item, test and seed on one side only. Check selection and completion on both sides. [Three missing seeds](FAQ.md#compare-selections) |
+| <a id="experiment-check"></a>Experiment check | For a matched seed, `diff` compares the plan digest, simulator and version, design fingerprint and settings file hashes. Inspect the reasons on a changed row to see which inputs differ or lack evidence. |
+| Same-seed discrepancy | The original verdict class changed for the same seed and the recorded experiment checks agree. Compare logs and recorded inputs before attributing the change to a source edit. |
+| First observed | The earliest occurrence of a group among the regressions given to `triage`. Supply previous results with `--earlier` to extend the history being searched. |
+| Representative attempt | One member that `triage` displays with the group. Start with its log. Each member keeps its own log. |
+| <a id="waveform"></a>Waveform / scope | A waveform records how signals change over time. A scope locates those signals in the design hierarchy. Two instances can each contain a signal named `valid`. Compare their full paths and time units. |
+| VCD / FST | Value Change Dump and Fast Signal Trace. Both store waveforms. `wave-diff` reads VCD and uses `fst2vcd` for FST. [Waveform diagnosis](FAQ.md#diagnostic-wave) |
+| <a id="short-regression"></a>Short-regression candidate | A set of attempts that `seeds` proposes to preserve observed coverage with fewer runs where possible. It keeps fixed cases and adds passing attempts for the remaining evidence. [When a candidate is available](FAQ.md#seed-candidate) |
 
 ## Coverage
 
