@@ -284,6 +284,16 @@ def cpu_count():
     return os.cpu_count() or 1
 
 
+def warn_wave_reruns(runs):
+    """Warn once per selected test, in plan order even when priorities differ."""
+    # The scheduler puts priority before the item and test positions in the plan.
+    unchanged = {run.order[1:]: run.test for run in runs
+                 if "script" in run.spec and "skip" not in run.spec and not run.spec.get("wave_arg")}
+    for position in sorted(unchanged):
+        print(f"warning: {unchanged[position]}: --wave-rerun will repeat the runner command if it fails. "
+              "Set wave_arg on the test or in [defaults] to pass waveform arguments.", file=sys.stderr)
+
+
 def run(args):
     replay, settings_plan = None, None
     try:
@@ -365,6 +375,8 @@ def run(args):
             print(f"error: {error}", file=sys.stderr)
             return 2
     if args.list:
+        if args.wave_rerun:
+            warn_wave_reruns(runs)
         print("settings in effect:")
         for line in settings.lines() or ["(none: no configuration file was found)"]:
             print(f"  {line}")
@@ -389,6 +401,8 @@ def run(args):
             print(f"error: the Slurm backend needs {', '.join(missing)} in PATH", file=sys.stderr)
             return 2
     options.out = Path(args.out).resolve()
+    if args.wave_rerun:
+        warn_wave_reruns(runs)
     return Regression(plan, settings, options).execute()
 
 
