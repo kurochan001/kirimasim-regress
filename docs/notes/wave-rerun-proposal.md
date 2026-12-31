@@ -1,0 +1,47 @@
+# Warn before repeating a runner without a wave argument
+
+[日本語](wave-rerun-proposal.ja.md) · [Issue 7](https://github.com/kurochan001/kirimasim-regress/issues/7) · [Family check B](family-review-2026-12-31.md#probes) · [M1b](m1b-proposal.md)
+
+2026-12-31 · Proposal for F8, the first step after [A](family-integration-proposal.md#order-after-a).
+
+## Decision for the maintainer
+
+I recommend A. A script may write its own waveform every time. A user who expects the tool to turn on tracing should learn before the first launch whether the command will change.
+
+| Choice | Effect | Cost |
+| --- | --- | --- |
+| A. Warn once per selected runner test before launch and in the job list | The test name and the remedy appear while the user can still edit the plan. | A runner that always writes waves also gets the warning. |
+| B. Warn only when a diagnostic is queued | A passing plan stays quiet. | The preview misses the problem. A long run may need repeating. |
+| C. Require a wave argument | The command refuses a request it cannot change. | Existing scripts that always save traces lose their rerun. |
+
+## What the warning would say
+
+```text
+warning: probe: --wave-rerun will repeat the runner command if it fails. Set wave_arg on the test or in [defaults] to pass waveform arguments.
+```
+
+Use standard error in both `run --list --wave-rerun` and `run --wave-rerun`. Select tests and seeds first. Finish the checks that can reject the request before emitting warnings. Keep the list on standard output. Emit one line per test in plan order, even when several seeds are selected. A replay uses the saved plan and only the attempts it can replay.
+
+Inspect the actual arguments after applying test overrides and defaults. An empty list adds no argument. An explicit list of arguments takes precedence over the default. Limit the check to scripts. A simulator adapter constructs its own command. The tool cannot infer from the presence of an argument that the runner will write a waveform.
+
+## What the trial showed
+
+At `bc0050a` on macOS, I ran a small Python script with seeds 7 and 8. Seed 7 exited 1 unless it received `--waves`. Seed 8 passed. The script wrote a marker only on receiving the flag. I checked the list, actual commands, attempt rows, JUnit and the Tests sheet of a regenerated report. Neither the preview nor the run warned.
+
+| Request | Attempts | JUnit failures | Excel verdict | Marker on rerun |
+| --- | ---: | ---: | --- | --- |
+| Diagnostic, argument absent | 3 | 2 | fail | absent |
+| Diagnostic, test supplies the argument | 3 | 1 | fail | present |
+| Diagnostic, defaults supply the argument | 3 | 1 | fail | present |
+| Ordinary execution | 2 | 1 | fail | no second attempt |
+| Diagnostic, seeds 8 and 9 | 2 | 0 | pass | no second attempt |
+
+## Effect on the plan and checks after approval
+
+In [Running](../PLAN.md#running), keep the unconditional retry of eligible failures and add the warning to the description of `--wave-rerun` and `--list`. Preserve attempt numbers, both logs, the first verdict, exit status and saved formats. Keep `wave` as the request for a diagnostic. A result file is separate evidence of what was written.
+
+1. Commit tests first. Repeat the five trials above with `-j 1` and `-j 2`. Compare the two warning streams and count one line even when two seeds fail. Check the list creates no directory.
+2. Select just the configured test from a mixed plan. Try a test override, an empty list, a skipped test, a replay and a runner that always writes its own trace. Check the verdict and both logs on a passing rerun.
+3. Run the script and adapter checks, regenerate the workbook, and verify the same classifications on Linux and macOS. Keep the CLI status and the list on standard output stable.
+
+Not confirmed: the warning itself, the outcome of the empty override on every plan input, and a live template run. First run the tests above. Then run the template's pinned small plan and inspect the second command and the file it wrote.
