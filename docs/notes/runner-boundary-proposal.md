@@ -23,3 +23,7 @@ At [c05422006](https://github.com/kurochan001/kirimasim-regress/blob/c0542200635
 ## Effect on the plan
 
 Change the description in principle 2 and the risk about locally loaded code. Retain the rules on reviewing a plan before execution. A changes no adapter classes, commands, schemas or dependencies. A future loader needs its own proposal. Not confirmed: a project that cannot use a runner. Ask for a minimal public example using an approved tool and record which inputs or outputs it needs.
+
+## Decision record
+
+2027-01-01 · The maintainer delegated decisions on recommended choices for this work period. Use A for the documentation and example. A loader would need a new proposal.
