@@ -640,7 +640,8 @@ kirimasim を起動するランナーも、同じフィールド `functional_cov
 - `{ group = "p::holder::cg", percent = 100 }` は、kirimasim が `type` に書く名前でカバーグループを指定します。モジュールのカバーグループにはインスタンスのパスが、クラスのものにはパッケージとクラスが付きます。ビンは、回数の合計が自身の `at_least` 以上で到達です。`default` ビンと重み 0 の項目は数えません。
 - `{ cover = "tb.dut.c_full", hits = 1 }` は、`cover property` では成功の回数（空虚な成功を除く）を、`cover sequence` では一致の回数を数えます。
 - 設計、計測のオプション、カバーグループのインスタンスの一覧が同じ実行を足します。kirimasim の版が違う実行は、別々に判定します。1 つのカバーグループに `option.name` のないインスタンスが複数あるときは、構築した順序だけで見分けていることを報告書に書きます。
-- このときの `coverage/functional.json` のスキーマは `kirimasim-regress.functional-coverage/2` です。`point_sets` に点を 1 回だけ保存し、各実行と合計は回数だけを持ちます。番号 1 のファイルも引き続き読みます。要約と Excel のシートには目標の未達の点を示し、すべての点は JSON にあります。
+- `coverage/functional.json` の第 2 形式（`kirimasim-regress.functional-coverage/2`）は `point_sets` に点を 1 回だけ保存し、試行と集計ごとにヒット数を持ちます。第 1 形式のファイルも読めます。要約と Excel のシートには目標の未達の点を示します。全点は JSON で調べられます。
+- 測定ファイルがビン名を持つとき、未達一覧でインスタンスと通し番号の横に名前を表示します。例は `value[1] (full)` です。第 2 形式の集計の任意の `bin_names` は、`bin_name_sets` 内の配列を 0 起点で指します。位置は点集合と同じです。集計に使った入力の名前が食い違う位置では `null` にし、番号だけを使います。古い結果では両方を省けます。名前をヒットの加算、除外、比較、種の順位付けに使いません。[記録](notes/coverage-bin-names-proposal.ja.md#受入の記録)
 
 ### Verilator の RTL コードカバレッジ
 
