@@ -313,7 +313,7 @@ class PartTests(unittest.TestCase):
 
     def test_a_result_cannot_select_another_attempt_from_the_summary(self):
         doc = load(self.night / "summary.json")
-        entry = {key: self.primary[key] for key in ("item", "test", "seed", "attempt")}
+        entry = {key: self.primary[key] for key in ("item", "test", "seed")}
         entry.update(part="sim", result="fail", log="sim/" + self.primary["directory"] + "/output.log")
         doc["failures"] = [entry]
         save(self.night / "summary.json", doc)

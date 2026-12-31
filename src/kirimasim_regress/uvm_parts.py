@@ -57,8 +57,9 @@ def check_failures(doc, parts):
     for record in doc.get("failures", []):
         name = record["part"]
         key = (record["item"], record["test"], record["seed"])
-        if (name not in doc["parts"] or (name, key) in seen or type(record["attempt"]) is not int
-                or record["attempt"] != 1 or (key[2] is not None and type(key[2]) is not int)):
+        attempt = record.get("attempt", 1)
+        if (name not in doc["parts"] or (name, key) in seen or type(attempt) is not int
+                or attempt != 1 or (key[2] is not None and type(key[2]) is not int)):
             raise ValueError(f"summary.json: invalid original failure in {name}")
         seen.add((name, key))
         snapshot = snapshots[name]
