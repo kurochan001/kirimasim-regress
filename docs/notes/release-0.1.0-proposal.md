@@ -6,7 +6,7 @@ Status: approved on 2026-12-31. The maintainer accepted all four recommendations
 
 ## Purpose
 
-A project that uses this tool needs to pin a version and reproduce a regression later. Every build since M0 has printed `0.1.0.dev0`. The [review](review-2026-12-24.md#findings) put F1 to F5 before the first release. All five are implemented. The GitHub repository has no tag yet.
+A project that uses this tool needs to pin a version and reproduce a regression later. From M0 until the first release, every build printed `0.1.0.dev0`. The [review](review-2026-12-24.md#findings) put F1 to F5 before the first release. All five are implemented. At the time of the proposal, the GitHub repository had no tag.
 
 ## Choices
 
@@ -34,6 +34,15 @@ At `6079507`, local CI passed 224 tests with none skipped. A fresh Python 3.14.7
 3. Push the tested commit to GitHub and check the same commit on Linux and macOS for Python 3.11 through 3.15, plus the AI policy job. If a check fails, correct the cause and repeat the checks on the new commit.
 4. Tag the verified commit by its full ID. Check the remote tag target and install from the tag in a fresh environment. Repeat step 2 before publishing the GitHub Release. Record the tag, commit, CI links and checks. Keep the tag fixed.
 
+## Acceptance record
+
+[GitHub Release 0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) uses the annotated tag `v0.1.0`. Its target is `49e2c8a9f9240469e4cc35ad7c7dc824bb2466ca`. [CI](https://github.com/kurochan001/kirimasim-regress/actions/runs/52894001717) · [AI policy](https://github.com/kurochan001/kirimasim-regress/actions/runs/52894001711)
+
+- The candidate passed local CI on Python 3.14.7 with openpyxl 3.1.5. All 224 tests passed with zero skips. The document check read 59 pairs and 44 figures.
+- All ten GitHub jobs passed on the candidate, on Ubuntu and macOS with Python 3.11 through 3.15. The AI policy check passed too.
+- A clean checkout of that commit and a fresh clone of the remote tag each built a wheel in a separate environment. Both passed `pip check`. The installed version and the command both gave `0.1.0`.
+- Both runs of the README plan had six tests and the three expected failures, seeds 2, 5 and 6. The three formed one group and failed again on replay. JUnit counted six tests, three failures and zero errors. Each Excel report opened with four sheets.
+
 ## Not confirmed
 
-The candidate and the remote tag still need the checks above. The [UVM acceptance record](uvm-triage-proposal.md#acceptance-record) leaves three cursor positions to check in the Surfer window. Open each example with `view` and compare the cursor with the reported time. State the result in the release notes. For local GitLab, compare the SHA and pipeline with GitHub when the service is reachable. The [plan](../PLAN.md) uses GitHub for release checks.
+[UVM acceptance record](uvm-triage-proposal.md#acceptance-record) leaves three cursor positions to check in the Surfer window. Open each example with `view` and compare the cursor with the reported time. Check the local GitLab pipeline for the same commit when it is reachable.
