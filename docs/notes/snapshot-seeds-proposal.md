@@ -19,3 +19,7 @@ I recommend A. It enforces the saved seed identity of M4 and M6 with the existin
 ## Acceptance
 
 Both triage forms and comparisons must reject contradictory seeds before emitting JSON. A diagnostic on a valid seed, an explicit list, a default, an incomplete run and valid special schedules must still read. Check that verdicts and bytes on disk are preserved. Older private plans are unconfirmed. Repeat on copies with the recorded reader version.
+
+## Decision
+
+2027-01-01. Use A under the maintainer's delegation of recommended choices for this period. Preserve the [report's seed rules](../../src/kirimasim_regress/report.py) on issue 18.
