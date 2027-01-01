@@ -7,6 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -202,6 +203,81 @@ class ShardTests(unittest.TestCase):
         file.write_text(json.dumps(row) + "\n", encoding="utf-8")
         self.assertEqual(self.invoke("report", second)[0], 2)
         self.combine("wrong-job", second, expected=2)
+
+    def test_settings_bytes_must_match_after_transfer_between_workspaces(self):
+        plan = PLAN.replace('name = "multi"', 'name = "multi"\ninputs = { Profile = "config.txt" }')
+        plan = plan.replace('name = "basic"', 'name = "basic"\ninputs = { Profile = "other.txt" }')
+        plan = plan.replace('[defaults]', '[defaults]\ninput_arg = "--profile={path}"')
+        runner = """from pathlib import Path
+import sys
+print(Path(next(arg for arg in sys.argv if arg.startswith("--profile=")).split("=", 1)[1]).read_text())
+"""
+
+        def transfer(index, flavor, name):
+            with TemporaryDirectory(dir=self.root) as area:
+                root = Path(area)
+                (root / "plan.toml").write_text(plan, encoding="utf-8")
+                (root / "runner.py").write_text(runner, encoding="utf-8")
+                (root / "config.txt").write_text(flavor, encoding="utf-8")
+                (root / "other.txt").write_text("distinct", encoding="utf-8")
+                saved = root / "results"
+                code, _, error = self.invoke("run", root / "plan.toml", "--config", self.config, "--out", saved, "--shard", f"{index}/2")
+                self.assertEqual(code, 0, error)
+                destination = self.root / name
+                shutil.copytree(saved, destination)
+            self.assertFalse(root.exists())
+            return destination
+
+        first = transfer(1, "temperature-A", "left")
+        second = transfer(2, "temperature-A", "right")
+        consistent = self.combine("pass", second, first)
+        self.assertEqual(len(self.rows(consistent)), 4)
+        self.assertEqual(self.invoke("report", consistent)[0], 0)
+        changed = transfer(2, "temperature-B", "changed")
+        before = [(p / "results.jsonl").read_bytes() for p in (first, changed)]
+        for i, parts in enumerate(((first, changed), (changed, first))):
+            target = self.root / f"bad-{i}"
+            status, _, message = self.invoke("merge", *parts, "--out", target)
+            self.assertEqual(status, 2, message)
+            self.assertIn("multi", message)
+            self.assertIn("Profile", message)
+            self.assertFalse(target.exists())
+        self.assertEqual([(p / "results.jsonl").read_bytes() for p in (first, changed)], before)
+
+    def test_missing_or_invalid_recorded_inputs_cannot_certify_one_shard(self):
+        self.plan.write_text(PLAN.replace("[defaults]", '[defaults]\ninputs = { MODE = "mode" }\ninput_arg = "--cfg={path}"'))
+        (self.root / "mode").write_text("same", encoding="utf-8")
+        part = self.start("part", "--shard", "1/1")
+        intact = self.rows(part)
+        self.assertEqual(len(self.rows(self.combine("combined", part))), 4)
+        for n, replacement in enumerate((None, [], {}, {"MODE": {}}, {"MODE": {"sha256": "short"}},
+                                         {"MODE": {"sha256": "a" * 64}}, {"other": {"sha256": "b" * 64}})):
+            with self.subTest(replacement=replacement):
+                first = dict(intact[0], inputs=replacement)
+                content = "".join(json.dumps(row) + "\n" for row in [first, *intact[1:]])
+                (part / "results.jsonl").write_text(content, encoding="utf-8")
+                self.combine(f"altered-{n}", part, expected=2)
+
+    def test_diagnostic_cannot_credit_another_settings_revision(self):
+        case = PLAN.replace('name = "multi"', 'name = "multi"\ninputs = { DATA = "mode" }\ninput_arg = "+{name}={path}"')
+        self.plan.write_text(case.replace("[defaults]", '[defaults]\nwave_arg = ["--diagnostic"]'), encoding="utf-8")
+        (self.root / "mode").write_text("alpha", encoding="utf-8")
+        script = "import sys\nraise SystemExit(int('--seed=7' in sys.argv and '--diagnostic' not in sys.argv))\n"
+        (self.root / "runner.py").write_text(script, encoding="utf-8")
+        part = self.start("diagnostic", "--wave-rerun", "--shard", "1/1", expected=1)
+        self.combine("complete", part, expected=1)
+        rows = self.rows(part)
+        wave, = [row for row in rows if row["wave"]]
+        wave["inputs"]["DATA"]["sha256"] = "f" * 64
+        (part / "results.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        self.combine("altered", part, expected=2)
+
+    def test_absent_input_on_a_skipped_test_preserves_the_skip(self):
+        plan = PLAN.replace('name = "basic"', 'name = "basic"\nskip = "later"\ninputs = { MODE = "absent" }')
+        self.plan.write_text(plan, encoding="utf-8")
+        slot = self.start("skip", "--shard", "1/1", "--allow-skipped")
+        joined = self.combine("done", slot)
+        self.assertTrue(any(r["reason"].startswith("skipped") for r in self.rows(joined)))
 
     def test_empty_slot_and_explicit_master(self):
         out = self.start("empty", "--shard", "6/6")
