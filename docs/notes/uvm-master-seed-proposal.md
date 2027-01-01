@@ -23,3 +23,7 @@ Run with an explicit master and change the parent alone. On a conflict return 2,
 ## Decision
 
 2027-01-01. Adopt A for the [identity checks by part](uvm-parts-proposal.md) under the maintainer's delegation of recommended choices for this work period. This decision covers the reader in this repository.
+
+## Checks on macOS
+
+I repeated the two-seed run at `308c113`. The matching 91 returned 0. With 92 or null in the parent, the command named `sim` and `master_seed`, returned 2 and wrote no JSON. [The tests](../../tests/test_uvm_parts.py) use master 0, two passing diagnostics beside the failures and a fixed-seed reference. A wrong reference is refused too. With the simulation missing the evidence part stayed complete and the command returned 1. All 16 part tests passed. These cases used local copies on one Mac. Different hosts are still unconfirmed.
