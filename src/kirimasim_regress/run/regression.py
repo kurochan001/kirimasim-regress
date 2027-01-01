@@ -10,7 +10,6 @@ as error without being started.
 
 import datetime
 import hashlib
-import html
 import json
 import os
 import platform
@@ -19,24 +18,24 @@ import re
 import shlex
 import shutil
 import signal
+import subprocess
 import sys
 import time
 import uuid
 import xml.etree.ElementTree as ET
-from collections import Counter, defaultdict, deque
+from collections import Counter, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from kirimasim_regress import __version__, first_errors, place_names
+from kirimasim_regress import __version__
 from kirimasim_regress.plan import values as v
-from kirimasim_regress.plan.model import consumers, digest, references, effective, seed_list, tests, to_json
+from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
-from kirimasim_regress.run import (code_coverage, experiment, formal, functional_coverage, kirimasim_coverage, log_coverage,
-                                   measurements)
-from kirimasim_regress.run.processes import MARK, end_job, job_left, launch, open_log
+from kirimasim_regress.run import code_coverage, experiment, formal, functional_coverage, log_coverage, measurements
+from kirimasim_regress.run.processes import MARK, end_job, marked_pids
 from kirimasim_regress.run.slurm_pool import SlurmPool
 
 if TYPE_CHECKING:
@@ -91,7 +90,6 @@ class Run:
     mark: str = ""
     deadline: float = 0.0
     log: object = None
-    input_probe: object = None
     kind: str = "test"
     adapter: object = None
     build: object = None
@@ -100,8 +98,6 @@ class Run:
     scheduler: dict = field(default_factory=dict)
     measurements: dict | None = None
     formal: dict | None = None
-    simulator_error: dict | None = None
-    first_error_case: str | None = None
 
     @property
     def seed_name(self):
@@ -140,97 +136,25 @@ class Options:
     allow_skipped: bool = False
     provenance: dict | None = None
     coverage: bool = False
-    unr_review: Path | None = None
     replay: "Replay | None" = None
     until_goals: bool = False
     backend: str = "local"
-    shard: tuple[int, int] | None = None
 
 
-def is_selected(item, test, merged, options, shared):
+def is_selected(item, test, merged, options):
     if options.priority is not None and not (item.get("priority") and item["priority"] <= options.priority):
         return False
     if not (options.items or options.tests or options.tags):
         return True
-    selected_ids = {i.casefold() for i in options.items}
-    return (any(item_id.casefold() in selected_ids for item_id in shared.get(test["name"], (item["id"],)))
+    return (item["id"].casefold() in {i.casefold() for i in options.items}
             or test["name"].casefold() in {t.casefold() for t in options.tests}
             or bool(set(merged.get("tags", [])) & set(options.tags)))
-
-
-def error_source(row):
-    seed = "" if row["seed"] is None else f" seed {row['seed']}"
-    return f"{row['test']}{seed} attempt {row['attempt']}"
-
-
-def initial_jobs(model, shared, options, master, omitted, exploration=None):
-    """Expand primary attempts once, before a machine takes its share or assigns attempt numbers."""
-    runs = []
-    for i, item in enumerate(model["item"]):
-        for j, test in enumerate(item.get("test", [])):
-            merged = effective(test, model["defaults"])
-            replay = options.replay
-            if not is_selected(item, test, merged, options, shared):
-                omitted.append((item["id"], test["name"]))
-                continue
-            if replay:
-                seeds = list(replay.candidates.get((item["id"], test["name"]), {}))
-            elif exploration and isinstance(merged.get("seeds"), int):
-                seeds = exploration.seeds(test["name"], merged["seeds"])
-            elif options.random_seeds and isinstance(merged.get("seeds"), int):
-                seeds = [derive_seed(master, test["name"], k) for k in range(merged["seeds"])]
-            else:
-                seeds = seed_list(test, model["defaults"])
-            if not seeds:
-                omitted.append((item["id"], test["name"]))
-                continue
-            priority = item.get("priority", 10**9)
-            for seed in seeds:
-                runs.append((item["id"], test["name"], seed, merged, (priority, i, j), merged.get("cpus", 1)))
-    runs.sort(key=lambda job: job[4])
-    return runs
-
-
-def allocation(jobs, index, count):
-    """Take every count-th scheduled test and seed. Build and diagnostic jobs stay local."""
-    mine = jobs[index - 1::count]
-    record = {"index": index, "count": count, "total": len(jobs),
-              "jobs": [{"item": item, "test": name, "seed": seed} for item, name, seed, *_ in mine]}
-    return mine, record
-
-
-def partition_record(model, metadata):
-    """Calculate the assignment again. A saved list alone cannot authorize extra attempts."""
-    shard = metadata["shard"]
-    if (not isinstance(shard, dict) or "replay" in metadata or "exploration" in metadata
-            or any(type(shard.get(key)) is not int for key in ("index", "count", "total"))
-            or not 1 <= shard["index"] <= shard["count"] <= 1000000):
-        raise ValueError("invalid shard index or count")
-    selected = metadata["selection"]
-    opts = Options(items=selected["items"], tests=selected["tests"], tags=selected["tags"], priority=selected["priority"],
-                   random_seeds=selected["random_seeds"])
-    if opts.random_seeds and type(metadata.get("master_seed")) is not int:
-        raise ValueError("the shard needs a saved master seed")
-    omitted = []
-    jobs = initial_jobs(model, consumers(model), opts, metadata.get("master_seed"), omitted)
-    mine, expected = allocation(jobs, shard["index"], shard["count"])
-    if (not jobs or len(omitted) != selected["not_selected"]
-            or json.dumps(expected, sort_keys=True) != json.dumps(shard, sort_keys=True)):
-        raise ValueError("the saved shard jobs do not match the selection")
-    return jobs, mine
-
-
-def incomplete_items(jobs, mine, shared):
-    assigned = {(item, name, seed) for item, name, seed, *_ in mine}
-    return {user for item, name, seed, *_ in jobs if (item, name, seed) not in assigned
-            for user in shared.get(name, (item,))}
 
 
 class Regression:
     def __init__(self, plan, settings, options, out=print):
         self.plan, self.settings, self.options, self.say = plan, settings, options, out
         self.model = plan.model
-        self.shared = consumers(self.model)
         self.root = Path(options.root or plan.path.resolve().parent).resolve()
         self.paths = settings.paths
         self.grace = v.seconds(settings.get("run.grace", GRACE))
@@ -241,7 +165,6 @@ class Regression:
         self.exploration = Exploration(self.model["coverage"], self.master) if options.until_goals else None
         self.id = uuid.uuid4().hex[:12]
         self.records, self.unselected = [], []
-        self.shard, self.incomplete = None, set()
         self.progress_counts = Counter()
         self.interrupted = self.cleanup_failed = False
         self.started = self.ended = None
@@ -251,8 +174,6 @@ class Regression:
         self.coverage = None
         self.functional_coverage = None
         self.code_coverage = None
-        self.kirimasim_files = None
-        self.functional_goals = functional_coverage.requirements_for(self.model) if options.coverage else {}
         self.design_fingerprints = {}
         self.experiment_notes = []
         self.slurm = None
@@ -272,7 +193,7 @@ class Regression:
 
     @property
     def partial(self):
-        return bool(self.unselected or self.incomplete) or self.options.replay is not None or self.options.shard is not None
+        return bool(self.unselected) or self.options.replay is not None
 
     # Jobs ------------------------------------------------------------------------------------------
 
@@ -280,19 +201,17 @@ class Regression:
         """Check the initial schedule and selection before allocating seeds or creating output."""
         count = 0
         applicable_goals = False
-        targeted = {i["id"] for i in self.model["item"] if i.get("coverage", {}).get("goals")}
         code_builds = {goal["build"] for goal in self.model["coverage"].get("code", [])}
         for _, _, item, test in tests(self.model):
             merged = effective(test, self.model["defaults"])
-            if not is_selected(item, test, merged, self.options, self.shared):
+            if not is_selected(item, test, merged, self.options):
                 continue
             if isinstance(merged.get("seeds"), int):
                 count += merged["seeds"]
             spec_build = merged.get("build", "").casefold()
             native = merged.get("code_coverage", {}).get("builds", [])
             build = self.builds.get(spec_build, {}).get("name")
-            if (targeted.intersection(self.shared.get(test["name"], (item["id"],))) or build in code_builds
-                    or code_builds.intersection(native)):
+            if item.get("coverage", {}).get("goals") or build in code_builds or code_builds.intersection(native):
                 applicable_goals = True
         if not count:
             raise ValueError("--until-goals needs at least one selected test with a seed count")
@@ -302,13 +221,32 @@ class Regression:
             raise ValueError(f"the initial round needs {count} random seeds, more than coverage.explore_seeds")
 
     def runs(self):
-        self.unselected.clear()
-        jobs = initial_jobs(self.model, self.shared, self.options, self.master, self.unselected, self.exploration)
-        if self.options.shard is not None:
-            mine, self.shard = allocation(jobs, *self.options.shard)
-            self.incomplete = incomplete_items(jobs, mine, self.shared)
-            jobs = mine
-        return [self.new_run(*job) for job in jobs]
+        """The runs of the selected tests, in the order of priority and of the plan."""
+        runs = []
+        for i, item in enumerate(self.model["item"]):
+            for j, test in enumerate(item.get("test", [])):
+                merged = effective(test, self.model["defaults"])
+                replay = self.options.replay
+                if not is_selected(item, test, merged, self.options):
+                    self.unselected.append((item["id"], test["name"]))
+                    continue
+                if replay:
+                    seeds = list(replay.candidates.get((item["id"], test["name"]), {}))
+                elif self.exploration and isinstance(merged.get("seeds"), int):
+                    seeds = self.exploration.seeds(test["name"], merged["seeds"])
+                elif self.options.random_seeds and isinstance(merged.get("seeds"), int):
+                    seeds = [derive_seed(self.master, test["name"], k) for k in range(merged["seeds"])]
+                else:
+                    seeds = seed_list(test, self.model["defaults"])
+                if not seeds:
+                    self.unselected.append((item["id"], test["name"]))
+                    continue
+                priority = item.get("priority", 10**9)
+                for seed in seeds:
+                    runs.append(self.new_run(item["id"], test["name"], seed, merged, (priority, i, j),
+                                             merged.get("cpus", 1)))
+        runs.sort(key=lambda run: run.order)
+        return runs
 
     def new_run(self, item, test, seed, spec, order, cpus, wave=False):
         key = (test, seed)
@@ -320,14 +258,6 @@ class Regression:
 
     def words(self, template, **names):
         return [self.fill(word, **names) for word in shlex.split(template)]
-
-    def measured_goals(self, run):
-        """The code goals of the build of a run that has to measure coverage, or None when no goal needs its coverage."""
-        if not self.options.coverage:
-            return None
-        goals = [goal for goal in self.model.get("coverage", {}).get("code", []) if goal["build"] == run.build["name"]]
-        items = self.shared.get(run.test, (run.item,))
-        return goals if goals or any(item in self.functional_goals for item in items) else None
 
     def prepare(self, run):
         """The command, the settings files and the parameters of a run; or its class if it cannot start."""
@@ -361,8 +291,7 @@ class Regression:
         run.directory = self.options.out / "runs" / run.test / run.seed_name / f"attempt-{run.attempt}"
         run.timeout = v.seconds(spec["timeout"]) if "timeout" in spec else None
         if run.adapter is not None:
-            command = run.adapter.run_command(run, run.build, self.build_directory(run.build), self.root, self.fill,
-                                              self.measured_goals(run))
+            command = run.adapter.run_command(run, run.build, self.build_directory(run.build), self.root, self.fill)
         else:
             script = self.root / self.fill(spec["script"])
             if "interpreter" in spec:
@@ -417,22 +346,14 @@ class Regression:
         env = {**os.environ, **env, MARK: run.mark}
         if path:
             env["PATH"] = os.pathsep.join([*path, env.get("PATH", "")])
-        run.log = open_log(run.directory)
+        run.log = open(run.directory / "output.log", "wb")
         run.start = now()
         run.deadline = time.monotonic() + (run.timeout if run.timeout is not None else 10**9)
-        try:
-            run.process, run.input_probe = launch(run.command, self.job_cwd(run), env, run.log)
-        except OSError as error:
-            run.end = now()
-            run.first_error = str(error)
-            with run.log:
-                run.log.write((run.first_error + "\n").encode("utf-8", errors="replace"))
-            self.classify_finished(run, "error", "launch error")
-            return False
-        return True
+        run.process = subprocess.Popen(run.command, cwd=self.job_cwd(run), env=env, stdin=subprocess.DEVNULL,
+                                       stdout=run.log, stderr=subprocess.STDOUT, start_new_session=True)
 
     def stop(self, run):
-        if not end_job(run.process, run.mark, self.grace, log=run.log, probe=run.input_probe):
+        if not end_job(run.process, run.mark, self.grace):
             self.cleanup_failed = True
             run.reason = (run.reason + "; " if run.reason else "") + "cleanup error: a process of the job is left"
 
@@ -440,10 +361,8 @@ class Regression:
         run.log.close()
         run.end = now()
         run.exit_code = run.process.returncode
-        if klass is None and job_left(run.process, run.mark, run.log, run.input_probe):
+        if klass is None and marked_pids(run.mark):
             self.stop(run)
-        if run.input_probe is not None:
-            run.input_probe.close()
         self.classify_finished(run, klass, reason)
 
     def classify_finished(self, run, klass=None, reason=""):
@@ -457,9 +376,7 @@ class Regression:
                 junit = run.directory / "out" / run.spec["junit"] if "junit" in run.spec else None
                 run.klass, run.reason, run.first_error = judge(
                     run.exit_code, log, run.spec.get("pass", {}), junit, run.spec.get("junit_skipped") == "allow",
-                    first_error_pattern=run.spec.get("first_error_pattern"),
-                    error_codes=run.spec.get("error_exit_codes", ()),
-                    build_codes=run.spec.get("build_exit_codes", ()))
+                    first_error_pattern=run.spec.get("first_error_pattern"))
                 run.first_error = follow_see(run.first_error, run.directory / "out")
                 if "measurements" in run.spec:
                     run.measurements = measurements.collect(run.directory, self.options.out, run.spec["measurements"])
@@ -474,10 +391,6 @@ class Regression:
         if run.klass == "fail" and "known_issue" in run.spec:
             pattern = run.spec.get("known_error")
             run.known = pattern is None or re.search(pattern, run.first_error or "") is not None
-        if run.kind == "test" and run.klass in ("fail", "error", "timeout") and not first_errors.by_evidence(run.reason):
-            run.simulator_error = first_errors.simulator_error(run.directory, self.root)
-            if "junit" in run.spec:
-                run.first_error_case = first_errors.junit_case(run.directory / "out" / run.spec["junit"], run.first_error)
         self.record(run)
 
     def record(self, run):
@@ -492,8 +405,6 @@ class Regression:
                           for kind, found in run.inputs.items()}}
         if run.scheduler:
             row["scheduler"] = run.scheduler
-        if run.kind == "test" and run.directory and run.klass in ("fail", "error", "timeout"):
-            row.update(simulator_error=run.simulator_error, first_error_case=run.first_error_case)
         if run.measurements is not None:
             row["measurements"] = run.measurements
         if run.formal is not None:
@@ -544,34 +455,19 @@ class Regression:
                 pending.append(run)
         return pending
 
-    def save_coverage(self):
-        (self.options.out / "coverage").mkdir()
-        for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
-                               (code_coverage.FILE, self.code_coverage)):
-            if evidence is not None:
-                evidence["interrupted"] = self.interrupted
-                # The long lists of counts beside point_sets would take a line for each number.
-                form = {"separators": (",", ":")} if "point_sets" in evidence else {"indent": 2}
-                write_atomic(self.options.out / file, json.dumps(evidence, ensure_ascii=False, **form) + "\n")
-
     def collect_coverage(self, simulators):
         options = self.options
         self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
                                              self.partial, self.interrupted)
-        functional_goals = self.functional_goals
-        code_goals = self.model.get("coverage", {}).get("code")
+        functional_goals = functional_coverage.requirements_for(self.model)
         merge_tool = self.settings.get("simulator.verilator.coverage_command", "verilator_coverage")
-        # Kept between the rounds of an exploration, so that a file of kirimasim is read once.
-        self.kirimasim_files = self.kirimasim_files or kirimasim_coverage.Files(
-            bool(functional_goals), bool(code_goals), simulators.get("kirimasim"))
         if functional_goals:
             self.functional_coverage = functional_coverage.collect(
-                self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool,
-                self.kirimasim_files)
-        if code_goals:
+                self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
+        if self.model.get("coverage", {}).get("code"):
             self.code_coverage = code_coverage.collect(
-                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool, self.kirimasim_files,
-                review_root=options.unr_review)
+                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool,
+                self.plan.path.resolve().parent)
 
     def explore(self, templates, simulators):
         count = sum(run.spec["seeds"] for run in templates.values())
@@ -604,16 +500,6 @@ class Regression:
             self.slurm = SlurmPool(self)
         self.started, self.clock, self.running = now(), time.monotonic(), []
         initial = self.runs()
-        if self.shard:
-            self.runner_hashes = {}
-            for script in sorted({run.spec["script"] for run in initial if "script" in run.spec}):
-                path = self.root / self.fill(script)
-                if path.is_file():
-                    try:
-                        self.runner_hashes[script] = sha256(path)
-                    except OSError:
-                        pass  # Record the runner's own error and leave this shard ineligible for merging.
-            (options.out / "results.jsonl").touch()
         self.total = len(initial)
         selected_builds = {run.spec["build"] for run in initial if "build" in run.spec}
         if self.exploration:
@@ -642,8 +528,7 @@ class Regression:
                 if job is not None and job.klass != "pass":
                     pending.remove(run)
                     run.klass = "fail" if job.klass == "fail" else ("not run" if job.klass == "not run" else "error")
-                    run.reason = job.reason if job.reason.startswith("build") else f"build {job.reason}".strip()
-                    run.first_error = job.first_error
+                    run.reason, run.first_error = f"build {job.reason}".strip(), job.first_error
                     self.record(run)
             templates = ({run.test: run for run in pending if isinstance(run.spec.get("seeds"), int)}
                          if self.exploration else {})
@@ -662,7 +547,12 @@ class Regression:
             if options.coverage:
                 if not self.exploration:
                     self.collect_coverage(simulators)
-                self.save_coverage()
+                (options.out / "coverage").mkdir()
+                for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
+                                       (code_coverage.FILE, self.code_coverage)):
+                    if evidence is not None:
+                        evidence["interrupted"] = self.interrupted
+                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -671,11 +561,8 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
-        return self.status()
-
-    def status(self):
-        return int(bool(self.blocking() or self.cleanup_failed
-                        or (not self.shard and (self.coverage_failures() or code_coverage.has_blocking_goal(self.code_coverage)))))
+        return int(bool(self.blocking() or self.cleanup_failed or self.coverage_failures()
+                        or code_coverage.has_blocking_goal(self.code_coverage)))
 
     def blocking(self):
         """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
@@ -699,9 +586,7 @@ class Regression:
         while pending or self.running:
             while pending and not self.interrupted and not self.cleanup_failed and pending[0].cpus <= free:
                 run = pending.popleft()
-                if not self.start(run):
-                    self.queue_diagnostic(run, pending)
-                    continue
+                self.start(run)
                 self.running.append(run)
                 free -= run.cpus
             for run in list(self.running):
@@ -745,16 +630,10 @@ class Regression:
                                 "priority": self.options.priority, "not_selected": len(self.unselected),
                                 "random_seeds": self.options.random_seeds},
                   "jobs": self.options.jobs, "settings": settings,
-                  "places": place_names.places(self.root, self.options.out),
                   "simulators": simulators or {},
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
-        if self.shard:
-            record["shard"] = self.shard
-            record["runner_hashes"] = self.runner_hashes
-            fields = ("coverage", "wave_rerun", "allow_known", "allow_skipped")
-            record["shard_options"] = {key: getattr(self.options, key) for key in fields}
         if self.plan.mapping_sha256:
             record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
         if self.options.provenance:
@@ -782,26 +661,15 @@ class Regression:
                 | code_coverage.blocked_items(self.code_coverage))
 
     def item_verdicts(self):
-        """The verdict of each item, in the words of the Excel report."""
-        verdicts, unselected = {}, set(self.unselected)
+        verdicts = {}
         unmet = self.coverage_failures()
-        borrowed = defaultdict(set)
-        for borrower, key in references(self.model):
-            borrowed[borrower].add(key)
-        by_item = defaultdict(list)
-        for run in self.latest():
-            for item_id in self.shared.get(run.test, (run.item,)):
-                by_item[item_id].append(run)
         for item in self.model["item"]:
-            runs = by_item[item["id"]]
+            runs = [r for r in self.latest() if r.item == item["id"]]
             if not runs:
-                names = borrowed[item["id"]] | {(item["id"], test["name"]) for test in item.get("test", [])}
-                verdicts[item["id"]] = "not selected" if names and names <= unselected else "not run"
+                verdicts[item["id"]] = "not run"
             else:
                 found = [k for k in ORDER if any(r.klass == k for r in runs)]
-                coverage_verdict = "not run" if item["id"] in self.incomplete else "pass"
-                if not self.shard and item["id"] in unmet:
-                    coverage_verdict = "fail"
+                coverage_verdict = "fail" if item["id"] in unmet else "pass"
                 verdicts[item["id"]] = found[0] if found else coverage_verdict
         return verdicts
 
@@ -810,10 +678,6 @@ class Regression:
         lines = [f"# Regression of {self.model['plan'].get('name', self.plan.path.name)}", ""]
         if self.interrupted:
             lines += ["The regression was interrupted; the results below are those of the runs that ended.", ""]
-        if self.shard:
-            part = self.shard
-            lines += [f"Partial regression, shard {part['index']}/{part['count']} — "
-                      f"{len(part['jobs'])} of {part['total']} selected jobs. Judge coverage after merging.", ""]
         if self.unselected:
             lines += [f"This is a partial regression: {len(self.unselected)} tests were not selected.", ""]
         if self.options.replay is not None:
@@ -840,29 +704,12 @@ class Regression:
         lines += ["| Class | Runs |", "| --- | --- |"] + [f"| {k} | {n} |" for k, n in counts.items()]
         lines += ["", "| Item | Verdict |", "| --- | --- |"]
         lines += [f"| {item} | {verdict} |" for item, verdict in self.item_verdicts().items()]
-        if self.shared:
-            omitted = set(self.unselected)
-            lines += ["", "## Shared tests", ""]
-            for borrower, (owner, name) in references(self.model):
-                lines.append(f"- {borrower} uses {owner} / {name}")
-            for item in self.model["item"]:
-                missing = [name for owner, name in omitted if item["id"] in self.shared.get(name, (owner,))]
-                lines.extend(f"- {item['id']}: {name} (not selected)" for name in sorted(missing))
         failures = [r for r in self.records if r.klass != "pass"]
-        explained = None  # where the names of the paths are explained, above the first of them
         if failures:
             lines += ["", "## Runs that did not pass", ""]
-            if any(r.command for r in failures):
-                lines += [f"To repeat them in a new directory: `kirimasim-regress run --rerun {self.options.out} "
-                          f"--root {self.root} --out <new directory>`, with `--test <test>` for one test. The commands "
-                          "below can write over the evidence of this regression."]
-            explained = len(lines)
             for r in failures:
                 known = f" known failure ({r.spec.get('known_issue')})" if r.known else ""
                 lines.append(f"- {r.klass}{known} {r.label} ({r.item}): {r.first_error or r.reason}")
-                added = first_errors.addition(r.first_error, r.simulator_error)
-                if added:
-                    lines.append(f"  Simulator: {added}")
                 if r.command:
                     lines.append(f"  `{shlex.join(r.command)}`")
         if self.coverage is not None:
@@ -878,7 +725,7 @@ class Regression:
                     lines.append(f"- {goal['item']} / {goal['goal']}{suffix} — "
                                  f"{goal['status']}, {goal['counted']} of {goal['required']} hits")
             for _, row, error in log_coverage.errors(self.coverage):
-                lines.append(f"- {error_source(row)} — {error}")
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved log coverage]({log_coverage.FILE})"]
         if self.functional_coverage is not None:
             evidence = self.functional_coverage
@@ -895,50 +742,40 @@ class Regression:
                         f"{score}/{goal['total']} bins" if goal["selector"] == "group" else f"{score} hits")
                     lines.append(f"- {scope} / {goal['goal']} — {goal['status']}, {score_text}")
             for measurement in evidence["measurements"]:
-                for text in filter(None, (measurement["error"], *measurement.get("notes", []))):
-                    lines.append(f"- {measurement['item']} / {measurement['configuration']} — {text}")
-            for _, measurement, point in functional_coverage.missed_points(evidence):
-                name = ""
-                if "bin_name" in point:
-                    literal = html.escape(point["bin_name"], quote=False)
-                    name = " (" + re.sub(r"([\\`*_\[\]])", r"\\\1", literal) + ")"
-                needed = f" of {point['at_least']}" if point.get("at_least", 1) > 1 else ""
-                lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
-                             f"{point['hierarchy']}{name} — {point['hits']}{needed} hits")
+                if measurement["error"]:
+                    lines.append(f"- {measurement['item']} / {measurement['configuration']} — {measurement['error']}")
+                for point in measurement["points"]:
+                    if not point["hits"]:
+                        lines.append(f"- {measurement['item']} / {measurement['configuration']} / "
+                                     f"{point['hierarchy']} — 0 hits")
             for _, row, error in log_coverage.errors(evidence):
-                lines.append(f"- {error_source(row)} — {error}")
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved functional coverage]({functional_coverage.FILE})"]
         if self.code_coverage is not None:
             evidence = self.code_coverage
             lines += ["", "## RTL coverage", ""]
-            lines.extend(code_coverage.summary_lines(evidence))
+            for goal in evidence["goals"]:
+                lines.append(f"- {goal['build']} / {goal['scope']} / {goal['kind']} — {goal['status']}, "
+                             f"{goal['counted']}/{goal['total']} applicable, {goal['raw_counted']}/{goal['raw_total']} raw")
+                for identifier in goal["missed"]:
+                    lines.append(f"  - Unreached point `{identifier}`")
             if evidence["unselected_builds"]:
                 lines.append(f"Unselected builds — {', '.join(evidence['unselected_builds'])}")
             for measurement in evidence["measurements"]:
                 if measurement["error"]:
                     lines.append(f"- {measurement['build']} — {measurement['error']}")
             for _, row, error in log_coverage.errors(evidence):
-                lines.append(f"- {error_source(row)} — {error}")
+                lines.append(f"- {row['test']} attempt {row['attempt']} — {error}")
             lines += ["", f"[Saved RTL coverage]({code_coverage.FILE})"]
         if self.experiment_notes:
             lines += ["", "## Experiment evidence", ""]
             lines.extend(f"- {source} — {message}" for source, message in self.experiment_notes)
-        names = self.place_names()
-        lines = [names.put(line) for line in lines]
-        if names.used:
-            explained = len(lines) if explained is None else explained
-            meanings = [f"`{name}` is {meaning}" for name, meaning in names.explained()]
-            lines[explained:explained] = [""] * (lines[explained - 1] != "") + [f"Names of paths: {', '.join(meanings)}.", ""]
         write_atomic(self.options.out / "summary.md", "\n".join(lines) + "\n")
 
-    def place_names(self):
-        """The names that stand for paths in the files for people."""
-        return place_names.PlaceNames(place_names.places(self.root, self.options.out), self.settings.paths)
-
     def write_junit(self):
-        names = self.place_names()
         suite = ET.Element("testsuite", name=self.model["plan"].get("name", "plan"), tests=str(len(self.records)))
-        written = Counter()
+        for kind, element in (("fail", "failures"), ("error", "errors"), ("not run", "skipped")):
+            suite.set(element, str(sum(1 for r in self.records if r.klass == kind)))
         for r in self.records:
             seconds = (r.end - r.start).total_seconds() if r.start and r.end else 0
             case = ET.SubElement(suite, "testcase", classname=r.item, name=r.label, time=f"{seconds:.3f}")
@@ -955,12 +792,8 @@ class Regression:
                         ET.SubElement(properties, "property", name=f"formal:{entry['name']}",
                                       value=f"{entry['verdict']}: {entry['status'] or 'missing'}")
             if element:
-                child = ET.SubElement(case, element, message=names.put(message))
-                child.text = names.put(r.first_error) or None
-                written[element] += 1
-        # The totals count the elements, so that a reader of the totals and a reader of the cases agree.
-        for total, element in (("failures", "failure"), ("errors", "error"), ("skipped", "skipped")):
-            suite.set(total, str(written[element]))
+                child = ET.SubElement(case, element, message=message)
+                child.text = r.first_error or None
         ET.indent(suite)
         write_atomic(self.options.out / "junit.xml",
                      '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(suite, encoding="unicode") + "\n")

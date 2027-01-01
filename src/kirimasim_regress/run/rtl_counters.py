@@ -4,13 +4,14 @@
 """Identify, merge and filter native RTL points without equating coverage kinds."""
 
 from dataclasses import dataclass
-from functools import cache, partial
+from functools import partial
 from hashlib import sha256
 import json
+from pathlib import Path
 from pathlib import PurePosixPath
 import re
 
-from kirimasim_regress.plan.rtl_goals import KINDS, source_pattern
+from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.run.verilator_coverage import records, release
 
 
@@ -72,8 +73,8 @@ def merge_code(merger, sources, version, source_root):
     return merger.merge(sources, version, read=partial(code_points, source_root=source_root), kind="RTL")
 
 
-def matching_exclusions(available, entries):
-    """The approved exclusions by their point. available has the kind of each point that can be excluded."""
+def matching_exclusions(points, entries):
+    available = {point.id: point.kind for point in points}
     found = {}
     for entry in entries:
         identifier = entry["point"]
@@ -85,22 +86,46 @@ def matching_exclusions(available, entries):
     return found
 
 
-def selector(scope, sources=()):
-    """Whether an instance and its source file lie in a code goal. The answers are kept, as a design has few instances and
-    files for its many points."""
-    patterns = [source_pattern(text) for text in sources]
+def reviewed_exclusions(points, entries, root):
+    """Apply only exclusions whose review evidence is present and pending."""
+    found = matching_exclusions(points, entries)
+    root = Path(root).resolve()
+    for identifier, entry in found.items():
+        point = next(point for point in points if point.id == identifier)
+        if points[point] > 0:
+            raise ValueError(f"exclusion {identifier} has a hit and is suspended")
+        evidence = entry["evidence"]
+        if evidence.startswith(("http://", "https://")):
+            continue
+        path = Path(evidence)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError(f"exclusion {identifier} has an invalid evidence path")
+        artifact = (root / path).resolve()
+        if artifact.suffix != ".json":
+            continue
+        if not artifact.is_file() or not artifact.is_relative_to(root):
+            raise ValueError(f"exclusion {identifier} evidence is missing: {evidence}")
+        try:
+            data = json.loads(artifact.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"exclusion {identifier} evidence is unreadable: {error}") from None
+        if data.get("schema") != "kirimasim-unr.review/1":
+            continue
+        candidates = data.get("candidates")
+        if not isinstance(candidates, list):
+            raise ValueError(f"exclusion {identifier} evidence has no candidates")
+        if not any(isinstance(candidate, dict) and candidate.get("review") == "PENDING"
+                   and isinstance(candidate.get("exclude_draft"), dict)
+                   and all(candidate["exclude_draft"].get(key) == entry[key]
+                          for key in ("build", "kind", "point"))
+                   for candidate in candidates):
+            raise ValueError(f"exclusion {identifier} has no matching PENDING review candidate")
+    return found
 
-    @cache
-    def fits(hierarchy, source):
-        return ((hierarchy == scope or hierarchy.startswith(f"{scope}."))
-                and (not patterns or any(pattern.fullmatch(source) for pattern in patterns)))
-    return fits
 
-
-def score(points, scope, kind, minimum, excluded, sources=()):
-    fits = selector(scope, sources)
+def score(points, scope, kind, minimum, excluded):
     included = [(point, hits) for point, hits in sorted(points.items())
-                if point.kind == kind and fits(point.hierarchy, point.source)]
+                if point.kind == kind and (point.hierarchy == scope or point.hierarchy.startswith(f"{scope}."))]
     counted, missed = 0, []
     excluded_ids = []
     for point, hits in included:
