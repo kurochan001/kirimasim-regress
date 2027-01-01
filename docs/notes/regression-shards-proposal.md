@@ -1,0 +1,27 @@
+# Divide one regression among independent machines
+
+[日本語](regression-shards-proposal.ja.md) · 2027-01-01 · [Issue 5](https://github.com/kurochan001/kirimasim-regress/issues/5) · [M5 and history](family-integration-proposal.md#order-after-a)
+
+## Choices
+
+A. Assign the selected jobs before dispatch. Each machine writes an ordinary result directory with a shard record. Reconstruct the expected assignments from the saved plan before combining the attempts and recomputing the verdicts.
+
+B. Use independent selections and add their published totals. This works for a quick summary. Neither the missing attempts nor the overlap of measurements can be recovered from totals.
+
+C. Send all jobs to one scheduler with shared storage. This needs a common file system between CI jobs.
+
+We recommend A. Keep [dependent simulation and evidence stages](uvm-parts-proposal.md) separate. Partition a single stage at a time.
+
+## First delivery
+
+Use `run --shard K/N`, starting at 1. Select once, expand seeds, order by priority and plan, then assign slots K, K+N and so on. Shared tests have one slot per primary seed. Build only what a job needs. Preserve diagnostic reruns beside their original attempt. Require an explicit master seed for generated seeds. Refuse adaptive rounds and failure replay with the option.
+
+Record the index, number of shards, size of the selection and the assigned jobs in `regression.json`. An empty shard is valid. A shard can describe its own failures. Include it in the partial results and withhold a passing item verdict until all of its selected runs are present. Keep enough information for `report` to validate the selection, even with no completed attempt. Leave ordinary directories as they are.
+
+## Combination
+
+`merge DIR... --out NEW` checks plan digest, assignment, selection, versions, design and seed settings. Reject an overlap, a repeated index, incompatible inputs and inconsistent row identities before publication. Read only ordinary artifacts below a supplied root. Record the source of every attempt and retain its log and wave. Recompute goals from the original evidence with the existing rules. An incomplete set lists absent work and returns a nonzero status.
+
+## Impact and acceptance
+
+This extends M1 scheduling, M3 evidence and M5 history with an option, a command and optional saved metadata. Keep the existing attempt identity and the plan format. Stage the writer and reader separately. Test N = 1, 2 and larger than the job count with scripts, fixed seeds, generated seeds and a failure. Compare one combined run against an ordinary run, including coverage, JUnit and report regeneration. Check triage, comparison, wave lookup and replay. More machines, incompatible simulator versions, missing evidence, repeated builds and interrupted writers need explicit checks. The scale of private designs remains open.
