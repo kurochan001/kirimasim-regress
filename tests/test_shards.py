@@ -230,6 +230,8 @@ print(Path(next(arg for arg in sys.argv if arg.startswith("--profile=")).split("
 
         first = transfer(1, "temperature-A", "left")
         second = transfer(2, "temperature-A", "right")
+        partial = self.combine("partial", first, expected=1)
+        self.assertEqual(len(self.rows(partial)), 2)
         consistent = self.combine("pass", second, first)
         self.assertEqual(len(self.rows(consistent)), 4)
         self.assertEqual(self.invoke("report", consistent)[0], 0)
@@ -247,9 +249,10 @@ print(Path(next(arg for arg in sys.argv if arg.startswith("--profile=")).split("
     def test_missing_or_invalid_recorded_inputs_cannot_certify_one_shard(self):
         self.plan.write_text(PLAN.replace("[defaults]", '[defaults]\ninputs = { MODE = "mode" }\ninput_arg = "--cfg={path}"'))
         (self.root / "mode").write_text("same", encoding="utf-8")
-        part = self.start("part", "--shard", "1/1")
+        part = self.start("part", "--test", "multi", "--shard", "1/1")
         intact = self.rows(part)
-        self.assertEqual(len(self.rows(self.combine("combined", part))), 4)
+        self.assertEqual(len(intact), 3)
+        self.assertEqual(len(self.rows(self.combine("combined", part))), 3)
         for n, replacement in enumerate((None, [], {}, {"MODE": {}}, {"MODE": {"sha256": "short"}},
                                          {"MODE": {"sha256": "a" * 64}}, {"other": {"sha256": "b" * 64}})):
             with self.subTest(replacement=replacement):
