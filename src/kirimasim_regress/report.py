@@ -22,7 +22,7 @@ from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMAR
                                                TEST_FIELDS, write_workbook)
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
 from kirimasim_regress.run.exploration import Exploration, derive_seed
-from kirimasim_regress.run.regression import ORDER, Options, incomplete_items, is_selected, partition_record
+from kirimasim_regress.run.regression import ORDER, Options, incomplete_items, initial_jobs, is_selected, partition_record
 
 REPORT_MAP = "kirimasim-regress.report-map/1"
 STATUSES = ("pass", "fail", "error", "timeout", "not run", "skipped", "known failure", "not selected")
@@ -251,6 +251,10 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
             raise ValueError("saved exploration needs random seed selection")
         explored = exploration_selections(metadata["exploration"], model, options, metadata.get("master_seed"))
     assigned, incomplete = defaultdict(list), set()
+    if "merge" in metadata and not metadata["finished"]:
+        whole = initial_jobs(model, consumers(model), options, metadata.get("master_seed"), [])
+        primary = {(r["item"], r["test"], r["seed"]) for r in records if r["kind"] == "test" and not r["wave"]}
+        incomplete = incomplete_items(whole, (job for job in whole if job[:3] in primary), consumers(model))
     if "shard" in metadata:
         whole, mine = partition_record(model, metadata)
         incomplete = incomplete_items(whole, mine, consumers(model))
@@ -342,8 +346,12 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     source = metadata.get("provenance") or {}
     summary = {"plan_digest": metadata["plan"]["digest"], "commit": source.get("commit"),
                "ci_run": source.get("ci_run"), "start": metadata["start"], "end": metadata["end"],
-               "partial": bool(unselected) or replay is not None or "shard" in metadata,
+               "partial": bool(unselected) or replay is not None or "shard" in metadata or bool(incomplete),
                "interrupted": metadata["interrupted"]}
+    if merged := metadata.get("merge"):
+        summary["total_shards"] = merged["count"]
+        summary["missing_shards"] = ", ".join(map(str, merged["missing"])) or "none"
+        summary["unfinished_shards"] = ", ".join(map(str, merged["unfinished"])) or "none"
     if shard := metadata.get("shard"):
         summary["shard"] = f"{shard['index']}/{shard['count']}"
         summary["assigned_jobs"] = len(shard["jobs"])

@@ -104,6 +104,10 @@ def parser():
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
     run.add_argument("--ci-commit", help="the original CI Git commit SHA; requires --ci-run")
     run.add_argument("--ci-run", help="the original CI run identifier; requires --ci-commit")
+    merge = commands.add_parser("merge", help="combine one regression's CI shards and evaluate their collected evidence")
+    merge.add_argument("parts", type=Path, nargs="+", help="saved directories of different shards")
+    merge.add_argument("--out", type=Path, required=True, help="a new directory for the combined results")
+
     report = commands.add_parser("report", help="write an Excel report from saved regression results")
     report.add_argument("directory", type=Path)
     report.add_argument("--out", type=Path, help="a new .xlsx file (default: report.xlsx in the run directory)")
@@ -610,6 +614,13 @@ def main(argv=None):
         return dump_plan(args)
     if args.command == "run":
         return run(args)
+    if args.command == "merge":
+        from kirimasim_regress.merge import combine
+        try:
+            return combine(args.parts, args.out.absolute())
+        except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, RecursionError, OverflowError) as error:
+            print(f"error: cannot merge shards: {error}", file=sys.stderr)
+            return 2
     if args.command == "report":
         return report(args)
     if args.command == "diff":

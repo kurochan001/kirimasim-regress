@@ -272,7 +272,7 @@ class Regression:
 
     @property
     def partial(self):
-        return bool(self.unselected) or self.options.replay is not None or self.options.shard is not None
+        return bool(self.unselected or self.incomplete) or self.options.replay is not None or self.options.shard is not None
 
     # Jobs ------------------------------------------------------------------------------------------
 
@@ -302,6 +302,7 @@ class Regression:
             raise ValueError(f"the initial round needs {count} random seeds, more than coverage.explore_seeds")
 
     def runs(self):
+        self.unselected.clear()
         jobs = initial_jobs(self.model, self.shared, self.options, self.master, self.unselected, self.exploration)
         if self.options.shard is not None:
             mine, self.shard = allocation(jobs, *self.options.shard)
@@ -543,6 +544,16 @@ class Regression:
                 pending.append(run)
         return pending
 
+    def save_coverage(self):
+        (self.options.out / "coverage").mkdir()
+        for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
+                               (code_coverage.FILE, self.code_coverage)):
+            if evidence is not None:
+                evidence["interrupted"] = self.interrupted
+                # The long lists of counts beside point_sets would take a line for each number.
+                form = {"separators": (",", ":")} if "point_sets" in evidence else {"indent": 2}
+                write_atomic(self.options.out / file, json.dumps(evidence, ensure_ascii=False, **form) + "\n")
+
     def collect_coverage(self, simulators):
         options = self.options
         self.coverage = log_coverage.collect(self.model, self.records, options.out, simulators,
@@ -593,9 +604,17 @@ class Regression:
             self.slurm = SlurmPool(self)
         self.started, self.clock, self.running = now(), time.monotonic(), []
         initial = self.runs()
-        self.total = len(initial)
         if self.shard:
+            self.runner_hashes = {}
+            for script in sorted({run.spec["script"] for run in initial if "script" in run.spec}):
+                path = self.root / self.fill(script)
+                if path.is_file():
+                    try:
+                        self.runner_hashes[script] = sha256(path)
+                    except OSError:
+                        pass  # Record the runner's own error and leave this shard ineligible for merging.
             (options.out / "results.jsonl").touch()
+        self.total = len(initial)
         selected_builds = {run.spec["build"] for run in initial if "build" in run.spec}
         if self.exploration:
             self.exploration.start_round(initial)
@@ -643,14 +662,7 @@ class Regression:
             if options.coverage:
                 if not self.exploration:
                     self.collect_coverage(simulators)
-                (options.out / "coverage").mkdir()
-                for file, evidence in ((log_coverage.FILE, self.coverage), (functional_coverage.FILE, self.functional_coverage),
-                                       (code_coverage.FILE, self.code_coverage)):
-                    if evidence is not None:
-                        evidence["interrupted"] = self.interrupted
-                        # The long lists of counts beside point_sets would take a line for each number.
-                        form = {"separators": (",", ":")} if "point_sets" in evidence else {"indent": 2}
-                        write_atomic(options.out / file, json.dumps(evidence, ensure_ascii=False, **form) + "\n")
+                self.save_coverage()
         finally:
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
@@ -659,6 +671,9 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
+        return self.status()
+
+    def status(self):
         return int(bool(self.blocking() or self.cleanup_failed
                         or (not self.shard and (self.coverage_failures() or code_coverage.has_blocking_goal(self.code_coverage)))))
 
@@ -737,6 +752,7 @@ class Regression:
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
         if self.shard:
             record["shard"] = self.shard
+            record["runner_hashes"] = self.runner_hashes
             fields = ("coverage", "wave_rerun", "allow_known", "allow_skipped")
             record["shard_options"] = {key: getattr(self.options, key) for key in fields}
         if self.plan.mapping_sha256:

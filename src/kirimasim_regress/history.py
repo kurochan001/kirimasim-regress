@@ -51,6 +51,8 @@ def read_snapshot(directory, *, saved=None):
                "interrupted": metadata["interrupted"],
                "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata or "shard" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
+    if "merge" in metadata and not metadata["finished"]:
+        summary["partial"] = True
     primary, diagnostics, builds = {}, [], []
     if saved:
         results_sha256, rows = saved.results(original.model)
