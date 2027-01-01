@@ -2,7 +2,7 @@
 
 [日本語](uvm-triage-proposal.ja.md) · [Design plan](../PLAN.md) · [Review of 2026-12-24](review-2026-12-24.md) · [Guide to the UVM template](../UVM_TEMPLATE.md)
 
-Status: approved and implemented (see "Acceptance record"). The check of `view` in a window of Surfer is open. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
+Status: approved and implemented (see "Acceptance record"). The macOS check below uses a live viewer with reconstructed examples. Written on 2026-12-24 at `d4695ea`, with kirimasim 0.7.1 (`e7a1e0c8`), kirimasim-uvm-template at `1c39c8a` and lsi-verification-handbook at `7293e38`.
 
 On 2026-12-24 the maintainer approved this proposal at `70fe91a` with its recommended choices.
 
@@ -170,4 +170,16 @@ Details that the proposal left open, and how they were settled:
 - A run that failed only by its measurements or formal checks keeps no error of the simulator.
 - A line that `first_error_pattern` selected makes the signature before anything else, as the plan names it on purpose.
 
-Not checked: a window of Surfer, which was not reachable from the workspace. On a machine with Surfer 0.7.0, start it with its WCP server and run `kirimasim-regress view <regression> <test>/<seed>` for a failure with a waveform. The cursor should stand at the time that the command prints.
+## Local viewer check on macOS
+
+On 2027-01-01, `kirimasim-regress view` at `3ac38773f` returned 0 on all three calls with separate Surfer 0.7.0 processes on macOS arm64. The [paired viewer setup](m6e-paired-surfer-proposal.md) gives each instance a working directory, a local WCP listener and a port of its own. Use a new instance on each trial. On the first trial a second load in one process timed out.
+
+The original failure directories were unavailable. I used a small signal with edges around the three positions. kirimasim 0.7.5 (`6ea14ad05`) wrote FST and VCD at 1 ps precision. For the FSTs, the [test runner](../../tests/test_viewer.py) pattern supplied a failed JUnit case and a simulator result on a diagnostic retry. For the VCD a direct build printed a UVM error at 10 ns. A log rule made that test fail.
+
+| Input of the check | Time from the failure | Tick sent to the viewer | Reader output in fs |
+| --- | --- | ---: | ---: |
+| Assertion with scope `tb_top.u_dut.u_wr`, FST | 8435 ns | 8435000 | 8435000000 |
+| UVM message with 595000 steps, FST | 595 ns | 595000 | 595000000 |
+| UVM message with an explicit unit, VCD | 10 ns | 10000 | 10000000 |
+
+The viewer acknowledged the cursor, marker and viewport requests. A second check on the same WCP connection as each positioning request listed two items for the scoped assertion and one each for the two messages. In this count the marker is an item. A separate inspection request for the details of the marker closed its connection. I then repeated the three ordinary commands above with no inspection request. The pixel positions in the windows and the exact original failure files still need a visual comparison.
