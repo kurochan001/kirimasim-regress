@@ -28,11 +28,12 @@ def validate(doc):
         raise ValueError("summary.json: a parent path cannot redirect a read")
     if (not isinstance(parts, dict) or not parts or type(doc.get("partial")) is not bool
             or not isinstance(doc.get("run"), str) or not doc["run"] or not isinstance(doc.get("items"), dict)
-            or doc.get("master_seed") is not None and not count(doc["master_seed"])
             or any(not isinstance(value, str) for value in doc["items"].values())
             or not isinstance(runs, dict) or not all(count(runs.get(key)) for key in ("runs", "passed"))
             or runs["passed"] > runs["runs"]):
         raise ValueError("summary.json: invalid selection, items or simulation counts")
+    if doc.get("master_seed") is not None and ("sim" not in parts or not count(doc["master_seed"])):
+        raise ValueError("summary.json: master_seed requires a selected simulation and a nonnegative integer")
     if not isinstance(doc.get("failures", []), list):
         raise ValueError("summary.json: invalid failures")
     for name, record in parts.items():
@@ -148,6 +149,11 @@ def read_parent(directory):
             doc = parse(data.decode("utf-8"))
             validate(doc)
             parts = [read_part(root, directory, name, doc["parts"].get(name)) for name in PARTS]
+            simulation = next(snapshot for part, snapshot in parts if part["name"] == "sim")
+            if simulation is not None:
+                master = simulation.metadata.get("master_seed")
+                if master != doc.get("master_seed") or (master is not None and not count(master)):
+                    raise ValueError("sim: summary.json master_seed differs from saved regression")
             check_failures(doc, parts)
     except OSError as error:
         return {"directory": str(directory), "state": "missing", "reason": str(error)}, [
