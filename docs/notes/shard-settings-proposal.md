@@ -23,3 +23,9 @@ Transfer the results into new directories. Merge them after deleting the origina
 ## Decision
 
 2027-01-01. Use A under the maintainer's delegation for the current work period. This implements the agreement on compatible attempts in issue 5.
+
+## Checks on one Mac
+
+At `c7cb7df`, [the transfer test](../../tests/test_shards.py) ran two copies of a plan in separate directories. It copied the results and removed the original directories. Identical profiles passed with four primary attempts. Another test used the same input name with its own profile. One missing worker returned 1 with two attempts saved. A change to one worker's profile returned 2 in either order, with no combined directory. A conflicting diagnostic record, a missing hash on a started attempt and an invalid hash were rejected. A skipped test with an absent file kept its skip.
+
+To repeat the check use `.venv/bin/python -m unittest discover -s tests -p test_shards.py`. Transfer between different hosts is not confirmed. Repeat the two-worker check on separate machines and transfer the complete trees before merging.
