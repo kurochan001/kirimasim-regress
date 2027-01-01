@@ -60,4 +60,49 @@ With `--coverage` on every worker, the reader loads the original logs and covera
 
 ## Checks
 
-The script fixture compared ordinary runs with 1, 2 and 5 shards of four jobs, including an unseeded test, a shared test, empty assignments and jobs submitted in reverse order. Three hits, each in one run, met the target of three together. On the native file fixture, one 2/3 line goal missed after combining, exactly as in the ordinary run. The functional result was 2/2. A failed seed kept its primary verdict and replayed alone. The local test viewer received the saved VCD, cursor and marker from the merged directory. An interrupted writer, repeated input, wrong policy, simulated version mismatch and redirected file are covered by [the tests](../../tests/test_shards.py). The check used independent directories on one Mac. Different hosts, mixed build farms, native simulation across CI machines and transfer of large waveforms are open.
+The script fixture compared ordinary runs with 1, 2 and 5 shards of four jobs, including an unseeded test, a shared test, empty assignments and jobs submitted in reverse order. Three hits, each in one run, met the target of three together. On the native file fixture, one 2/3 line goal missed after combining, exactly as in the ordinary run. The functional result was 2/2. A failed seed kept its primary verdict and replayed alone. The local test viewer received the saved VCD, cursor and marker from the merged directory. An interrupted writer, repeated input, wrong policy, simulated version mismatch and redirected file are covered by [the tests](../../tests/test_shards.py). The first check used separate directories on one Mac.
+
+## Exchange between macOS and Ubuntu
+
+On 2027-01-01 I used `09db1ceba` on an arm64 Mac with Python 3.14.7 and an Ubuntu 24.04 arm64 guest with Python 3.12.3. Lima started the guest in plain mode without a shared filesystem. Both workers used the same plan, runner bytes and openpyxl 3.1.5. The workspace paths differed.
+
+Linux also ran `tools/local_ci.py` from a clean checkout of the same commit. In a first trial from a file archive, eight checks failed and one raised an error. Subprocesses with their own `PYTHONPATH` could not import openpyxl. I moved the dependencies into a temporary virtual environment, used the project's Ruff pin and ran the full suite from Git. The full local check then passed 290 tests with zero skips, 73 document pairs and 44 figures.
+
+### Two jobs with a known failure
+
+Run the [queue example](../../examples/runner-script/README.md) from the same revision on each worker. The second worker should finish with exit 1. Archive its whole result directory for the merge, including the failed attempt.
+
+```sh
+# macOS
+kirimasim-regress run examples/runner-script/plan.toml --shard 1/2 --out part1
+python3 -m zipfile -c part1.zip part1
+
+# Ubuntu
+kirimasim-regress run examples/runner-script/plan.toml --shard 2/2 --out part2
+python3 -m zipfile -c part2.zip part2
+```
+
+Transfer the two archives and check their SHA-256 against the senders. With the commands above the archives include the directory names. Unpack them under a new directory on either machine and run the following commands. Use new paths for each repetition.
+
+```sh
+python3 -m zipfile -e part1.zip received
+python3 -m zipfile -e part2.zip received
+kirimasim-regress merge received/part2 received/part1 --out combined
+kirimasim-regress report combined --generic
+kirimasim-regress triage combined --json
+kirimasim-regress run --rerun combined --root examples/runner-script --out retry
+```
+
+For the transfer I wrote relative paths from each output root with Python’s ZIP library. I also ran the commands above in fresh directories on both systems. I removed the original outputs before extraction. The sender and recipient ZIP hashes matched. Both systems combined the inputs in both orders. Seed 7 passed on worker 1 and seed 8 failed on worker 2. All four combinations returned 1. JUnit had two cases with one failure. The workbook was regenerated and triage found one group. The comparison with the ordinary Mac run showed no verdict change. Only seed 8 ran again and failed. All 19 input files retained their hashes on each host.
+
+### Three hits and a changed setting
+
+I also used the [four-job fixture](../../tests/test_shards.py). The three seeds of one shared test printed one `COVER tick` line each. An independent test had no seed. Each worker had two jobs. I used `--coverage` on all workers and a goal of three hits. I combined 2 then 1, 1 then 2, and the pair with the worker roles exchanged on each system. All six merges returned 0. All four original verdicts passed and three observations supplied exactly three hits. The shared test received credit once per seed. The script comparison labelled coverage `unverified`. I checked the counts and the four JUnit cases separately.
+
+| Change to the transferred inputs | Exit and result on both systems |
+| --- | --- |
+| Withhold worker 2 | 1. Two jobs received and shard 2 missing. The run was incomplete. |
+| Change only the bytes in the [settings file](shard-settings-proposal.md) for worker 2 | 2. The error named `Profile` and the test. The destination stayed absent. |
+| Fail the original seed 7 and let its diagnostic pass | 1. Two hits counted. JUnit retained one failure. Replay selected seed 7 alone. |
+
+The 67 input files in this trial kept their hashes. These workers had separate kernels and used the same physical computer. A hosted artifact service, independent physical hosts and large native waveforms remain unconfirmed. Repeat the queue check on two runners, verify the ZIP hashes and compare the attempt identities in both orders.

@@ -22,3 +22,7 @@ kirimasim-regress triage out/queue
 手元のチェッカーで試すときは、2 ファイルを自分のディレクトリに複製します。`check.py` の検査を入れ替えるか、`script` に自分のランナーを指定します。引数を `seed_arg`、合格の規則を `pass.require` に合わせます。連携を調べるときは合格と不合格を 1 件ずつ残します。各テストには `script` と `build` のどちらかを指定します。
 
 ビルドに `simulator = "example_tool"` を書いてそのビルドを選ぶと、`no adapter` を理由とする `error` になります。上の例では設定ファイルにシミュレータを記入する必要はありません。
+
+## 失敗側も CI で回収する
+
+[2 分割のコマンド](../../docs/notes/regression-shards-proposal.ja.md#macos-と-ubuntu-の間で転送する)で一方に種 7、他方に種 8 を割り当てます。失敗側の出力も残します。この例の結合は全件受領しても 1 を返します。両方の分割番号を確認し、結合した結果から種 8 を再実行します。

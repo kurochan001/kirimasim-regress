@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 Each step needs the maintainer. A step that the plan leaves open starts with a proposal.
 
-[Shared tests](docs/notes/shared-tests-proposal.md#example) and [independent CI workers](docs/notes/regression-shards-proposal.md#combining-worker-directories) are on main. Local tests use different directories. Check the exchange of artifacts across machines. To use [bound UNR evidence](docs/notes/unr-audit-proposal.md#checks-and-operation) in a team plan, verify the proof inputs and which analysis the reviewer selected.
+[Shared tests](docs/notes/shared-tests-proposal.md#example) and [independent CI workers](docs/notes/regression-shards-proposal.md#combining-worker-directories) are on main. [Two-way ZIP exchange](docs/notes/regression-shards-proposal.md#exchange-between-macos-and-ubuntu) passed between macOS and an Ubuntu guest without shared directories. Next, repeat the queue example on two independent CI hosts and retrieve both archives from the artifact store. To use [bound UNR evidence](docs/notes/unr-audit-proposal.md#checks-and-operation) in a team plan, verify the proof inputs and which analysis the reviewer selected.
 
 Read the [family review](docs/notes/family-review-2026-12-31.md) before choosing the next change. The maintainer chose A. The [launch checks](docs/notes/m1b-proposal.md#local-launch-checks) cover issue 6, including two jobs sharing one place.
 

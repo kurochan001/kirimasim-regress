@@ -22,3 +22,7 @@ The plan check returns 0. The run returns 1 on purpose. A burst has one to eight
 To try your own checker, copy the two files into a directory of your own. Replace the check in `check.py`, or set `script` to your runner. Match `seed_arg` and `pass.require` to its interface. Keep a failing input beside a passing one when you check the integration. Each test uses either `script` or `build`.
 
 If you put `simulator = "example_tool"` in a build and select that build, the tool records an `error` with `no adapter`. The runner plan above needs no simulator entry in the configuration.
+
+## Send both results to CI
+
+Give one worker seed 7 and the other seed 8 with [the two-worker commands](../../docs/notes/regression-shards-proposal.md#exchange-between-macos-and-ubuntu). Keep the archive from the failed worker. A complete merge of this plan returns 1. Check the two source indices and replay seed 8 from the combined output.

@@ -94,7 +94,7 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
-[共用テスト](docs/notes/shared-tests-proposal.ja.md#例)と [CI の分割と統合](docs/notes/regression-shards-proposal.ja.md#実行結果を結合する)が main に入りました。ローカルの別ディレクトリで確認しています。次に複数マシンで成果物を交換して検査します。[UNR に結び付ける根拠](docs/notes/unr-audit-proposal.ja.md#照合の手順)をチームで使う際は、証明の入力とレビュー対象の解析の選択も確かめます。
+[共用テスト](docs/notes/shared-tests-proposal.ja.md#例)と [CI の分割と統合](docs/notes/regression-shards-proposal.ja.md#実行結果を結合する)が main に入りました。共有フォルダを使わず、macOS と Ubuntu ゲストで [ZIP の双方向転送](docs/notes/regression-shards-proposal.ja.md#macos-と-ubuntu-の間で転送する)を確認しました。次は別の実行機でキューの例を実行し、CI の成果物として両 ZIP を取り出して照合します。[UNR に結び付ける根拠](docs/notes/unr-audit-proposal.ja.md#照合の手順)をチームで使う際は、証明の入力とレビュー対象の解析の選択も確かめます。
 
 次の変更を選ぶ前に[ファミリーのレビュー](docs/notes/family-review-2026-12-31.ja.md)を読みます。保守者は A を選びました。Issue 6 の[起動検査](docs/notes/m1b-proposal.ja.md#ローカルの起動検査)には、1 枠を 2 件のジョブで使う場合も含めました。
 

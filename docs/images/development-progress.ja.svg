@@ -97,7 +97,7 @@
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M5</text>
     <text x="90" y="24" class="label">異なるホスト間の結果転送</text>
-    <text x="90" y="45" class="state">1 台の Mac で ZIP の展開後に結合</text>
+    <text x="90" y="45" class="state">Mac と Ubuntu 仮想マシン間で確認</text>
   </g>
   <g transform="translate(392 212)" class="future">
     <rect width="354" height="60" rx="8"/>
