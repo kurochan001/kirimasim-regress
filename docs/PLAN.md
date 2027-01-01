@@ -828,6 +828,7 @@ The commands of this plan in one place, with the milestone that brought each of 
 | `plan check <workbook> <toml>` | Fails when the TOML is not what the workbook gives now | M1 |
 | `plan dump <workbook>` | Prints the plan as text, for git's text conversion | M1 |
 | `run <plan> --out <directory>` | Runs a regression. `-j N`, `--root`, `--item`, `--test`, `--tag`, `--priority`, `--random-seeds`, `--master-seed`, `--wave-rerun`, `--allow-known`, `--allow-skipped`, `--list` | M1 |
+| `run <plan> --shard K/N` | [Divide selected test and seed pairs](notes/regression-shards-proposal.md#using-a-shard) among CI jobs | M5 |
 | `run --list` | Prints the settings in effect and the jobs with their commands, and runs nothing | M1 |
 | `run --wave-rerun` (M1b) | Requests waveforms for the next attempt of a failed test. Warns when a runner would repeat its command, including in `--list` | M1 |
 | `report <directory> [--out <file.xlsx>]` | Writes an Excel report from saved results. Use `--plan` and `--map` for the original input, `--generic` for a new workbook, or `--template` and `--report-map` together. | M2 |

@@ -29,3 +29,11 @@ This extends M1 scheduling, M3 evidence and M5 history with an option, a command
 ## Decision
 
 2027-01-01. The maintainer delegated recommended choices for the current work period. Adopt A. Verify partitioning and saved selection first. Combining results must pass its own acceptance checks.
+
+## Using a shard
+
+Try `kirimasim-regress run plan.toml --list --shard 1/3`. Give each worker its own output directory, for example `kirimasim-regress run plan.toml --shard 1/3 --out part-1`. Use the same filters and, for random seeds, the same `--master-seed` on all workers. Keep `--until-goals`, `--rerun` and `--unr-review` for the ordinary run. Diagnostic wave reruns stay with their primary attempts.
+
+`--shard` accepts 1 to 1,000,000 parts. After filtering by item, tag, test and priority, the tool expands every selected test to its seeds. In priority order, then plan and seed order, each successive job goes to the next part, beginning again at 1. A job without a seed occupies one slot. A secondary item using the test adds no slot. Jobs and attempts in the summary and JUnit are local. A shard exit of 0 means the assigned attempts met the run policy. Coverage thresholds are provisional until the combined run checks them. Keep `plan.json`, `regression.json`, `results.jsonl` and the entire directory of artifacts together. A worker with no assignment still writes its record. A selection of zero tests across all machines remains a user error.
+
+The optional `shard` field has `index`, `count`, `total` (primary jobs in the whole selection) and `jobs` with `item`, `test` and `seed` in schedule order. `shard_options` records the coverage, diagnostic and exception switches. The reader reconstructs the assignment and checks the saved attempts. The summary withholds an item's pass when a job of that item belongs to another machine. `report` counts assigned runs and marks the result partial. Preserve the `shard` block when collecting artifacts.
