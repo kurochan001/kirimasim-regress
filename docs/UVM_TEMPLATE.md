@@ -145,6 +145,6 @@ The [review of 2026-12-24](notes/review-2026-12-24.md) has the findings on this 
 | Paths from the summary to the evidence | Template | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | The steps of this page in the template's manual | Template | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
 | The runner now writes the manifest. [Functional regression with the native files](notes/kirimasim-coverage-proposal.md#the-templates-own-case-files-on-macos) | Template | [#9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) |
-| One `default` bin more in the report of the template than in the specification of kirimasim | Template | [#8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) |
+| Check the [current rule](https://github.com/kurochan001/kirimasim-uvm-template/blob/e7a39e116419bd72f56842a022d79b0103d083a4/docs/manual/REFERENCE.md#L451) for a `default` bin when reading an older report | Template | [#8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) |
 
 The [functional regression and evidence jobs](notes/kirimasim-coverage-proposal.md#the-templates-own-case-files-on-macos) ran on macOS with UVM 2020.3.2. Still to check on that machine are formal jobs, the workflow of this guide on a failing template case, and the positions in a pair of viewer windows.

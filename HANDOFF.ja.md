@@ -33,7 +33,7 @@
 | M6d | `bisect` がビルドエラーを飛ばし、保存済みの Icarus のテストとシードで最初に失敗するコミットを特定した | [二分探索の受け入れ](docs/notes/m6d-bisect-proposal.ja.md#受け入れの記録) |
 | M6e | `wave-diff --view` で Icarus の二つの VCD を別々の Surfer 0.7.0 で開き、同じ 5 ns に合わせた | [2 波形表示の受け入れ](docs/notes/m6e-paired-surfer-proposal.ja.md#受け入れの記録) |
 | M6f | `wave-diff` で Icarus、Verilator、kirimasim が出力した FST を比較し、Icarus と kirimasim の元のファイルを Surfer で開いた | [FST の受け入れ](docs/notes/m6f-fst-comparison-proposal.ja.md#受け入れの記録) |
-| UVM のトリアージ | シミュレータの最初のエラーを保存する。`triage`、`view`、`bisect` が、それとランナーの終了コードを使う。Surfer のウィンドウは未確認 | [提案と記録](docs/notes/uvm-triage-proposal.ja.md) |
+| UVM のトリアージ | シミュレータの最初のエラーを保存する。`triage`、`view`、`bisect` が、それとランナーの終了コードを使う。Surfer は再現例 3 件の時刻に応答 | [提案と記録](docs/notes/uvm-triage-proposal.ja.md) |
 | M7 | ランナーの測定値、単位、十進数の限界を Excel に記録した。ngspice の回帰で合格、不合格、証跡のエラーを確認した | [測定値の受け入れ](docs/notes/m7-measurements-proposal.ja.md#受け入れの記録) |
 | M8 | ランナーが記録したフォーマルのチェックを規則で判定する。題材のフォーマルの 27 ジョブが合格し、384 のチェックがランナーの要約と一致した | [フォーマルの受入](docs/notes/m8-formal-proposal.ja.md#受入の記録) |
 
@@ -94,10 +94,12 @@ python3 -m venv .venv
 
 どの段階にも保守者が要ります。計画が決めていない段階は、提案から始めます。
 
+[共用テスト](docs/notes/shared-tests-proposal.ja.md#例)と [CI の分割と統合](docs/notes/regression-shards-proposal.ja.md#実行結果を結合する)が main に入りました。ローカルの別ディレクトリで確認しています。次に複数マシンで成果物を交換して検査します。[UNR に結び付ける根拠](docs/notes/unr-audit-proposal.ja.md#照合の手順)をチームで使う際は、証明の入力とレビュー対象の解析の選択も確かめます。
+
 次の変更を選ぶ前に[ファミリーのレビュー](docs/notes/family-review-2026-12-31.ja.md)を読みます。保守者は A を選びました。Issue 6 の[起動検査](docs/notes/m1b-proposal.ja.md#ローカルの起動検査)には、1 枠を 2 件のジョブで使う場合も含めました。
 
-1. Surfer のあるマシンで、[UVM のトリアージ](docs/notes/uvm-triage-proposal.ja.md#受入の記録)の 3 つの場合を開きます。[順序](docs/notes/review-2026-12-24.ja.md#順序)
-2. [kirimasim のカバレッジを読む提案](docs/notes/kirimasim-coverage-proposal.ja.md)の 3 つの手順は、すべて済みです。テンプレートのランナーがマニフェストを書くようになったら、その回帰全体を判定します。マニフェストはテンプレートの [Issue 9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) で依頼しました。[Issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) は、テンプレートの報告が数える `default` ビンについてです。並行アサーションのあるスコープの行の目標 100% は、[kirimasim の Issue 357](https://github.com/kurochan001/kirimasim/issues/357) を待ちます [Issue 9 の検査](docs/notes/coverage-bin-names-proposal.ja.md#受入の記録)で、未達のビンに名前を表示しました。
+1. Surfer での [UVM の時刻検査](docs/notes/uvm-triage-proposal.ja.md#macos-での実ビューアーの確認)で 8435 ns、595 ns、10 ns の WCP 応答を確認しました。元の 3 ファイルがあれば画面上で位置を照合します。アダプターの例には計画のビルドで出力した VCD を使いました。
+2. [テンプレートの検査](docs/notes/kirimasim-coverage-proposal.ja.md#テンプレートが書いたケース一覧を-macos-で確認)で機能試験の全 323 ケースを読みました。フォーマル検査の環境が整えば nightly の全選択でも確認します。[今回のテンプレート](https://github.com/kurochan001/kirimasim-uvm-template/blob/e7a39e116419bd72f56842a022d79b0103d083a4/docs/manual/REFERENCE.md#L451)に default ビンを分母から外す規則があります。並行アサーションのあるスコープの行の目標 100% はこれまでどおり保留します。
 3. [レビュー](docs/notes/review-2026-12-24.ja.md)の F10 は[初回リリース](docs/notes/release-0.1.0-proposal.ja.md)です。再現には `v0.1.0` を指定します。F8 は一覧と起動前に警告を出します（[検査](docs/notes/wave-rerun-proposal.ja.md#受入の記録)）。F7 は `triage --parts` で実装しました（[検査記録](docs/notes/uvm-parts-proposal.ja.md#受入の記録)）。F14 は[ランナーの例](examples/runner-script/README.ja.md)で確認しました（[選択](docs/notes/runner-boundary-proposal.ja.md)）。F6 は済みです（[記録](docs/notes/report-paths-proposal.ja.md#受入の記録)）。
 4. 実運用の共有先を使えるようになったら、Linux Runner の `KIRIMASIM_REGRESS_REPORT_SHARE` を指定し、同じ 2 つの M2 ジョブを実行します。成果物内の報告書と公開版を比較し、古い実行を再試行しても最新版のブックが保持されることを確認します。[報告書](docs/PLAN.ja.md#報告書)
 5. いちばん新しいコミットの CI を確かめ、ランナーなしで取り消された macOS のジョブは再実行します。GitHub にあるものを、保守者が用意する認証で GitLab に push します。たとえば、`write_repository` のプロジェクトアクセストークンを使い、push の後に失効させます。2 つの SHA を照合し、そのコミットの GitLab のパイプラインを確かめます。

@@ -145,6 +145,6 @@ UVM のテストを `result.json` だけで判断しないでください。kiri
 | 要約から証拠へのパス | テンプレート | [#5](https://github.com/kurochan001/kirimasim-uvm-template/issues/5) |
 | このページの手順をテンプレートのマニュアルに載せる | テンプレート | [#6](https://github.com/kurochan001/kirimasim-uvm-template/issues/6) |
 | ランナーがマニフェストの出力に対応。[実ファイルによる機能回帰](notes/kirimasim-coverage-proposal.ja.md#テンプレートが書いたケース一覧を-macos-で確認) | テンプレート | [#9](https://github.com/kurochan001/kirimasim-uvm-template/issues/9) |
-| テンプレートの報告は、kirimasim の仕様より `default` ビンを 1 つ多く数える | テンプレート | [#8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) |
+| 古い報告書の `default` ビンは[現在の規則](https://github.com/kurochan001/kirimasim-uvm-template/blob/e7a39e116419bd72f56842a022d79b0103d083a4/docs/manual/REFERENCE.md#L451)と比べる | テンプレート | [#8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) |
 
 macOS と UVM 2020.3.2 で[機能回帰と根拠の検査](notes/kirimasim-coverage-proposal.ja.md#テンプレートが書いたケース一覧を-macos-で確認)を実行済みです。同じ環境で formal のジョブと、このガイドの失敗を扱う手順、2 画面を開いたときの表示位置の照合が残っています。
