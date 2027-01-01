@@ -70,6 +70,7 @@ ITEM_FIELDS = {
     "title": v.text,
     "priority": lambda x: v.whole(x, 1),
     "refs": v.text_list,
+    "uses": lambda value: v.text_list(value, v.name),
     "owner": v.text,
     "notes": v.text,
     "coverage.goals": goal_cell,
@@ -85,7 +86,7 @@ WORKBOOK_DEFAULTS = {"param_columns": v.text_list, "input_columns": v.text_list}
 # The order of keys in the model and in the JSON of a plan.
 PLAN_ORDER = ["name", "source"]
 BUILD_ORDER = list(BUILD_FIELDS)
-ITEM_ORDER = ["id", "title", "priority", "refs", "owner", "notes", "coverage", "test"]
+ITEM_ORDER = ["id", "title", "priority", "refs", "uses", "owner", "notes", "coverage", "test"]
 TEST_ORDER = ["name", "build", "script", "args", "inputs", "params", "seeds", "timeout", "command_timeout", "pass",
               "tags", "cpus", "skip", "known_issue", "known_error", "first_error_pattern", "error_exit_codes", "build_exit_codes",
               "out_arg", "timeout_arg", "junit", "junit_skipped", "seed_arg",
@@ -96,7 +97,7 @@ PASS_ORDER = ["exit_codes", "require", "forbid"]
 
 # The headings of the sheet "plan" in English and in Japanese (docs/PLAN.md and docs/PLAN.ja.md).
 PLAN_HEADINGS = {
-    "en": {"ID": "id", "Title": "title", "Priority": "priority", "Refs": "refs", "Coverage goals": "coverage.goals",
+    "en": {"ID": "id", "Title": "title", "Priority": "priority", "Refs": "refs", "Uses": "uses", "Coverage goals": "coverage.goals",
            "Owner": "owner", "Notes": "notes", "Test": "name", "Build": "build", "Script": "script", "Args": "args",
            "Seeds": "seeds", "Timeout": "timeout", "Pass exit codes": "pass.exit_codes", "Require": "pass.require",
            "Forbid": "pass.forbid", "Tags": "tags", "CPUs": "cpus", "Skip": "skip", "Known issue": "known_issue",
@@ -105,7 +106,7 @@ PLAN_HEADINGS = {
            "Log coverage": "log_coverage", "Functional coverage": "functional_coverage", "Code coverage": "code_coverage",
            "Measurements": "measurements", "Formal": "formal", "Experiment evidence": "experiment",
            "Wave signals": "wave_signals"},
-    "ja": {"ID": "id", "項目": "title", "優先度": "priority", "参照": "refs", "カバレッジの目標": "coverage.goals",
+    "ja": {"ID": "id", "項目": "title", "優先度": "priority", "参照": "refs", "参照テスト": "uses", "カバレッジの目標": "coverage.goals",
            "担当": "owner", "備考": "notes", "テスト": "name", "ビルド": "build", "スクリプト": "script", "引数": "args",
            "種": "seeds", "時間の上限": "timeout", "合格の終了コード": "pass.exit_codes", "必要なパターン": "pass.require",
            "禁止するパターン": "pass.forbid", "タグ": "tags", "CPU 数": "cpus", "スキップ": "skip",

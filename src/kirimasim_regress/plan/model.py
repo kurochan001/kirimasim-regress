@@ -62,6 +62,22 @@ def tests(model):
             yield i, j, item, test
 
 
+def references(model):
+    """The defining item and exact test name of every reference, in the plan's order."""
+    owners = {test["name"].casefold(): (item["id"], test["name"]) for _, _, item, test in tests(model)}
+    for item in model["item"]:
+        for name in item.get("uses", []):
+            yield item["id"], owners[name.casefold()]
+
+
+def consumers(model):
+    """The items that get credit for each shared test. Every other test has only its owner."""
+    result = {}
+    for borrower, (owner, name) in references(model):
+        result.setdefault(name, [owner]).append(borrower)
+    return result
+
+
 def check_model(plan, problems, named_paths=None, root=None):
     """The checks that need the whole plan. named_paths is None when no configuration was read."""
     model, place = plan.model, plan.place
@@ -88,7 +104,7 @@ def check_model(plan, problems, named_paths=None, root=None):
             problems.error(place("item", i), f"the item ID {item['id']} is used twice")
         else:
             ids[item["id"].casefold()] = item
-        if not item.get("test"):
+        if not item.get("test") and not item.get("uses"):
             problems.warning(place("item", i), f"item {item.get('id', i + 1)}: the item has no test")
         if "coverage" in item and not item["coverage"].get("goals"):
             problems.warning(place("item", i), f"item {item.get('id', i + 1)}: coverage has no goals")
@@ -143,6 +159,17 @@ def check_model(plan, problems, named_paths=None, root=None):
                 filled = fill_paths(path, named_paths)
                 if filled is not None and not (Path(root) / filled).exists():
                     problems.warning(here, f"{label}: the settings file {kind} ({filled}) does not exist yet")
+    for i, item in enumerate(model["item"]):
+        seen = set()
+        for name in item.get("uses", []):
+            key = name.casefold()
+            if key not in names:
+                problems.error(place("item", i), f"uses: unknown test {name}")
+            elif names[key] in item.get("test", []):
+                problems.error(place("item", i), f"uses: cannot refer to the item's own test {name}")
+            elif key in seen:
+                problems.error(place("item", i), f"uses: {name} is listed twice")
+            seen.add(key)
     coverage = model.get("coverage", {})
     limits = L.EXPLORATION_FIELDS.keys() & coverage.keys()
     if limits and limits != L.EXPLORATION_FIELDS.keys():

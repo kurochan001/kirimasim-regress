@@ -177,7 +177,7 @@ def workbook_rows(model, headings="en"):
                 goal_specs(coverage["goals"])
             except ValueError as error:
                 raise ValueError(f"item {item['id']}: its coverage cannot stand in a coverage goal cell: {error}") from None
-    item_fields = [f for f in ("id", "title", "priority", "refs", "coverage.goals", "owner", "notes")
+    item_fields = [f for f in ("id", "title", "priority", "refs", "uses", "coverage.goals", "owner", "notes")
                    if f == "id" or any((item.get("coverage") or {}).get("goals") if f == "coverage.goals" else f in item
                                        for item in plan["item"])]
     test_fields = []
