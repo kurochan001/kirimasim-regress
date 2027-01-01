@@ -151,6 +151,26 @@ class ShardTests(unittest.TestCase):
         (data / "bad").symlink_to(self.config)
         self.combine("linked", first, second, expected=2)
 
+    def test_different_runner_bytes_are_refused_even_if_the_plan_names_match(self):
+        first = self.start("initial", "--shard", "1/2")
+        (self.root / "runner.py").write_text("print('new build')", encoding="utf-8")
+        other = self.start("second", "--shard", "2/2")
+        self.combine("stale", first, other, expected=2)
+
+    def test_native_goals_are_scored_from_primary_cases_with_original_thresholds(self):
+        from test_kirimasim_code import PLAN as native_plan, RUNNER
+
+        (self.root / "runner.py").write_text(RUNNER, encoding="utf-8")
+        self.plan.write_text(native_plan.replace("PROBLEM", "none"), encoding="utf-8")
+        series = [self.start(f"s{i}", "--shard", f"{i}/2", "--coverage") for i in (1, 2)]
+        ordinary = self.start("direct", "--coverage", expected=1)
+        combined = self.combine("united", *series, expected=1)
+        for kind in ("functional", "code"):
+            evidence = [json.loads((out / f"coverage/{kind}.json").read_bytes()) for out in (ordinary, combined)]
+            self.assertEqual(evidence[0]["goals"], evidence[1]["goals"])
+            self.assertEqual(len(evidence[0]["observations"]), len(evidence[1]["observations"]))
+        self.assertEqual(self.invoke("report", combined)[0], 0)
+
     def test_interruption_marks_only_absent_attempts_and_never_certifies_the_merge(self):
         first = self.start("part-a", "--shard", "1/2")
         second = self.start("part-b", "--shard", "2/2")
