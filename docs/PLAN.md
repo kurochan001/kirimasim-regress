@@ -626,6 +626,8 @@ When `run --coverage` is enabled, a runner test can use `functional_coverage = {
 
 M3b and M3c will collect kirimasim measurements and report them separately from M8 formal results. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
 
+For the existing exclusion fields, `run --coverage` performs a conservative review check before applying an exclusion. A structured JSON file named by `evidence` must exist under the plan root; URLs and legacy free-text references remain references that the tool cannot independently fetch. When the file is a `kirimasim-unr.review/1` artifact, the matching `exclude_draft` must still have `review = "PENDING"`. A point with a positive hit in the current passing evidence suspends the exclusion. Suspended or stale evidence leaves the point in the denominator and makes the required goal unmeasured. Adding model hashes, expiry dates or a different exclusion schema requires a separate proposal.
+
 ### Random verification
 
 1. Two sets of seeds are kept apart in the plan and in the report. Fixed seeds are a list: the short regression, and every seed that once failed. Exploring seeds are new at each regression (`--random-seeds`). How they are derived is in "Seeds"; the tool also maps them into the range of seeds that the simulator takes, and records the seed that was actually passed.

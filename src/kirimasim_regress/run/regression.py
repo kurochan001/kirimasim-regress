@@ -466,7 +466,8 @@ class Regression:
                 self.model, functional_goals, self.records, options.out, self.partial, self.interrupted, merge_tool)
         if self.model.get("coverage", {}).get("code"):
             self.code_coverage = code_coverage.collect(
-                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool)
+                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool,
+                self.plan.path.resolve().parent)
 
     def explore(self, templates, simulators):
         count = sum(run.spec["seeds"] for run in templates.values())

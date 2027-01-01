@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from functools import partial
 from hashlib import sha256
 import json
+from pathlib import Path
 from pathlib import PurePosixPath
 import re
 
@@ -82,6 +83,43 @@ def matching_exclusions(points, entries):
         if available.get(identifier) != entry["kind"]:
             raise ValueError(f"unknown {entry['kind']} exclusion {identifier}")
         found[identifier] = entry
+    return found
+
+
+def reviewed_exclusions(points, entries, root):
+    """Apply only exclusions whose review evidence is present and pending."""
+    found = matching_exclusions(points, entries)
+    root = Path(root).resolve()
+    for identifier, entry in found.items():
+        point = next(point for point in points if point.id == identifier)
+        if points[point] > 0:
+            raise ValueError(f"exclusion {identifier} has a hit and is suspended")
+        evidence = entry["evidence"]
+        if evidence.startswith(("http://", "https://")):
+            continue
+        path = Path(evidence)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError(f"exclusion {identifier} has an invalid evidence path")
+        artifact = (root / path).resolve()
+        if artifact.suffix != ".json":
+            continue
+        if not artifact.is_file() or not artifact.is_relative_to(root):
+            raise ValueError(f"exclusion {identifier} evidence is missing: {evidence}")
+        try:
+            data = json.loads(artifact.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ValueError(f"exclusion {identifier} evidence is unreadable: {error}") from None
+        if data.get("schema") != "kirimasim-unr.review/1":
+            continue
+        candidates = data.get("candidates")
+        if not isinstance(candidates, list):
+            raise ValueError(f"exclusion {identifier} evidence has no candidates")
+        if not any(isinstance(candidate, dict) and candidate.get("review") == "PENDING"
+                   and isinstance(candidate.get("exclude_draft"), dict)
+                   and all(candidate["exclude_draft"].get(key) == entry[key]
+                          for key in ("build", "kind", "point"))
+                   for candidate in candidates):
+            raise ValueError(f"exclusion {identifier} has no matching PENDING review candidate")
     return found
 
 

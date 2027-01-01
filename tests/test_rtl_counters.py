@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from kirimasim_regress.run.rtl_counters import code_points, matching_exclusions, merge_code, score  # noqa: E402
+from kirimasim_regress.run.rtl_counters import (code_points, matching_exclusions, merge_code, reviewed_exclusions,
+                                                score)  # noqa: E402
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge  # noqa: E402
 from test_verilator_coverage import database, record  # noqa: E402
 
@@ -76,6 +77,33 @@ class RtlCounterTests(unittest.TestCase):
         with patch.object(merger, "invoke", side_effect=native):
             merged = merge_code(merger, sources, VERSION, "/design")
         self.assertEqual({point.line: hits for point, hits in merged.items()}, {4: 3, 6: 4})
+
+    def test_reviewed_exclusions_require_pending_evidence(self):
+        path = database(self.root / "review.dat", line(0))
+        points = code_points(path, VERSION, "/design")
+        point = next(iter(points))
+        entry = {"build": "width8", "kind": "line", "point": point.id,
+                 "reason": "unreachable", "evidence": "review-candidates.json", "approved_by": "owner"}
+        with self.assertRaisesRegex(ValueError, "evidence is missing"):
+            reviewed_exclusions(points, [entry], self.root)
+        (self.root / "review-candidates.json").write_text(
+            '{"schema":"kirimasim-unr.review/1","candidates":[{"review":"PENDING",'
+            '"exclude_draft":{"build":"width8","kind":"line","point":"' + point.id + '"}}]}')
+        self.assertEqual(reviewed_exclusions(points, [entry], self.root)[point.id], entry)
+        (self.root / "review-candidates.json").write_text(
+            '{"schema":"kirimasim-unr.review/1","candidates":[]}')
+        with self.assertRaisesRegex(ValueError, "no matching PENDING"):
+            reviewed_exclusions(points, [entry], self.root)
+
+    def test_reviewed_exclusion_is_suspended_when_point_is_hit(self):
+        path = database(self.root / "hit.dat", line(1))
+        points = code_points(path, VERSION, "/design")
+        point = next(iter(points))
+        entry = {"build": "width8", "kind": "line", "point": point.id,
+                 "reason": "unreachable", "evidence": "review.md", "approved_by": "owner"}
+        (self.root / "review.md").write_text("approved review")
+        with self.assertRaisesRegex(ValueError, "has a hit and is suspended"):
+            reviewed_exclusions(points, [entry], self.root)
 
 
 if __name__ == "__main__":

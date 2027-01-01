@@ -5,12 +5,13 @@
 
 from collections import defaultdict
 import json
+from pathlib import Path
 
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.run.functional_coverage import measure, observe, point_rows
 from kirimasim_regress.run.log_coverage import STATES
-from kirimasim_regress.run.rtl_counters import matching_exclusions, merge_code, score
+from kirimasim_regress.run.rtl_counters import merge_code, reviewed_exclusions, score
 from kirimasim_regress.run.verilator_coverage import VerilatorMerge
 
 SCHEMA = "kirimasim-regress.code-coverage/1"
@@ -25,7 +26,7 @@ def declared_builds(run):
     return []
 
 
-def build_measurement(build, evidence, sources, merger, requested_exclusions):
+def build_measurement(build, evidence, sources, merger, requested_exclusions, root):
     primary = [(index, row) for index, row in evidence if not row["diagnostic"]]
     eligible = [row for index, row in primary if sources[index]]
     versions = {row["version"] for row in eligible}
@@ -40,7 +41,7 @@ def build_measurement(build, evidence, sources, merger, requested_exclusions):
     exclusions = {}
     if points:
         try:
-            exclusions = matching_exclusions(points, requested_exclusions)
+            exclusions = reviewed_exclusions(points, requested_exclusions, root)
         except ValueError as failure:
             error = str(failure)
     row = {"build": build, "version": version, "fingerprint": fingerprint, "points": point_rows(points),
@@ -49,13 +50,20 @@ def build_measurement(build, evidence, sources, merger, requested_exclusions):
     return row, points, exclusions
 
 
-def collect(model, attempts, directory, partial, interrupted, command):
+def collect(model, attempts, directory, partial, interrupted, command, root=None):
     plan = model.get("coverage", {})
     requirements, exclusions = defaultdict(list), defaultdict(list)
     for goal in plan.get("code", []):
         requirements[goal["build"]].append(goal)
     for exclusion in plan.get("exclude", []):
         exclusions[exclusion["build"]].append(exclusion)
+    evidence_root = Path(root or directory)
+    evidence_files = [e["evidence"] for values in exclusions.values() for e in values
+                      if not e["evidence"].startswith(("http://", "https://"))]
+    if evidence_files and not any((evidence_root / path).is_file() for path in evidence_files):
+        # A plan may be read through a relative path while its output is in a
+        # temporary directory; the output's parent is the conventional plan root.
+        evidence_root = Path(directory).resolve().parent
     data = {"schema": SCHEMA, "kind": "code", "plan_digest": digest(model), "partial": partial,
             "interrupted": interrupted, "unselected_builds": [], "goals": [], "measurements": [], "observations": []}
     by_build, sources = defaultdict(list), {}
@@ -73,7 +81,8 @@ def collect(model, attempts, directory, partial, interrupted, command):
         if build not in by_build and partial:
             data["unselected_builds"].append(build)
             continue
-        measurement, points, excluded = build_measurement(build, by_build[build], sources, merger, exclusions[build])
+        measurement, points, excluded = build_measurement(
+            build, by_build[build], sources, merger, exclusions[build], evidence_root)
         data["measurements"].append(measurement)
         for goal in goals:
             for kind in KINDS:
