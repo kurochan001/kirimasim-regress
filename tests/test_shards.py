@@ -77,6 +77,80 @@ class ShardTests(unittest.TestCase):
             self.assertEqual(self.invoke("report", out)[0], 0)
             self.assertEqual(self.invoke("triage", out)[0], 0)
 
+    def combine(self, name, *parts, expected=0):
+        destination = self.root / name
+        code, _, error = self.invoke("merge", *parts, "--out", destination)
+        self.assertEqual(code, expected, error)
+        if expected == 2:
+            self.assertFalse(destination.exists())
+        return destination
+
+    def test_merge_every_job_or_withhold_a_pass(self):
+        ordinary = self.start("ordinary")
+        for size in (1, 2, 5):
+            parts = [self.start(f"w-{size}-{i}", "--shard", f"{i}/{size}") for i in range(1, size + 1)]
+            saved = [(out / "results.jsonl").read_bytes() for out in parts]
+            if size > 1:
+                missing = self.combine(f"absent-{size}", parts[0], expected=1)
+                document = json.loads((missing / "regression.json").read_bytes())
+                self.assertFalse(document["finished"])
+                self.assertIn(2, document["merge"]["missing"])
+                self.assertIn("| user | not run |", (missing / "summary.md").read_text(encoding="utf-8"))
+                self.assertEqual(self.invoke("report", missing)[0], 0)
+            joined = self.combine(f"combined-{size}", *reversed(parts))
+            rows = self.rows(joined)
+            self.assertEqual(len(rows), 4)
+            self.assertCountEqual([(r["test"], r["seed"], r["class"]) for r in rows],
+                                  [(r["test"], r["seed"], r["class"]) for r in self.rows(ordinary)])
+            for row in rows:
+                self.assertIn(row["source_shard"], range(1, size + 1))
+                self.assertIn("PASS", (joined / row["directory"] / "output.log").read_text(encoding="utf-8"))
+            self.assertEqual(self.invoke("report", joined)[0], 0)
+            self.assertEqual(self.invoke("triage", joined)[0], 0)
+            self.assertEqual(self.invoke("diff", ordinary, joined, "--json")[0], 0)
+            self.assertEqual([(out / "results.jsonl").read_bytes() for out in parts], saved)
+
+    def test_merge_credits_coverage_again_and_replays_the_original_failure(self):
+        sample = PLAN.replace('id = "owner"', 'id = "owner"\ncoverage.goals = [{goal = "tick", hits = 3}]')
+        sample = sample.replace('name = "multi"', 'name = "multi"\nlog_coverage.stdout = true')
+        self.plan.write_text(sample, encoding="utf-8")
+        script = self.root / "runner.py"
+        script.write_text("print('COVER tick')\n", encoding="utf-8")
+        parts = [self.start(f"w{i}", "--shard", f"{i}/2", "--coverage") for i in (1, 2)]
+        combined = self.combine("whole", *parts)
+        reference = self.start("reference", "--coverage")
+        for out in [combined, reference]:
+            data = json.loads((out / "coverage/coverage.json").read_bytes())
+            self.assertEqual([g["counted"] for g in data["goals"]], [3])
+            self.assertEqual(len(data["observations"]), 3)
+        script.write_text("import sys\nraise SystemExit(int('--seed=7' in sys.argv))\n", encoding="utf-8")
+        bad = self.start("bad", "--shard", "2/2", "--coverage", expected=1)
+        good = self.start("good", "--shard", "1/2", "--coverage")
+        failed = self.combine("failed", bad, good, expected=1)
+        replay = self.root / "again"
+        code, _, error = self.invoke("run", "--rerun", failed, "--root", self.root, "--config", self.config, "--out", replay)
+        self.assertEqual(code, 1, error)
+        self.assertEqual([(r["test"], r["seed"]) for r in self.rows(replay)], [("multi", 7)])
+
+    def test_refuse_mixed_or_repeated_parts_and_redirected_artifacts(self):
+        first = self.start("part1", "--shard", "1/2")
+        second = self.start("part2", "--shard", "2/2")
+        self.combine("duplicate", first, first, expected=2)
+        self.combine("wrong", first, self.start("altered", "--shard", "2/3"), expected=2)
+        self.combine("policy", first, self.start("policy1", "--shard", "2/2", "--allow-skipped"), expected=2)
+        self.combine("ordinary", first, self.start("plain"), expected=2)
+        path = second / "regression.json"
+        old = json.loads(path.read_bytes())
+        for field, value in (("simulators", {"kirimasim": "changed"}), ("master_seed", 1)):
+            path.write_text(json.dumps({**old, field: value}), encoding="utf-8")
+            self.combine(f"wrong-{field}", first, second, expected=2)
+        path.write_text(json.dumps(old), encoding="utf-8")
+        self.assertEqual(self.invoke("merge", first, second, "--out", first)[0], 2)
+        data = second / self.rows(second)[0]["directory"] / "out"
+        data.mkdir(exist_ok=True)
+        (data / "bad").symlink_to(self.config)
+        self.combine("linked", first, second, expected=2)
+
     def test_empty_slot_and_explicit_master(self):
         out = self.start("empty", "--shard", "6/6")
         self.assertEqual(self.rows(out), [])
