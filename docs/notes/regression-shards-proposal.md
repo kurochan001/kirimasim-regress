@@ -25,3 +25,7 @@ Record the index, number of shards, size of the selection and the assigned jobs 
 ## Impact and acceptance
 
 This extends M1 scheduling, M3 evidence and M5 history with an option, a command and optional saved metadata. Keep the existing attempt identity and the plan format. Stage the writer and reader separately. Test N = 1, 2 and larger than the job count with scripts, fixed seeds, generated seeds and a failure. Compare one combined run against an ordinary run, including coverage, JUnit and report regeneration. Check triage, comparison, wave lookup and replay. More machines, incompatible simulator versions, missing evidence, repeated builds and interrupted writers need explicit checks. The scale of private designs remains open.
+
+## Decision
+
+2027-01-01. The maintainer delegated recommended choices for the current work period. Adopt A. Verify partitioning and saved selection first. Combining results must pass its own acceptance checks.
