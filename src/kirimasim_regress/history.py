@@ -11,7 +11,7 @@ import re
 from kirimasim_regress import failure_signatures
 
 from kirimasim_regress.plan.model import tests
-from kirimasim_regress.report import load_plan, read_results, result_label, seed_text
+from kirimasim_regress.report import assigned_seeds, load_plan, read_results, result_label, saved_schedules, seed_text, valid_seed_mode
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
 from kirimasim_regress.run.regression import partition_record, sha256
 
@@ -30,6 +30,25 @@ class Snapshot:
     metadata: dict
     builds: list
     results_sha256: str
+
+
+def check_attempt_seeds(model, metadata, observed):
+    """A diagnostic and an interrupted attempt must also be possible under the saved selection."""
+    selection = metadata["selection"]
+    if "replay" in metadata or "exploration" in metadata:
+        _, _, replay, explored = saved_schedules(model, metadata)
+    else:
+        # Earlier snapshots can have only a count of omitted tests in the selection.
+        replay, explored = None, {}
+        if not valid_seed_mode(selection, metadata.get("master_seed")):
+            raise ValueError("invalid saved seed selection")
+    for _, _, item, test in tests(model):
+        key = item["id"], test["name"]
+        if key in observed:
+            expected = replay.get(key, ()) if replay is not None else explored.get(test["name"])
+            assigned_seeds(test, model["defaults"], selection, metadata.get("master_seed"), observed.pop(key), expected)
+    if observed:
+        raise ValueError("saved results contain a test absent from the plan")
 
 
 def read_snapshot(directory, *, saved=None):
@@ -59,10 +78,12 @@ def read_snapshot(directory, *, saved=None):
     else:
         results_sha256 = sha256(directory / "results.jsonl")
         rows = read_results(directory / "results.jsonl", metadata["finished"])
+    observed = defaultdict(set)
     for row in rows:
         if row["kind"] != "test":
             builds.append(row)
             continue
+        observed[row["item"], row["test"]].add(row["seed"])
         if row["wave"]:
             diagnostics.append(row)
         elif row["attempt"] == 1:
@@ -72,6 +93,8 @@ def read_snapshot(directory, *, saved=None):
         assigned = {(item, test, seed) for item, test, seed, *_ in mine}
         if not primary.keys() <= assigned or (metadata["finished"] and assigned != primary.keys()):
             raise ValueError("saved primary attempts do not match the shard")
+    else:
+        check_attempt_seeds(original.model, metadata, observed)
     coverage = {name: reader.read_saved(directory, digest, required=metadata.get(flag) is True and metadata["finished"],
                                         read=saved.document if saved else None)
                 for name, flag, reader in (("log", "log_coverage", log_coverage),

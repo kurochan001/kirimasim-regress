@@ -159,18 +159,29 @@ def waveform_cell(row):
     return row.get("wave_view") or relative_file(row.get("waveform"))
 
 
+def valid_seed_mode(selection, master):
+    return (("random_seeds" not in selection or type(selection["random_seeds"]) is bool)
+            and (not selection.get("random_seeds") or type(master) is int))
+
+
+def assigned_seeds(test, defaults, selection, master, observed, expected=None):
+    """Check recorded seeds against the plan or a saved special schedule. A reader may see only a subset."""
+    if expected is None:
+        expected = seed_list(test, defaults)
+        if isinstance(effective(test, defaults).get("seeds"), int) and (selection.get("random_seeds") or (
+                "random_seeds" not in selection and master is not None and observed and not observed <= set(expected))):
+            expected = [derive_seed(master, test["name"], index) for index in range(len(expected))]
+    if not observed <= set(expected):
+        raise ValueError(f"{test['name']}: saved results contain an unexpected seed")
+    return expected
+
+
 def seed_outcomes(rows, test, defaults, selection, master, finished, expected=None):
     primary = {}
     for row in sorted(rows, key=lambda r: r["attempt"]):
         if not row["wave"]:
             primary.setdefault(row["seed"], row)
-    if expected is None:
-        expected = seed_list(test, defaults)
-        if isinstance(effective(test, defaults).get("seeds"), int) and (selection.get("random_seeds") or (
-                "random_seeds" not in selection and master is not None and primary and not primary.keys() <= set(expected))):
-            expected = [derive_seed(master, test["name"], index) for index in range(len(expected))]
-    if not primary.keys() <= set(expected):
-        raise ValueError(f"{test['name']}: saved results contain an unexpected seed")
+    expected = assigned_seeds(test, defaults, selection, master, primary.keys(), expected)
     if finished and primary.keys() != set(expected):
         raise ValueError(f"{test['name']}: saved results are missing primary attempts")
     if any(row["wave"] and (row["seed"] not in primary or row["attempt"] <= primary[row["seed"]]["attempt"])
@@ -231,18 +242,17 @@ def exploration_selections(record, model, options, master):
     return seeds
 
 
-def summarize(model, metadata, records, coverage=None, functional=None, code=None):
+def saved_schedules(model, metadata):
+    """Resolve the saved filters and the exact assignments for replay or exploration."""
     selection = metadata["selection"]
     if (any(not isinstance(selection[key], list) or any(not isinstance(name, str) for name in selection[key])
             for key in ("items", "tests", "tags"))
         or (selection["priority"] is not None and type(selection["priority"]) is not int)
         or type(selection["not_selected"]) is not int
-        or ("random_seeds" in selection and type(selection["random_seeds"]) is not bool)
-        or (selection.get("random_seeds") and type(metadata.get("master_seed")) is not int)):
+        or not valid_seed_mode(selection, metadata.get("master_seed"))):
         raise ValueError("invalid saved selection")
     options = Options(items=selection["items"], tests=selection["tests"], tags=selection["tags"],
                       priority=selection["priority"])
-    items = model["item"]
     inventory = {(item["id"], test["name"]) for _, _, item, test in tests(model)}
     replay = replay_selections(metadata["replay"], metadata["plan"]["digest"], inventory) if "replay" in metadata else None
     explored = {}
@@ -250,6 +260,13 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
         if replay is not None or not selection.get("random_seeds"):
             raise ValueError("saved exploration needs random seed selection")
         explored = exploration_selections(metadata["exploration"], model, options, metadata.get("master_seed"))
+    return options, inventory, replay, explored
+
+
+def summarize(model, metadata, records, coverage=None, functional=None, code=None):
+    selection = metadata["selection"]
+    options, inventory, replay, explored = saved_schedules(model, metadata)
+    items = model["item"]
     assigned, incomplete = defaultdict(list), set()
     if "merge" in metadata and not metadata["finished"]:
         whole = initial_jobs(model, consumers(model), options, metadata.get("master_seed"), [])
