@@ -675,6 +675,8 @@ kirimasim は、コードカバレッジをカバーグループと同じファ�
 
 kirimasim と Verilator の数値は、足すことも比べることもしません。M8 のフォーマルの結果とも分けて報告します。[UNR 連携案](notes/unr-review-proposal.ja.md)で、承認の記録と失効の扱いを検討します。候補の受け取りだけでは分母を変えません。
 
+[除外の再確認](notes/unr-audit-proposal.ja.md#照合の手順)には `run --coverage --unr-review DIR` を使います。レビュー時の UNR の一覧と点を指定する根拠は、未達点との一致を実行ごとに確かめてから適用します。
+
 ### ランナーなしのカバレッジ
 
 kirimasim のビルドを書くテストには、マニフェストが要りません。`run --coverage` を付けると、目標に必要なオプションをツールが付け、各試行のカバレッジファイルを読みます。ほかは、これまでに書いたとおりです。[動かせる例](../examples/fifo-coverage/README.ja.md)

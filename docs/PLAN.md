@@ -675,6 +675,8 @@ kirimasim writes the code coverage into the same file as the covergroups. So the
 
 The numbers of kirimasim and Verilator are never added or compared, and the results of M8 stand apart from both. The [UNR proposal](notes/unr-review-proposal.md) covers approval records and expiry. Receiving a candidate alone leaves the denominator unchanged.
 
+[Recheck an exclusion](notes/unr-audit-proposal.md#checks-and-operation) with `run --coverage --unr-review DIR`. An evidence reference bound to the reviewed UNR manifest and point needs a fresh match for a missed point before each adjustment.
+
 ### Coverage without a runner
 
 A test that names a build of kirimasim needs no manifest. With `run --coverage` the tool adds the options that its goals need, and reads the coverage file of each attempt. Everything else is as described above. [A complete example](../examples/fifo-coverage/README.md)
