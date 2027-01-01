@@ -36,11 +36,13 @@ kirimasim-regress は、SystemVerilog の設計やテストベンチを変更し
 
 ## 開発の進捗
 
-![2026-12-24 時点で M0 から M8 までを実装済み。これからのものは 3 つ。kirimasim-unr を使ってレビューした除外、レビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。](docs/images/development-progress.ja.svg)
+![2027-01-01 時点で M0 から M8 を実装済み。DDR の機能回帰は両版で各 153 ジョブが合格。チームの共有先、別ホストへの転送、実設計の除外、対話的デバッグが未確認。](docs/images/development-progress.ja.svg)
 
 初回リリースは [0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) です。この版で回帰を再現するには、タグ `v0.1.0` を指定します。[検証記録](docs/PLAN.ja.md#レビューの記録) · [マイルストーン](#マイルストーン)
 
 [ファミリーの連携レビュー（2026-12-31）](docs/notes/family-review-2026-12-31.ja.md) · [0.1.0 の次に進める順序の提案](docs/notes/family-integration-proposal.ja.md) · [UVM の段階別トリアージ](docs/notes/uvm-parts-proposal.ja.md#受入の記録)
+
+[DDR の検証結果](docs/notes/kirimasim-coverage-proposal.ja.md#macos-での-ddr-の固定版と候補版の比較) · [CI の結果の結合](docs/notes/regression-shards-proposal.ja.md#実行結果を結合する) · [除外のレビュー](docs/notes/unr-audit-proposal.ja.md) · [チェックポイントと対話操作の開発計画（`cca53658c`）](https://github.com/kurochan001/kirimasim/blob/cca53658c9c0e5157cef3977ad300813140fa289/README.md)
 
 ## 回帰テストが必要な理由
 

@@ -36,11 +36,13 @@ The plan is an Excel workbook or a text file. The command `kirimasim-regress` ch
 
 ## Development progress
 
-![As of 2026-12-24, M0 to M8 are implemented, but for three open points: exclusions reviewed with kirimasim-unr, the smaller findings of the review, and checkpoints and live debugging, which wait for kirimasim P9, P11 and P13.](docs/images/development-progress.svg)
+![2027-01-01. M0 to M8 are implemented. Both DDR runs passed 153 jobs each. Still to check are the team share, transfers between hosts, actual exclusion evidence and live debugging.](docs/images/development-progress.svg)
 
 [Release 0.1.0](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0) is the first release. Pin the tag `v0.1.0` to repeat a run with this version. [Verification record](docs/PLAN.md#review-record) · [Milestones](#milestones)
 
 [Family review, 2026-12-31](docs/notes/family-review-2026-12-31.md) · [Proposed order after 0.1.0](docs/notes/family-integration-proposal.md) · [Triage by UVM part](docs/notes/uvm-parts-proposal.md#acceptance-record)
+
+[DDR results](docs/notes/kirimasim-coverage-proposal.md#ddr-on-macos-pinned-and-candidate-readers) · [Combining CI results](docs/notes/regression-shards-proposal.md#combining-worker-directories) · [Reviewing exclusions](docs/notes/unr-audit-proposal.md) · [Simulator plans for checkpoints and live debugging (`cca53658c`)](https://github.com/kurochan001/kirimasim/blob/cca53658c9c0e5157cef3977ad300813140fa289/README.md)
 
 ## Why regression testing is needed
 

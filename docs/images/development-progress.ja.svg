@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="ja" role="img" aria-labelledby="title desc" width="768" height="780" viewBox="0 0 768 780">
   <title id="title">開発の進捗</title>
-  <desc id="desc">2026-12-24 時点の進捗。M0 は実装済みで完了承認は未記録。M1 は受け入れ済み。L1 と L2 は終了条件を満たした。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a の名前付き目標、Verilator と kirimasim の機能カバレッジと RTL カバレッジは実装済み。M4 は回帰の比較・再実行、予算内でのシード探索、短い回帰の候補表示に対応。M5 は Slurm 23.11.4 で NFS を共有する Linux の 2 ノードを検証済み。M6 は失敗の分類、VCD・FST 比較と Surfer での 2 波形の時刻合わせ、Git 履歴の二分探索に対応し、UVM の失敗にはシミュレータの最初のエラーを使う。M7 は測定値を十進数の限界で判定し、Excel に記録する。M8 はランナーが記録したフォーマルのチェックを規則で判定し、Excel に記録する。これからのものは 3 つ。kirimasim-unr を使ってレビューした除外（2026-12-18 に提案）、2026-12-24 のレビューの小さな指摘、kirimasim の P9・P11・P13 を待つチェックポイントと対話的デバッグ。</desc>
+  <desc id="desc">2027-01-01 時点の進捗。M0 は実装済みで完了承認は未記録。M1 は受け入れ済み。L1 と L2 は終了条件を満たした。M2 の Excel 報告書は一時共有フォルダで検証済み。M3a の名前付き目標、Verilator と kirimasim の機能カバレッジと RTL カバレッジは実装済み。M4 は回帰の比較・再実行、予算内でのシード探索、短い回帰の候補表示に対応。M5 は Slurm 23.11.4 で NFS を共有する Linux の 2 ノードを検証済み。M6 は失敗の分類、VCD・FST 比較と Surfer での 2 波形の時刻合わせ、Git 履歴の二分探索に対応し、UVM の失敗にはシミュレータの最初のエラーを使う。M7 は測定値を十進数の限界で判定し、Excel に記録する。M8 はランナーが記録したフォーマルのチェックを規則で判定し、Excel に記録する。0.1.0 が初回リリース。共用テストは 1 回実行。DDR の機能回帰は両版で各 153 ジョブ、158 シミュレーションが合格。分割の結合時にテストごとの設定を検査。UVM の段階別トリアージは初回の失敗を保持。除外の根拠が古くなると集計に戻す。未確認の項目はチームの共有先への公開、異なるホスト間の転送、承認済みの設計での除外、チェックポイントと対話的デバッグ。</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans CJK JP", sans-serif; fill: #203649; }
     .section { font-size: 20px; }
@@ -12,9 +12,9 @@
     .future rect { fill: #fff; stroke: #d5e0e6; }
   </style>
   <rect x="0.5" y="0.5" width="767" height="779" rx="12" fill="#f5f8fa" stroke="#d5e0e6"/>
-  <text x="746" y="29" text-anchor="end" class="date">2026-12-24 時点</text>
+  <text x="746" y="29" text-anchor="end" class="date">2027-01-01 時点</text>
   <text x="22" y="57" class="section">実装済み</text>
-  <text x="392" y="57" class="section">これから</text>
+  <text x="392" y="57" class="section">未確認の項目</text>
   <g transform="translate(22 72)" class="implemented">
     <rect width="354" height="48" rx="8"/>
     <text x="16" y="30" class="id">M0</text>
@@ -89,20 +89,57 @@
   </g>
   <g transform="translate(392 72)" class="future">
     <rect width="354" height="60" rx="8"/>
-    <text x="16" y="36" class="id">UNR</text>
-    <text x="90" y="24" class="label">レビューした除外</text>
-    <text x="90" y="45" class="state">2026-12-18 の提案</text>
+    <text x="16" y="36" class="id">M2</text>
+    <text x="90" y="24" class="label">Linux での報告書の公開</text>
+    <text x="90" y="45" class="state">共有先で新旧 2 件の公開を検査</text>
   </g>
-  <g transform="translate(392 146)" class="future">
+  <g transform="translate(392 142)" class="future">
     <rect width="354" height="60" rx="8"/>
-    <text x="16" y="36" class="id">Review</text>
-    <text x="90" y="24" class="label">小さな指摘</text>
-    <text x="90" y="45" class="state">レビューの F7、F8、F10、F14</text>
+    <text x="16" y="36" class="id">M5</text>
+    <text x="90" y="24" class="label">異なるホスト間の結果転送</text>
+    <text x="90" y="45" class="state">1 台の Mac で ZIP の展開後に結合</text>
   </g>
-  <g transform="translate(392 220)" class="future">
+  <g transform="translate(392 212)" class="future">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">UNR</text>
+    <text x="90" y="24" class="label">実設計での除外のレビュー</text>
+    <text x="90" y="45" class="state">検査用の証拠で確認済み</text>
+  </g>
+  <g transform="translate(392 282)" class="future">
     <rect width="354" height="60" rx="8"/>
     <text x="16" y="36" class="id">M6</text>
-    <text x="90" y="24" class="label">チェックポイントとデバッグ</text>
-    <text x="90" y="45" class="state">kirimasim の P9・P11・P13</text>
+    <text x="90" y="24" class="label">チェックポイントと対話操作</text>
+    <text x="90" y="45" class="state">シミュレータの対応待ち</text>
+  </g>
+  <text x="392" y="378" class="section">0.1.0 公開後の進捗</text>
+  <g transform="translate(392 396)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M1</text>
+    <text x="90" y="24" class="label">テストの共用</text>
+    <text x="90" y="45" class="state">1 回の実行で 2 項目を判定</text>
+  </g>
+  <g transform="translate(392 472)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M3</text>
+    <text x="90" y="24" class="label">DDR の機能回帰</text>
+    <text x="90" y="45" class="state">153 ジョブと 158 ケースが合格</text>
+  </g>
+  <g transform="translate(392 548)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M5</text>
+    <text x="90" y="24" class="label">CI の分割実行と結合</text>
+    <text x="90" y="45" class="state">同じテストの設定の差を検出</text>
+  </g>
+  <g transform="translate(392 624)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">M6</text>
+    <text x="90" y="24" class="label">UVM の段階別トリアージ</text>
+    <text x="90" y="45" class="state">再実行後も初回の失敗を保持</text>
+  </g>
+  <g transform="translate(392 700)" class="implemented">
+    <rect width="354" height="60" rx="8"/>
+    <text x="16" y="36" class="id">UNR</text>
+    <text x="90" y="24" class="label">レビュー済みの除外</text>
+    <text x="90" y="45" class="state">証拠が古くなると集計に戻す</text>
   </g>
 </svg>
