@@ -207,6 +207,35 @@ class FormTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         return path
 
+    def test_references_round_trip_without_adding_a_test_definition(self):
+        source = '[[item]]\nid = "borrow"\nuses = ["FIFO_order", "fifo_script"]\n'
+        plan, problems = read(self.toml(TOML.replace("[[item]]", source + "[[item]]", 1)))
+        self.assertFalse(messages(problems))
+        self.assertFalse(any("borrow" in note for note in messages(problems, "warning")))
+        model = plan.model
+        self.assertEqual(model["item"][0]["uses"], ["FIFO_order", "fifo_script"])
+        self.assertEqual(model["item"][0]["test"], [])
+        doc = self.root / "plan.json"
+        doc.write_text(to_json(model), encoding="utf-8")
+        paths = [doc, self.toml(to_toml(model, "copy"), "copy.toml"), self.write_csv(workbook_rows(model))]
+        for language in ("en", "ja"):
+            path = self.root / f"refs-{language}.xlsx"
+            to_xlsx(model, path, headings=language)
+            paths.append(path)
+        for path in paths:
+            with self.subTest(path=path.name):
+                copy, errors = read(path)
+                self.assertEqual(messages(errors), [])
+                self.assertEqual(copy.model, model)
+
+    def test_reference_validation(self):
+        for value, problem in [('["fifo_order"]', "own test"), ('["unknown"]', "unknown test"),
+                               ('["fifo_script", "FIFO_script"]', "twice"), ('["../foo"]', "not a name")]:
+            with self.subTest(value=value):
+                source = TOML.replace('id = "FIFO-001"', f'id = "FIFO-001"\nuses = {value}')
+                _, errors = read(self.toml(source))
+                self.assertIn(problem, " ".join(messages(errors)))
+
     def test_toml_reads_without_problems_and_names_lines(self):
         plan, problems = read(self.toml())
         self.assertEqual(problems.items, [])
