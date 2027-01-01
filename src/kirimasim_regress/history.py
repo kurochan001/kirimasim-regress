@@ -13,7 +13,7 @@ from kirimasim_regress import failure_signatures
 from kirimasim_regress.plan.model import tests
 from kirimasim_regress.report import load_plan, read_results, result_label, seed_text
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
-from kirimasim_regress.run.regression import sha256
+from kirimasim_regress.run.regression import partition_record, sha256
 
 SCHEMA = "kirimasim-regress.diff/1"
 
@@ -48,7 +48,8 @@ def read_snapshot(directory, *, saved=None):
     if not isinstance(provenance, dict):
         raise ValueError(f"{directory.name}: invalid saved CI provenance")
     summary = {"directory": str(directory), "plan_digest": digest, "finished": metadata["finished"],
-               "interrupted": metadata["interrupted"], "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata,
+               "interrupted": metadata["interrupted"],
+               "partial": bool(metadata["selection"]["not_selected"]) or "replay" in metadata or "shard" in metadata,
                "commit": provenance.get("commit"), "ci_run": provenance.get("ci_run")}
     primary, diagnostics, builds = {}, [], []
     if saved:
@@ -64,6 +65,11 @@ def read_snapshot(directory, *, saved=None):
             diagnostics.append(row)
         elif row["attempt"] == 1:
             primary[attempt_identity(row)] = row
+    if "shard" in metadata:
+        _, mine = partition_record(original.model, metadata)
+        assigned = {(item, test, seed) for item, test, seed, *_ in mine}
+        if not primary.keys() <= assigned or (metadata["finished"] and assigned != primary.keys()):
+            raise ValueError("saved primary attempts do not match the shard")
     coverage = {name: reader.read_saved(directory, digest, required=metadata.get(flag) is True and metadata["finished"],
                                         read=saved.document if saved else None)
                 for name, flag, reader in (("log", "log_coverage", log_coverage),

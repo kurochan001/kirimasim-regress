@@ -144,6 +144,7 @@ class Options:
     replay: "Replay | None" = None
     until_goals: bool = False
     backend: str = "local"
+    shard: tuple[int, int] | None = None
 
 
 def is_selected(item, test, merged, options, shared):
@@ -162,6 +163,69 @@ def error_source(row):
     return f"{row['test']}{seed} attempt {row['attempt']}"
 
 
+def initial_jobs(model, shared, options, master, omitted, exploration=None):
+    """Expand primary attempts once, before a machine takes its share or assigns attempt numbers."""
+    runs = []
+    for i, item in enumerate(model["item"]):
+        for j, test in enumerate(item.get("test", [])):
+            merged = effective(test, model["defaults"])
+            replay = options.replay
+            if not is_selected(item, test, merged, options, shared):
+                omitted.append((item["id"], test["name"]))
+                continue
+            if replay:
+                seeds = list(replay.candidates.get((item["id"], test["name"]), {}))
+            elif exploration and isinstance(merged.get("seeds"), int):
+                seeds = exploration.seeds(test["name"], merged["seeds"])
+            elif options.random_seeds and isinstance(merged.get("seeds"), int):
+                seeds = [derive_seed(master, test["name"], k) for k in range(merged["seeds"])]
+            else:
+                seeds = seed_list(test, model["defaults"])
+            if not seeds:
+                omitted.append((item["id"], test["name"]))
+                continue
+            priority = item.get("priority", 10**9)
+            for seed in seeds:
+                runs.append((item["id"], test["name"], seed, merged, (priority, i, j), merged.get("cpus", 1)))
+    runs.sort(key=lambda job: job[4])
+    return runs
+
+
+def allocation(jobs, index, count):
+    """Take every count-th scheduled test and seed. Build and diagnostic jobs stay local."""
+    mine = jobs[index - 1::count]
+    record = {"index": index, "count": count, "total": len(jobs),
+              "jobs": [{"item": item, "test": name, "seed": seed} for item, name, seed, *_ in mine]}
+    return mine, record
+
+
+def partition_record(model, metadata):
+    """Calculate the assignment again. A saved list alone cannot authorize extra attempts."""
+    shard = metadata["shard"]
+    if (not isinstance(shard, dict) or "replay" in metadata or "exploration" in metadata
+            or any(type(shard.get(key)) is not int for key in ("index", "count", "total"))
+            or not 1 <= shard["index"] <= shard["count"] <= 1000000):
+        raise ValueError("invalid shard index or count")
+    selected = metadata["selection"]
+    opts = Options(items=selected["items"], tests=selected["tests"], tags=selected["tags"], priority=selected["priority"],
+                   random_seeds=selected["random_seeds"])
+    if opts.random_seeds and type(metadata.get("master_seed")) is not int:
+        raise ValueError("the shard needs a saved master seed")
+    omitted = []
+    jobs = initial_jobs(model, consumers(model), opts, metadata.get("master_seed"), omitted)
+    mine, expected = allocation(jobs, shard["index"], shard["count"])
+    if (not jobs or len(omitted) != selected["not_selected"]
+            or json.dumps(expected, sort_keys=True) != json.dumps(shard, sort_keys=True)):
+        raise ValueError("the saved shard jobs do not match the selection")
+    return jobs, mine
+
+
+def incomplete_items(jobs, mine, shared):
+    assigned = {(item, name, seed) for item, name, seed, *_ in mine}
+    return {user for item, name, seed, *_ in jobs if (item, name, seed) not in assigned
+            for user in shared.get(name, (item,))}
+
+
 class Regression:
     def __init__(self, plan, settings, options, out=print):
         self.plan, self.settings, self.options, self.say = plan, settings, options, out
@@ -177,6 +241,7 @@ class Regression:
         self.exploration = Exploration(self.model["coverage"], self.master) if options.until_goals else None
         self.id = uuid.uuid4().hex[:12]
         self.records, self.unselected = [], []
+        self.shard, self.incomplete = None, set()
         self.progress_counts = Counter()
         self.interrupted = self.cleanup_failed = False
         self.started = self.ended = None
@@ -207,7 +272,7 @@ class Regression:
 
     @property
     def partial(self):
-        return bool(self.unselected) or self.options.replay is not None
+        return bool(self.unselected) or self.options.replay is not None or self.options.shard is not None
 
     # Jobs ------------------------------------------------------------------------------------------
 
@@ -237,32 +302,12 @@ class Regression:
             raise ValueError(f"the initial round needs {count} random seeds, more than coverage.explore_seeds")
 
     def runs(self):
-        """The runs of the selected tests, in the order of priority and of the plan."""
-        runs = []
-        for i, item in enumerate(self.model["item"]):
-            for j, test in enumerate(item.get("test", [])):
-                merged = effective(test, self.model["defaults"])
-                replay = self.options.replay
-                if not is_selected(item, test, merged, self.options, self.shared):
-                    self.unselected.append((item["id"], test["name"]))
-                    continue
-                if replay:
-                    seeds = list(replay.candidates.get((item["id"], test["name"]), {}))
-                elif self.exploration and isinstance(merged.get("seeds"), int):
-                    seeds = self.exploration.seeds(test["name"], merged["seeds"])
-                elif self.options.random_seeds and isinstance(merged.get("seeds"), int):
-                    seeds = [derive_seed(self.master, test["name"], k) for k in range(merged["seeds"])]
-                else:
-                    seeds = seed_list(test, self.model["defaults"])
-                if not seeds:
-                    self.unselected.append((item["id"], test["name"]))
-                    continue
-                priority = item.get("priority", 10**9)
-                for seed in seeds:
-                    runs.append(self.new_run(item["id"], test["name"], seed, merged, (priority, i, j),
-                                             merged.get("cpus", 1)))
-        runs.sort(key=lambda run: run.order)
-        return runs
+        jobs = initial_jobs(self.model, self.shared, self.options, self.master, self.unselected, self.exploration)
+        if self.options.shard is not None:
+            mine, self.shard = allocation(jobs, *self.options.shard)
+            self.incomplete = incomplete_items(jobs, mine, self.shared)
+            jobs = mine
+        return [self.new_run(*job) for job in jobs]
 
     def new_run(self, item, test, seed, spec, order, cpus, wave=False):
         key = (test, seed)
@@ -549,6 +594,8 @@ class Regression:
         self.started, self.clock, self.running = now(), time.monotonic(), []
         initial = self.runs()
         self.total = len(initial)
+        if self.shard:
+            (options.out / "results.jsonl").touch()
         selected_builds = {run.spec["build"] for run in initial if "build" in run.spec}
         if self.exploration:
             self.exploration.start_round(initial)
@@ -612,8 +659,8 @@ class Regression:
         self.write_junit()
         if self.interrupted:
             return 130
-        return int(bool(self.blocking() or self.cleanup_failed or self.coverage_failures()
-                        or code_coverage.has_blocking_goal(self.code_coverage)))
+        return int(bool(self.blocking() or self.cleanup_failed
+                        or (not self.shard and (self.coverage_failures() or code_coverage.has_blocking_goal(self.code_coverage)))))
 
     def blocking(self):
         """The runs that keep the exit code from 0: those that did not pass, less what --allow-* lets through."""
@@ -688,6 +735,10 @@ class Regression:
                   "environment": {name: os.environ.get(name) for name in self.settings.get("run.record_env", [])},
                   "master_seed": self.master, "start": stamp(self.started), "end": stamp(self.ended),
                   "finished": finished, "interrupted": self.interrupted, "cleanup_error": self.cleanup_failed}
+        if self.shard:
+            record["shard"] = self.shard
+            fields = ("coverage", "wave_rerun", "allow_known", "allow_skipped")
+            record["shard_options"] = {key: getattr(self.options, key) for key in fields}
         if self.plan.mapping_sha256:
             record["plan"]["mapping_sha256"] = self.plan.mapping_sha256
         if self.options.provenance:
@@ -732,7 +783,9 @@ class Regression:
                 verdicts[item["id"]] = "not selected" if names and names <= unselected else "not run"
             else:
                 found = [k for k in ORDER if any(r.klass == k for r in runs)]
-                coverage_verdict = "fail" if item["id"] in unmet else "pass"
+                coverage_verdict = "not run" if item["id"] in self.incomplete else "pass"
+                if not self.shard and item["id"] in unmet:
+                    coverage_verdict = "fail"
                 verdicts[item["id"]] = found[0] if found else coverage_verdict
         return verdicts
 
@@ -741,6 +794,10 @@ class Regression:
         lines = [f"# Regression of {self.model['plan'].get('name', self.plan.path.name)}", ""]
         if self.interrupted:
             lines += ["The regression was interrupted; the results below are those of the runs that ended.", ""]
+        if self.shard:
+            part = self.shard
+            lines += [f"Partial regression, shard {part['index']}/{part['count']} — "
+                      f"{len(part['jobs'])} of {part['total']} selected jobs. Judge coverage after merging.", ""]
         if self.unselected:
             lines += [f"This is a partial regression: {len(self.unselected)} tests were not selected.", ""]
         if self.options.replay is not None:

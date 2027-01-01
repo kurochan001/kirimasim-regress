@@ -87,6 +87,7 @@ def parser():
     run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
     run.add_argument("--backend", choices=("local", "slurm"), help="where to run jobs (default: [run] backend, or local)")
     run.add_argument("-j", "--jobs", type=int, help="the places of the job pool (default: [run] jobs, or the CPUs)")
+    run.add_argument("--shard", metavar="K/N", help="take part K of N after selection and seed expansion, starting at 1")
     run.add_argument("--item", action="append", default=[], help="select tests defined or used by this item; may be repeated")
     run.add_argument("--test", action="append", default=[], help="select a test; may be repeated")
     run.add_argument("--tag", action="append", default=[], help="select the tests with a tag; may be repeated")
@@ -301,6 +302,18 @@ def run(args):
     replay, settings_plan = None, None
     try:
         source = provenance(args.ci_commit, args.ci_run)
+        shard = None
+        if args.shard is not None:
+            left, _, right = args.shard.partition("/")
+            if not all(part.isascii() and part.isdecimal() and len(part) <= 7 for part in (left, right)):
+                raise ValueError("--shard needs K/N with 1 <= K <= N <= 1000000")
+            if not 1 <= int(left) <= int(right) <= 1000000:
+                raise ValueError("--shard needs K/N with 1 <= K <= N <= 1000000")
+            shard = int(left), int(right)
+            if args.until_goals or args.rerun is not None or args.unr_review is not None:
+                raise ValueError("--shard cannot use --until-goals, --rerun or --unr-review")
+            if args.random_seeds and args.master_seed is None:
+                raise ValueError("--shard with --random-seeds needs --master-seed")
         if args.unr_review is not None and not args.coverage:
             raise ValueError("--unr-review needs --coverage")
         if args.until_goals and (not args.random_seeds or not args.coverage or args.rerun is not None):
@@ -357,7 +370,7 @@ def run(args):
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
                       provenance=source, coverage=args.coverage, replay=replay, until_goals=args.until_goals,
-                      unr_review=args.unr_review,
+                      unr_review=args.unr_review, shard=shard,
                       backend=backend)
     regression = Regression(plan, settings, options)
     if args.until_goals:
@@ -371,7 +384,7 @@ def run(args):
     if wide:
         print(f"error: {', '.join(wide)} need more places (cpus) than -j {jobs} gives", file=sys.stderr)
         return 2
-    if not runs:
+    if not runs and not (regression.shard and regression.shard["total"]):
         print("error: no replayable attempt is selected" if replay else "error: no test is selected", file=sys.stderr)
         return 2
     if replay is not None:
@@ -387,6 +400,8 @@ def run(args):
         for line in settings.lines() or ["(none: no configuration file was found)"]:
             print(f"  {line}")
         print(f"jobs: {jobs}")
+        if regression.shard:
+            print(f"shard {args.shard}: {len(runs)} of {regression.shard['total']} primary jobs")
         if args.until_goals:
             print("showing the initial round; later seeds depend on coverage and the budget")
         for line in Regression(plan, settings, options).list_jobs():

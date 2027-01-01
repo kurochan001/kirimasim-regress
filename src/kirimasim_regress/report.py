@@ -22,7 +22,7 @@ from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMAR
                                                TEST_FIELDS, write_workbook)
 from kirimasim_regress.run import code_coverage, functional_coverage, log_coverage
 from kirimasim_regress.run.exploration import Exploration, derive_seed
-from kirimasim_regress.run.regression import ORDER, Options, is_selected
+from kirimasim_regress.run.regression import ORDER, Options, incomplete_items, is_selected, partition_record
 
 REPORT_MAP = "kirimasim-regress.report-map/1"
 STATUSES = ("pass", "fail", "error", "timeout", "not run", "skipped", "known failure", "not selected")
@@ -250,6 +250,12 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
         if replay is not None or not selection.get("random_seeds"):
             raise ValueError("saved exploration needs random seed selection")
         explored = exploration_selections(metadata["exploration"], model, options, metadata.get("master_seed"))
+    assigned, incomplete = defaultdict(list), set()
+    if "shard" in metadata:
+        whole, mine = partition_record(model, metadata)
+        incomplete = incomplete_items(whole, mine, consumers(model))
+        for item, name, seed, *_ in mine:
+            assigned[item, name].append(seed)
     builds = {build["name"] for build in model["build"]}
     by_test, failures = defaultdict(list), []
     for row in records:
@@ -287,6 +293,8 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
             if not selected and rows:
                 raise ValueError(f"{test['name']}: results found for an unselected test")
             expected = replay[key] if replay is not None and selected else explored.get(test["name"])
+            if "shard" in metadata:
+                expected = assigned[key]
             outcomes = seed_outcomes(rows, test, model["defaults"], selection,
                                      metadata.get("master_seed"), metadata["finished"], expected) if selected else []
             unselected += not selected
@@ -318,8 +326,10 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     for item in items:
         states = [results[item["id"], test["name"]] for test in item.get("test", [])]
         states.extend(borrowed[item["id"]])
+        if item["id"] in incomplete:
+            states.append("not run")
         result = verdict(states)
-        if result == "pass" and item["id"] in unmet:
+        if result == "pass" and item["id"] in unmet and "shard" not in metadata:
             result = "fail"
         entry = {"item": item["id"], "title": item.get("title"), "priority": item.get("priority"), "result": result}
         count("Items", item.get("priority"), [entry["result"]])
@@ -332,7 +342,12 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     source = metadata.get("provenance") or {}
     summary = {"plan_digest": metadata["plan"]["digest"], "commit": source.get("commit"),
                "ci_run": source.get("ci_run"), "start": metadata["start"], "end": metadata["end"],
-               "partial": bool(unselected) or replay is not None, "interrupted": metadata["interrupted"]}
+               "partial": bool(unselected) or replay is not None or "shard" in metadata,
+               "interrupted": metadata["interrupted"]}
+    if shard := metadata.get("shard"):
+        summary["shard"] = f"{shard['index']}/{shard['count']}"
+        summary["assigned_jobs"] = len(shard["jobs"])
+        summary["selected_jobs"] = shard["total"]
     summary_rows = [("Field", "Value"), *((key, "unknown" if value is None else value)
                                          for key, value in summary.items())]
     summary_rows.extend((("finished", metadata["finished"]), ("cleanup_error", metadata.get("cleanup_error", False)),
