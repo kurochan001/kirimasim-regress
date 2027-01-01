@@ -209,7 +209,7 @@ Details that the proposal left open, and how they were settled:
 - The summary puts the missed points of one source position into one line, as a declaration has two toggle points for each bit, and names up to 20 such places for each goal.
 - `seeds` counts every point of the kinds in the table above, also outside the goals, as it does for Verilator.
 
-Not checked: macOS, a development build of kirimasim, a design with thousands of FSM arcs, and a whole regression of the template with its own files.
+At that revision the macOS check and the template's own manifests were open. See the macOS trial below. A design with thousands of FSM arcs remains open.
 
 ### Step K3
 
@@ -235,3 +235,35 @@ Details that the proposal left open, and how they were settled:
 - The summary names the seed beside a problem with the evidence of an attempt, for all kinds of coverage. Before, the lines of several seeds were the same.
 
 Not checked: macOS, a development build of kirimasim, and the Slurm backend with coverage.
+
+## The template's own case files on macOS
+
+2027-01-01. The [simulation runner](https://github.com/kurochan001/kirimasim-uvm-template/blob/e7a39e116419bd72f56842a022d79b0103d083a4/regress/runners/sim.py) at `e7a39e1164` now writes `coverage-cases.json`. I used an archive of that revision in a temporary directory. The checks used kirimasim-regress `5ee185cb0` with two workers and `3ac38773f` with six. SHA-256 matched the template lock for the macOS arm64 archive of kirimasim 0.7.4 (`52b90da9e`) and the UVM 2020.3.2 tree. From the configured template root, with those tools available, run the following command.
+
+```sh
+python3 scripts/dv.py regress --tag functional --jobs 6 --out work/trial --evidence
+```
+
+### Three levels of evidence
+
+| Unit | Result |
+| --- | --- |
+| Regression job | 217 of 217 in `sim` passed, including the build check `b_num_sq`. All 27 in `evidence` passed. The driver returned 0. Its parent says `partial` because of the tag selection. |
+| Manifest | 216 simulation attempts supplied 216 manifests. The build check had none. The histogram by manifest size was 197 singles, 3 pairs and 4 each of sizes 6, 7, 8 and 9. |
+| Simulation case | 323 of 323 passed. All were functional. The reader checked the relative path and coverage hash in each case. |
+
+The generated plan declares the manifest and has no item goal. In the first trial the harness tried to read `sim/coverage/functional.json` anyway and stopped on its absence after the driver completed. The separate check read the files in the attempt directories while the trial was still available. For each configuration I summed the counters of every group from passing cases. I used 100% per group for inspection. No DUT hit requirement was added to the template.
+
+| Configuration | Cases | Bins hit / eligible | Groups at 100% / checked |
+| --- | ---: | ---: | ---: |
+| `cmd_dma` | 188 | 704/720 | 22/25 |
+| `cmd_dma_4sq` | 39 | 795/891 | 9/25 |
+| `cmd_dma_1sq` | 32 | 590/687 | 11/25 |
+| `cmd_dma_3sq` | 32 | 696/779 | 11/25 |
+| `cmd_dma_default` | 32 | 635/720 | 10/25 |
+
+Two configurations had the same catalogue and different counts. Keeping the configuration in the measurement key matters here. The case totals above count each run once. Hits across configurations have different denominators.
+
+### Reading the same outputs with a required goal
+
+The single-case command passed `--test t_smoke --seed 1` to `regress/runners/sim.py`. The two-case command passed `--test t_smoke t_commands --seed 1`. I supplied `--out` in each and fed the unedited runner outputs to `run --coverage`. For `tb_top.u_dut.u_state_checker.cg_arbiter` with a goal of 20%, the first gave 0/19 and exit 1, the pair 4/19 and exit 0. The trial kept the original test verdict and judged the goal on each copy. Only copies were modified in the negative checks. Marking the second case as a failure or as diagnostic restored 0/19. Changing the referenced coverage bytes, giving a parent path or dropping the manifest made the goal unavailable. All five returned 1.

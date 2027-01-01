@@ -70,6 +70,10 @@ Use the existing regression directory as the exchange unit. A release check need
 
 After approval and verification of A, add its exit check to M1b's verification record. A uses the existing commands and result layout. Review the other changes against the [open points](../PLAN.md#open-points-for-the-proposals) first. In particular, a warning for scripts in F8, a root reader in F7, shared plan items, result merging and new proof statuses must each be proposed. For F14, document the current runner boundary first. Leave a plug-in API for a concrete use that cannot fit a runner.
 
-See [the launch results](m1b-proposal.md#local-launch-checks) for A and [the fourth child case](m1b-proposal.md#leftover-children-on-macos) for the limits of the macOS checks. For M3, [the live two-case probe](family-review-2026-12-31.md#c2-one-real-simulation-result-and-a-pair) used an explicit manifest on copies. The template still needs its writer.
+See [the launch results](m1b-proposal.md#local-launch-checks) for A and [the fourth child case](m1b-proposal.md#leftover-children-on-macos) for the limits of the macOS checks. M3 now has [the template's own manifests](kirimasim-coverage-proposal.md#the-templates-own-case-files-on-macos).
 
-Not confirmed: real template runs with the case manifest, the cursor positions in the three Surfer examples and proof invalidation. Use the review fixtures and the table above to check them. Record the upstream pin and the actual outcome, including missing input files. The [release checks](release-0.1.0-proposal.md) still apply to any publication.
+Still open are the three original waveforms on screen and proof invalidation with real evidence. Use the review fixtures and the table above to check them. Record the upstream pin and the actual outcome, including missing input files. The [release checks](release-0.1.0-proposal.md) still apply to any publication.
+
+## Subsequent checks
+
+The [shared test](shared-tests-proposal.md) ran once (`c69a02dd7`). [CI shards](regression-shards-proposal.md) recovered the same verdicts and coverage from independent local directories (`3ac38773f`). [UNR audit](unr-audit-proposal.md) checked synthetic evidence with its development command (`005c73628`). The [UVM time checks](uvm-triage-proposal.md#local-viewer-check-on-macos) covered two FSTs and one direct VCD.
