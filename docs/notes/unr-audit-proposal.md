@@ -19,3 +19,7 @@ We recommend A. A person supplies the reviewed row. A candidate alone has no eff
 ## Acceptance
 
 Check 8/10 before review, 8/9 after one valid review, and 8/10 again on expiry. Change a branch on the same line, an input and a proof. Try a hit, a partial run, an interrupted run and an unavailable or inconsistent checker. Repeat a report without the checker. The developer checkout offers the command. Availability in a released UNR and the currency of the analysis selected by the operator are open.
+
+## Decision
+
+2027-01-01. The maintainer delegated the recommended choice for this work period. Adopt A for issue 13. Each project still needs a human decision for each exclusion.
