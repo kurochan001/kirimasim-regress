@@ -8,6 +8,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 from tempfile import TemporaryDirectory
@@ -60,6 +61,26 @@ def add_versions(known, values, label):
             raise ValueError(f"{name}: incompatible {label}")
 
 
+def check_settings(row, declared, seen):
+    """Inputs are fixed by the defining test, across its seeds and any diagnostic reruns."""
+    found = row.get("inputs", {})
+    test = row["test"]
+    if not isinstance(found, dict) or not found.keys() <= declared.keys():
+        raise ValueError(f"{test}: invalid saved settings file names")
+    # A skipped or blocked attempt can stop before the runner has read all its files.
+    if row["start"] or row["class"] in ("pass", "fail", "timeout"):
+        missing = declared.keys() - found.keys()
+        if missing:
+            raise ValueError(f"{test}: missing settings file hashes for {', '.join(sorted(missing))}")
+    for name, record in found.items():
+        checksum = record.get("sha256") if isinstance(record, dict) else None
+        if not isinstance(checksum, str) or not re.fullmatch("[0-9a-f]{64}", checksum):
+            raise ValueError(f"{test}: invalid saved settings file hash for {name}")
+        key = (row["item"], test, name)
+        if seen.setdefault(key, checksum) != checksum:
+            raise ValueError(f"{test}: settings file {name} differs between attempts")
+
+
 def timestamp(value):
     return datetime.fromisoformat(value) if value else None
 
@@ -83,6 +104,7 @@ class Combination:
     def __init__(self, target):
         self.target = target
         self.sources = {}
+        self.settings = {}
         self.baseline = None
         self.tools, self.designs = {}, {}
         self.attempts, self.builds = {}, defaultdict(list)
@@ -114,7 +136,7 @@ class Combination:
             add_versions(self.designs, snapshot.design_fingerprints, "design fingerprint")
             if any(note["message"].startswith("design inputs changed") for note in meta.get("experiment_notes", [])):
                 raise ValueError("design inputs changed during a shard")
-            assigned = {job[:3] for job in mine}
+            assigned = {job[:3]: job[3] for job in mine}
             if self.attempts.keys() & assigned:
                 raise ValueError("overlapping attempt assignments")
             self.sources[index] = {"index": index, "finished": meta["finished"], "results_sha256": snapshot.results_sha256,
@@ -130,6 +152,7 @@ class Combination:
                 key = history.attempt_identity(row)
                 if key not in assigned:
                     raise ValueError("unassigned attempt in shard")
+                check_settings(row, assigned[key].get("inputs", {}), self.settings)
                 copy_attempt(saved, row["directory"], self.target)
                 self.attempts.setdefault(key, []).append(dict(row, source_shard=index))
 
