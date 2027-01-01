@@ -24,3 +24,7 @@ We recommend A. Items reference tests, never other references. Reject unknown na
 ## Checks and open points
 
 Try passing, failing, several seeds, selecting either item, a forward reference and a second local test. Compare replay, a regenerated workbook, JUnit and a diff against the plan before the reference. Check both log and native functional coverage, each with goals on the borrowing item. Check TOML, JSON, CSV and both sets of Excel headings. Test a large shared plan before claiming any speedup. External readers that infer an item verdict solely from owned rows need a separate check.
+
+## Decision
+
+2027-01-01. The maintainer delegated the recommended choice for this work period. Adopt A. Start with reading, validation and round trips. Then check selection, scoring and saved reports before closing the issue.
