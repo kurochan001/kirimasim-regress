@@ -232,6 +232,29 @@ class PartTests(unittest.TestCase):
         save(earlier, dict(load(earlier), master_seed=91))
         self.assertIn("master_seed", self.rejected(*reference))
 
+    def test_matching_seed_headers_cannot_override_the_observed_runs(self):
+        self.plan.write_text(PLAN.replace("seeds = [7]", "seeds = 2"), encoding="utf-8")
+        dest = self.night / "random"
+        code, _, error = self.invoke("run", self.plan, "--config", self.settings, "--out", dest,
+                                     "--random-seeds", "--master-seed", 91, "--wave-rerun", "-j", 1)
+        self.assertEqual(code, 1, error)
+        self.sim.rename(self.root / "fixed")
+        dest.rename(self.sim)
+        summary(self.night, "sim")
+        path = self.night / "summary.json"
+        save(path, dict(load(path), master_seed=91))
+        self.assertEqual(self.parts()["selection"]["master_seed"], 91)
+        meta = self.sim / "regression.json"
+        save(meta, dict(load(meta), master_seed=92))
+        save(path, dict(load(path), master_seed=92))
+        before = digests(self.night)
+        for args in (("triage", "--parts", self.night), ("triage", self.sim), ("diff", self.sim, self.sim)):
+            with self.subTest(command=args[0], parts="--parts" in args):
+                code, out, error = self.invoke(*args, "--json")
+                self.assertEqual((code, out[:40]), (2, ""))
+                self.assertIn("unexpected seed", error)
+        self.assertEqual(digests(self.night), before)
+
     def test_parent_cannot_take_its_master_from_another_part(self):
         self.sim.rename(self.night / "evidence")
         summary(self.night, "evidence")

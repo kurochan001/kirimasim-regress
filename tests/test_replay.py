@@ -140,6 +140,21 @@ args = ["-1"]
         self.assertEqual(status, 2)
         self.assertNotIn("wave_arg", error)
 
+    def test_triage_uses_the_replayed_pair_instead_of_the_plan_count(self):
+        retry = self.root / "pair"
+        (self.root / "fixed").touch()
+        status, _, error = self.invoke("run", "--rerun", self.earlier, "--out", retry, "--test", "alpha")
+        self.assertEqual(status, 0, error)
+        status, _, error = self.invoke("triage", retry, "--json")
+        self.assertEqual(status, 0, error)
+        path = retry / "regression.json"
+        data = json.loads(path.read_bytes())
+        data["replay"]["attempts"][0]["seed"] = self.alpha + 1
+        path.write_text(json.dumps(data))
+        status, output, error = self.invoke("triage", retry, "--json")
+        self.assertEqual((status, output[:40]), (2, ""))
+        self.assertIn("unexpected seed", error)
+
     def test_replay_checks_the_plan_settings_and_filters_before_starting(self):
         out = self.root / "partial"
         (self.root / "fixed").touch()

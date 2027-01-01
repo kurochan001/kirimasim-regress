@@ -98,6 +98,22 @@ class HistoryTests(unittest.TestCase):
             code = cli.main([str(arg) for arg in args])
         return code, out.getvalue(), err.getvalue()
 
+    def test_an_interrupted_snapshot_still_checks_each_observed_seed(self):
+        previous = self.later / "regression.json"
+        meta = json.loads(previous.read_bytes())
+        meta.update(finished=False, interrupted=True)
+        meta["selection"]["random_seeds"] = False
+        previous.write_text(json.dumps(meta))
+        data = self.later / "results.jsonl"
+        data.write_text(json.dumps(attempt(3, "fail")) + "\n")
+        self.assertEqual(self.invoke("triage", self.later, "--json")[0], 0)
+        for wrong in (attempt(5, "fail"), attempt(5, "fail", diagnostic=True)):
+            with self.subTest(wave=wrong["wave"]):
+                data.write_text("".join(json.dumps(r) + "\n" for r in [attempt(3, "fail"), wrong]))
+                status, output, error = self.invoke("diff", self.earlier, self.later, "--json")
+                self.assertEqual((status, output[:40]), (2, ""))
+                self.assertIn("unexpected seed", error)
+
     def test_same_seed_needs_proof_and_a_diagnostic_cannot_replace_the_primary(self):
         initial = {path: path.read_bytes() for path in self.root.rglob("*") if path.is_file()}
         status, output, error = self.invoke("diff", self.earlier, self.later, "--json")

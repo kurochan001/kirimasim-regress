@@ -114,6 +114,20 @@ class ExplorationTests(unittest.TestCase):
                 self.assertEqual(status, 0, error)
                 self.assertTrue((output / "report.xlsx").is_file())
 
+    def test_triage_checks_the_saved_rounds_including_later_seeds(self):
+        self.write_plan()
+        out = self.root / "explored"
+        self.run_plan(out, 2, 0)
+        status, _, error = self.invoke("triage", out, "--json")
+        self.assertEqual(status, 0, error)
+        file = out / "regression.json"
+        data = json.loads(file.read_bytes())
+        data["exploration"]["rounds"][-1]["seeds"]["sample"][0] += 1
+        file.write_text(json.dumps(data))
+        status, output, error = self.invoke("triage", out, "--json")
+        self.assertEqual((status, output[:40]), (2, ""))
+        self.assertIn("seed", error)
+
     def test_budgets_and_first_failure(self):
         for index, (limits, reason) in enumerate((
             ({"rounds": 1}, "round budget"), ({"seeds": 3}, "seed budget"), ({"wall": "1s"}, "wall-time budget"),
