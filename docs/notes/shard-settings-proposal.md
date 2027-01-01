@@ -19,3 +19,7 @@ We recommend A. This checks the compatibility rule of M5 using [the same proof a
 ## Acceptance
 
 Transfer the results into new directories. Merge them after deleting the original workspaces. Vary the runner's location, the settings bytes, a diagnostic retry and a saved digest independently. Check a matching transfer, a skipped attempt and a different test with the same input key. Incompatible evidence must give exit 2 and leave the output absent. A missing worker must keep exit 1 on an otherwise usable input. The machines of a hosted job and an authorized worker exchange remain unconfirmed.
+
+## Decision
+
+2027-01-01. Use A under the maintainer's delegation for the current work period. This implements the agreement on compatible attempts in issue 5.
