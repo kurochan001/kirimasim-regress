@@ -75,3 +75,5 @@ I repeated the [three-part example](family-review-2026-12-31.md) with our own sc
 The [automated check](../../tests/test_uvm_parts.py) replaced the results with a link immediately before opening the file. The command returned 2 and wrote no summary. Missing evidence and interrupted parts returned 1 with the verified sibling. Inconsistent verdicts, totals, plans, identities and reference order gave 2.
 
 Not confirmed: a live formal run or a separate application consuming the parent JSON. Add `--formal` in an equipped environment and compare the groups, logs and verdicts in the consumer against the three saved parts.
+
+I [read a real parent](kirimasim-coverage-proposal.md#reading-the-parent-and-replaying-a-small-subset) with 11 passing jobs on macOS. A live formal part and a second application reading the parent are still open.

@@ -267,3 +267,39 @@ Two configurations had the same catalogue and different counts. Keeping the conf
 ### Reading the same outputs with a required goal
 
 The single-case command passed `--test t_smoke --seed 1` to `regress/runners/sim.py`. The two-case command passed `--test t_smoke t_commands --seed 1`. I supplied `--out` in each and fed the unedited runner outputs to `run --coverage`. For `tb_top.u_dut.u_state_checker.cg_arbiter` with a goal of 20%, the first gave 0/19 and exit 1, the pair 4/19 and exit 0. The trial kept the original test verdict and judged the goal on each copy. Only copies were modified in the negative checks. Marking the second case as a failure or as diagnostic restored 0/19. Changing the referenced coverage bytes, giving a parent path or dropping the manifest made the goal unavailable. All five returned 1.
+
+### Checking a required goal on every available manifest
+
+The second functional run used six workers and regress `005c73628`. The driver returned 1 after 3379 seconds. Of 217 jobs, 216 passed and `s_wrap_3sq` reached its 25-minute limit. All 27 evidence jobs passed. The parent recorded 322 passing simulations. The timed-out job had no completed manifest. Its two cases explain the difference between the 323 cases of the completed trial and the 321 credited here. A check script expecting 216 manifests stopped on that discrepancy. The evidence below comes from the 215 complete manifests that I read separately.
+
+To repeat the reader check, copy each primary attempt's `out` tree under a fresh script test's output. Keep the paths, the simulator results and the manifest bytes. Preserve one script test per manifest. Put the tests under one item, using `functional_coverage = { manifest = "coverage-cases.json" }` on each. Give the item this probe goal.
+
+```toml
+coverage = { goals = [{ group = "tb_top.u_dut.u_state_checker.cg_arbiter", percent = 1 }] }
+```
+
+I ran `run --coverage -j 4` with reader `384d2e621`. All 215 copies passed. The saved file had 215 observations, 321 eligible cases, four point sets and no collection errors. All five configurations met this small goal. The 1% threshold tests the handoff. The figures below refer to this group alone.
+
+| Configuration | Hits / eligible bins |
+| --- | ---: |
+| `cmd_dma` | 19/19 |
+| `cmd_dma_4sq` | 138/141 |
+| `cmd_dma_1sq` | 6/6 |
+| `cmd_dma_3sq` | 54/54 |
+| `cmd_dma_default` | 19/19 |
+
+During this run I checked four of the native merged configurations with the pinned template's `scripts/cov_report.py` counting function. Both readers got the same hit count and denominator for each configuration in that subset. In `cmd_dma` the default bin received 744 hits and stayed outside 704/720. The earlier warning about how [template issue 8](https://github.com/kurochan001/kirimasim-uvm-template/issues/8) affects the denominator applies to older reports.
+
+### Reading the parent and replaying a small subset
+
+I used `--tag smoke --jobs 3` in place of the functional selection and omitted `--evidence` with regress `384d2e621`. Eleven simulation jobs and eleven cases passed in 41 seconds. The template's parent describes the selection as partial. The following commands ran from the temporary template directory.
+
+```sh
+kirimasim-regress triage --parts work/trial --json
+kirimasim-regress diff work/trial/sim work/trial/sim --json
+kirimasim-regress seeds work/trial/sim --json
+```
+
+All three returned 0. Triage saw a complete simulation part, no failure groups and two unselected parts. Comparing the simulation directory to itself gave zero verdict changes and zero coverage changes. The seed reader ranked eleven passing cases. Repeating the goal check above with the eleven manifests gave 9/19 and exit 0. `report` returned 0 on the separate directory. All 122 original files retained their SHA-256 values after each read.
+
+This verifies the functional selection, its evidence stage, the manifest reader and a goal in five configurations. The formal stage and a nightly run containing every tag remain open. On this machine use two workers as the reference until the long wrap tests have been timed under the intended CI load.
