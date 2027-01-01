@@ -2,6 +2,16 @@
 
 本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
 
+[English](README.md)
+
+[開発の進捗](#開発の進捗) · [回帰テストが必要な理由](#回帰テストが必要な理由) · [できること](#できること) · [試してみる](#試してみる) · [コマンド](#コマンド) · [UVM のプロジェクトで使う](#uvm-のプロジェクトで使う) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [マイルストーン](#マイルストーン) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
+
+[![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
+[![リリース 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
+[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#必要なもの)
+[![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
+[![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 ### 商用シミュレータおよびその他の商用EDAツールの取り扱い
 
 商用製品のライセンス契約では、リバースエンジニアリング、競合製品の開発を目的とした利用、比較・評価結果の公開などが制限されている場合があります。
@@ -18,15 +28,7 @@
 
 実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、プロジェクトが認めたオープンソースツールを使用してください。
 
-[English](README.md)
-
-[開発の進捗](#開発の進捗) · [回帰テストが必要な理由](#回帰テストが必要な理由) · [できること](#できること) · [試してみる](#試してみる) · [コマンド](#コマンド) · [UVM のプロジェクトで使う](#uvm-のプロジェクトで使う) · [チームでの使い方](#チームでの使い方) · [運用の例](#運用の例) · [サンプル計画の生成](#サンプル計画の生成) · [検証計画の例](#検証計画の例) · [設定の与え方](#設定の与え方) · [回帰テストの流れ](#回帰テストの流れ) · [必要なもの](#必要なもの) · [マイルストーン](#マイルストーン) · [リポジトリの内容](#リポジトリの内容) · [設計計画](docs/PLAN.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
-
-[![CI](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirimasim-regress/actions/workflows/ci.yml?query=branch%3Amain)
-[![リリース 0.1.0](https://img.shields.io/badge/version-0.1.0-326487)](https://github.com/kurochan001/kirimasim-regress/releases/tag/v0.1.0)
-[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#必要なもの)
-[![対象 OS は Linux と macOS](https://img.shields.io/badge/target-Linux%20%2F%20macOS-40556B)](docs/PLAN.ja.md#動作環境)
-[![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+## プロジェクトの概要
 
 kirimasim-regress は、SystemVerilog の設計やテストベンチを変更したあと、検証計画に沿ってテストを再実行する回帰ツールです。どの検証項目が引き続き合格するかを報告し、失敗した項目からはログと再現用のコマンドをたどれます。計画には、入力を固定したテストや過去の不具合の再現テストを登録し、さまざまな入力を試したい項目にはランダム検証も組み込めます。
 
