@@ -120,6 +120,24 @@ class FunctionalCoverageTests(unittest.TestCase):
     def evidence(self):
         return json.loads((self.directory / FILE).read_bytes())
 
+    def test_functional_measurements_reused_with_the_original_item_and_seed(self):
+        goal = 'coverage = { goals = [{group = "sim.checks", percent = 100}] }'
+        prefix = PLAN[:PLAN.index("coverage = ")]
+        tests = PLAN[PLAN.index("[[item.test]]"):]
+        for owner_goals, count in ((goal, 2), ("", 1)):
+            self.out = self.root / f"saved-{count}"
+            self.plan.write_text(prefix + owner_goals + "\n" + tests + '[[item]]\nid = "second"\nuses = ["sample"]\n' + goal)
+            status, _, error = self.run_source(self.plan, "--coverage", "--item", "second")
+            self.assertIn(status, (0, 1), error)
+            evidence = self.evidence()
+            self.assertTrue(evidence["measurements"])
+            self.assertEqual({row["item"] for row in evidence["observations"]}, {"item"})
+            self.assertEqual(len(evidence["observations"]), 4)
+            credited = [row for row in evidence["measurements"] if row["configuration"] == "A"]
+            self.assertEqual(len(credited), count)
+            self.assertEqual(credited[0]["evidence"], credited[-1]["evidence"])
+            self.assertEqual(credited[-1]["item"], "second")
+
     def test_scope_and_reports_from_saved_functional_and_log_evidence(self):
         self.plan.write_text(PLAN)
         source = self.root / "plan.xlsx"

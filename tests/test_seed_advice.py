@@ -77,6 +77,22 @@ class SeedAdviceTests(unittest.TestCase):
         self.assertEqual(status, 0, error)
         return json.loads(out)
 
+    def test_shared_goals_keep_the_owner_seed_and_one_measurement(self):
+        self.plan.write_text(PLAN + '''
+[[item]]
+id = "shared"
+uses = ["sample", "stress"]
+coverage.goals = [{goal = "depth", hits = 3}, {goal = "overlap"}]
+''', encoding="utf-8")
+        self.run_plan(0)
+        evidence = json.loads((self.out / "coverage/coverage.json").read_bytes())
+        self.assertEqual(len(evidence["observations"]), 5)
+        self.assertEqual(len(evidence["goals"]), 4)
+        self.assertEqual(evidence["goals"][0]["evidence"], evidence["goals"][2]["evidence"])
+        saved = self.advice()
+        self.assertEqual(len(saved["ranked"]), 5)
+        self.assertEqual([(row["item"], row["seed"]) for row in saved["candidate"]], [("root", 7), ("root", 1), ("root", 2)])
+
     def test_candidate_keeps_cumulative_hits_and_fixed_stress(self):
         self.run_plan(0)
         results = (self.out / "results.jsonl").read_bytes()
