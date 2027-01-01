@@ -97,6 +97,7 @@ def parser():
                      help="rerun each failed attempt once with waveforms, as its next attempt")
     run.add_argument("--allow-known", action="store_true", help="known failures alone leave the exit code 0")
     run.add_argument("--allow-skipped", action="store_true", help="skipped tests leave the exit code 0")
+    run.add_argument("--unr-review", type=Path, metavar="DIR", help="check reviewed UNR exclusions against DIR/current and DIR/reviewed")
     run.add_argument("--coverage", action="store_true", help="collect and check required log, functional and RTL coverage goals")
     run.add_argument("--until-goals", action="store_true", help="run complete random seed rounds within the plan's coverage budget")
     run.add_argument("--list", action="store_true", help="print the settings and the commands, and run nothing")
@@ -300,6 +301,8 @@ def run(args):
     replay, settings_plan = None, None
     try:
         source = provenance(args.ci_commit, args.ci_run)
+        if args.unr_review is not None and not args.coverage:
+            raise ValueError("--unr-review needs --coverage")
         if args.until_goals and (not args.random_seeds or not args.coverage or args.rerun is not None):
             raise ValueError("--until-goals needs --random-seeds and --coverage and cannot use --rerun")
         if args.rerun is not None:
@@ -354,6 +357,7 @@ def run(args):
                       priority=args.priority, random_seeds=args.random_seeds, master_seed=args.master_seed,
                       wave_rerun=args.wave_rerun, allow_known=args.allow_known, allow_skipped=args.allow_skipped,
                       provenance=source, coverage=args.coverage, replay=replay, until_goals=args.until_goals,
+                      unr_review=args.unr_review,
                       backend=backend)
     regression = Regression(plan, settings, options)
     if args.until_goals:

@@ -140,6 +140,7 @@ class Options:
     allow_skipped: bool = False
     provenance: dict | None = None
     coverage: bool = False
+    unr_review: Path | None = None
     replay: "Replay | None" = None
     until_goals: bool = False
     backend: str = "local"
@@ -508,7 +509,8 @@ class Regression:
                 self.kirimasim_files)
         if code_goals:
             self.code_coverage = code_coverage.collect(
-                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool, self.kirimasim_files)
+                self.model, self.records, options.out, self.partial, self.interrupted, merge_tool, self.kirimasim_files,
+                review_root=options.unr_review)
 
     def explore(self, templates, simulators):
         count = sum(run.spec["seeds"] for run in templates.values())

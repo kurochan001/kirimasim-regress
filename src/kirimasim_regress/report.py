@@ -475,6 +475,10 @@ def code_goal_rows(coverage):
             identity = tuple(point[key] for key in ("kind", "hierarchy", "source", "line", "label", "id", "hits"))
             rows.append((number, measurement["build"], *identity, state,
                          entry.get("reason"), entry.get("evidence"), entry.get("approved_by")))
+    reviews = [(number, *(review[key] for key in ("build", "kind", "point", "decision", "detail", "reason", "evidence", "approved_by")))
+               for number, row in enumerate(coverage["measurements"], 1) for review in row.get("reviews", [])]
+    if reviews:
+        rows += [(), ("Measurement", "Build", "Kind", "Point", "UNR review", "Detail", "Reason", "Evidence", "Approved by"), *reviews]
     errors.extend(("Observation", number, row["test"], error) for number, row, error in log_coverage.errors(coverage))
     if errors:
         rows += [(), ("Record type", "Evidence record", "Build or test", "Collection error"), *errors]

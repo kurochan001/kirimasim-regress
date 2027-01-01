@@ -7,7 +7,7 @@ from collections import defaultdict
 
 from kirimasim_regress.plan.model import digest
 from kirimasim_regress.plan.rtl_goals import KINDS
-from kirimasim_regress.run import kirimasim_coverage
+from kirimasim_regress.run import kirimasim_coverage, unr_review
 from kirimasim_regress.run.functional_coverage import kirimasim_builds, measure, observe, point_rows, saved_points, valid_point_sets
 from kirimasim_regress.run.log_coverage import STATES, saved_document
 from kirimasim_regress.run.rtl_counters import matching_exclusions, merge_code, score
@@ -83,13 +83,15 @@ def kirimasim_result(measurement, sets, goal, excluded):
     return kirimasim_coverage.score(sets.rows[number], measurement["counts"], sets.measured[number], goal, excluded)
 
 
-def collect(model, attempts, directory, partial, interrupted, command, files=None):
+def collect(model, attempts, directory, partial, interrupted, command, files=None, *, review_root=None):
     plan = model.get("coverage", {})
     requirements, exclusions = defaultdict(list), defaultdict(list)
     for goal in plan.get("code", []):
         requirements[goal["build"]].append(goal)
+    requests = defaultdict(list)
     for exclusion in plan.get("exclude", []):
-        exclusions[exclusion["build"]].append(exclusion)
+        group = requests if unr_review.requested(exclusion) else exclusions
+        group[exclusion["build"]].append(exclusion)
     data = {"schema": SCHEMA, "kind": "code", "plan_digest": digest(model), "partial": partial,
             "interrupted": interrupted, "unselected_builds": [], "goals": [], "measurements": [], "observations": []}
     by_build, sources = defaultdict(list), {}
@@ -130,9 +132,19 @@ def collect(model, attempts, directory, partial, interrupted, command, files=Non
                         result.update(status="not measured", total=0, counted=0, missed=[], excluded=[])
                 data["goals"].append({**named, "version": measurement["version"], "measurement": len(data["measurements"]),
                                       "items": measurement["items"], **result})
+    measured = {row["build"]: sets.measured[row["point_set"]] for row in data["measurements"]
+                if row.get("point_set") is not None and row["build"] in requests}
     if any(row["simulator"] == "kirimasim" for row in data["observations"]):
         data["schema"] = POINT_SET_SCHEMA
         kirimasim_coverage.number_sets(data, sets.rows)
+    if requests:
+        unr_review.review(data, requests, review_root)
+        for goal in data["goals"]:
+            row = data["measurements"][goal["measurement"] - 1]
+            if any(review["decision"] == "applied" for review in row.get("reviews", [])):
+                excluded = {entry["point"] for entry in row["exclusions"]}
+                goal.update(kirimasim_coverage.score(data["point_sets"][row["point_set"]], row["counts"],
+                                                     measured[row["build"]], goal, excluded))
     return data
 
 
@@ -164,6 +176,9 @@ def listed_points(data, number):
 
 def summary_lines(data):
     """The section of the summary on the goals. It names a part of the missed points of kirimasim, as a report has them all."""
+    for row in data["measurements"]:
+        for review in row.get("reviews", []):
+            yield f"- UNR {row['build']} / {review['kind']} / `{review['point']}` — {review['decision']} ({review['detail']})"
     listed = {}
     for goal in data["goals"]:
         yield (f"- {goal_name(goal)} — {goal['status']}, {goal['counted']}/{goal['total']} applicable, "
@@ -219,6 +234,9 @@ def read_saved(directory, plan_digest, required=False, *, read=None):
             or any(not isinstance(row.get(key), list) or any(not isinstance(entry, dict) for entry in row[key])
                    for key in (["exclusions"] if "point_set" in row else ["points", "exclusions"]))):
             raise ValueError(f"{FILE}: invalid code coverage measurement")
+        reviews = row.get("reviews", [])
+        if not isinstance(reviews, list) or any(not unr_review.valid(review, row) for review in reviews):
+            raise ValueError(f"{FILE}: invalid UNR review")
         for point in row.get("points", []):
             if (any(not isinstance(point.get(key), str) for key in ("kind", "hierarchy", "source", "label", "id"))
                 or any(type(point.get(key)) is not int or point[key] < 0 for key in ("hits", "line"))):
