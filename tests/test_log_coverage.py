@@ -140,6 +140,58 @@ class LogCoverageTests(unittest.TestCase):
     def saved(self):
         return json.loads((self.directory / FILE).read_bytes())
 
+    def test_a_shared_failure_runs_once_and_report_knows_the_owner(self):
+        plan = COMBINED.split("[[item]]")[0] + '''
+[[item]]
+id = "second"
+uses = ["FAILING"]
+[[item]]
+id = "first"
+[[item.test]]
+name = "failing"
+script = "runner.py"
+args = ["wave"]
+'''
+        for label, selected in (("borrow", "second"), ("owner", "first")):
+            self.directory = self.root / label
+            status, _, error = self.run_plan(plan, "--item", selected)
+            self.assertEqual(status, 1, error)
+            self.assertEqual(len((self.directory / "results.jsonl").read_bytes().splitlines()), 1)
+            self.assertEqual((self.directory / "junit.xml").read_text().count("<testcase "), 1)
+            summary = (self.directory / "summary.md").read_text(encoding="utf-8")
+            self.assertIn("| first | fail |", summary)
+            self.assertIn("| second | fail |", summary)
+            self.assertIn("first / failing", summary)
+            self.assertEqual(self.invoke("report", self.directory)[0], 0)
+            book = load_workbook(self.directory / "report.xlsx", read_only=True)
+            try:
+                self.assertIn(("second", "first", "failing", "fail"), [cells[:4] for cells in book["Shared tests"].values])
+            finally:
+                book.close()
+
+    def test_shared_goal_uses_one_saved_observation_and_keeps_its_own_threshold(self):
+        plan = COMBINED.split('[[item.test]]\nname = "failing"')[0].replace(', { goal = "fault" }', '') + '''
+[[item]]
+id = "second"
+uses = ["working"]
+coverage = { goals = [{ goal = "ready", hits = 3 }] }
+[[item.test]]
+name = "private"
+script = "runner.py"
+args = ["wave"]
+'''
+        status, _, error = self.run_plan(plan, "--coverage", "--item", "fifo")
+        self.assertEqual(status, 1, error)
+        data = self.saved()
+        self.assertEqual(len(data["observations"]), 1)
+        self.assertEqual([(goal["item"], goal["counted"], goal["evidence"]) for goal in data["goals"]],
+                         [("fifo", 2, [1]), ("second", 2, [1])])
+        summary = (self.directory / "summary.md").read_text(encoding="utf-8")
+        self.assertIn("| fifo | pass |", summary)
+        self.assertIn("| second | fail |", summary)
+        self.assertIn("private (not selected)", summary)
+        self.assertEqual(self.invoke("report", self.directory)[0], 0)
+
     def test_credit_stays_with_primary_passes_and_collection_is_opt_in(self):
         status, _, error = self.run_plan(COMBINED, "--allow-known", "--allow-skipped")
         self.assertEqual(status, 0, error)
