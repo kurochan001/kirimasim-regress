@@ -829,6 +829,7 @@ Excel の FIFO の例では、結果の列は計画の列の右に並びます�
 | `plan dump <ブック>` | git のテキスト変換のために、計画をテキストで出力する | M1 |
 | `run <計画> --out <ディレクトリ>` | 回帰を実行する。`-j N`、`--root`、`--item`、`--test`、`--tag`、`--priority`、`--random-seeds`、`--master-seed`、`--wave-rerun`、`--allow-known`、`--allow-skipped`、`--list` | M1 |
 | `run <計画> --shard K/N` | 選択したテストとシードの組を [CI ジョブ間で分ける](notes/regression-shards-proposal.ja.md#分割して実行する) | M5 |
+| `merge DIR... --out NEW` | [分割の結果を確認して統合し](notes/regression-shards-proposal.ja.md#実行結果を結合する)、元の根拠で判定 | M5 |
 | `run --list` | 使われる設定と、ジョブとそのコマンドを出力し、何も実行しない | M1 |
 | `run --wave-rerun`（M1b） | 失敗したテストの次の試行で波形を要求する。ランナーが同じコマンドを繰り返す場合は `--list` でも実行時でも警告する | M1 |
 | `report <ディレクトリ> [--out <file.xlsx>]` | 保存済みの結果を Excel に出力する。元の入力は `--plan` と `--map`、新しいブックは `--generic`、独自テンプレートは `--template` と `--report-map` を指定する。 | M2 |
