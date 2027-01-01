@@ -2,6 +2,8 @@
 
 [Project README](../README.md) · [Glossary](GLOSSARY.md) · [Design plan](PLAN.md) · [日本語](FAQ.ja.md)
 
+Before using a result as evidence, check the conditions in [open-source tools and approved uses](OPEN_SOURCE_TOOLS.md).
+
 [Getting started](#getting-started) · [Walking through the first regression](#walking-through-the-first-regression) · [Plan files and workbooks](#plan-files-and-workbooks) · [Runs and verdicts](#runs-and-verdicts) · [Investigating saved results](#investigating-saved-results) · [Coverage goals](#coverage-goals) · [CI and cluster execution](#ci-and-cluster-execution)
 
 [Why the example fails](#first-run) · [Repeat the failures](#repeat-failures) · [Find the log](#evidence-files) · [Read a diff](#compare-selections) · [CI exit codes](#ci-status)
