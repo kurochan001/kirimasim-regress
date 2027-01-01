@@ -201,6 +201,49 @@ class PartTests(unittest.TestCase):
         (child / "results.jsonl").unlink()
         self.assertIsNone(self.parts(status=1)["parts"][1]["triage"])
 
+    def test_saved_master_belongs_to_its_own_simulation_even_in_a_reference(self):
+        prior = self.root / "prior"
+        shutil.copytree(self.night, prior)
+        self.plan.write_text(PLAN.replace("seeds = [7]", "seeds = 2"), encoding="utf-8")
+        later = self.night / "seeded"
+        status, _, error = self.invoke("run", self.plan, "--config", self.settings, "--out", later,
+                                       "--random-seeds", "--master-seed", 0, "--wave-rerun", "-j", 1)
+        self.assertEqual(status, 1, error)
+        self.sim.rename(self.root / "fixed")
+        later.rename(self.sim)
+        summary(self.night, "sim")
+        parent = self.night / "summary.json"
+        original = load(parent)
+        save(parent, dict(original, master_seed=0))
+        before = digests(self.night)
+        reference = ("--earlier", prior)
+        joined = self.parts(*reference)
+        self.assertEqual(joined["selection"]["master_seed"], 0)
+        self.assertEqual(len(joined["parts"][0]["diagnostics"]), 2)
+        self.assertEqual(digests(self.night), before)
+        for wrong in (1, None, False):
+            with self.subTest(seed=wrong):
+                save(parent, dict(original, master_seed=wrong))
+                self.assertIn("master_seed", self.rejected())
+        save(parent, original)
+        self.assertIn("master_seed", self.rejected())
+        save(parent, dict(original, master_seed=0))
+        earlier = prior / "summary.json"
+        save(earlier, dict(load(earlier), master_seed=91))
+        self.assertIn("master_seed", self.rejected(*reference))
+
+    def test_parent_cannot_take_its_master_from_another_part(self):
+        self.sim.rename(self.night / "evidence")
+        summary(self.night, "evidence")
+        parent = self.night / "summary.json"
+        original = load(parent)
+        self.assertIsNone(self.parts()["selection"]["master_seed"])
+        save(parent, dict(original, master_seed=0))
+        self.assertIn("master_seed", self.rejected())
+        save(parent, dict(original, parts={**original["parts"], "sim": original["parts"]["evidence"]}, master_seed=91))
+        sim, sibling, _ = self.parts(status=1)["parts"]
+        self.assertEqual((sim["state"], sibling["state"]), ("missing", "complete"))
+
     def test_references_must_match_the_part_and_precede_it(self):
         prior = self.root / "prior"
         shutil.copytree(self.night, prior)
