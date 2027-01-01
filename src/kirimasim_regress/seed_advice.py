@@ -8,7 +8,7 @@ import shlex
 
 from kirimasim_regress.history import attempt_identity, attempt_label, read_snapshot
 from kirimasim_regress.plan.log_goals import goal_specs
-from kirimasim_regress.plan.model import effective, tests
+from kirimasim_regress.plan.model import consumers, effective, tests
 from kirimasim_regress.plan.rtl_goals import KINDS
 from kirimasim_regress.report import result_label, seed_text, summarize
 from kirimasim_regress.run.kirimasim_coverage import LARGEST
@@ -24,7 +24,7 @@ def pair_order(pair):
     return item, test, -1 if seed is None else seed
 
 
-def credited_rows(data, scope, primary):
+def credited_rows(data, scope, primary, shared):
     indexes = scope["evidence"]
     if (not isinstance(indexes, list) or any(type(index) is not int or not 1 <= index <= len(data["observations"])
                                              for index in indexes) or len(set(indexes)) != len(indexes)):
@@ -35,7 +35,8 @@ def credited_rows(data, scope, primary):
             continue
         pair = attempt_identity(row)
         if (row["attempt"] != 1 or pair not in primary or primary[pair]["class"] != "pass"
-            or any(row[key] != scope[key] for key in ("item", "test", "seed", "origin", "configuration", "simulator", "version")
+            or ("item" in scope and scope["item"] not in shared.get(row["test"], (row["item"],)))
+            or any(row[key] != scope[key] for key in ("test", "seed", "origin", "configuration", "simulator", "version")
                    if scope.get(key) is not None)
             or ("build" in scope and row["configuration"] != scope["build"])):
             raise ValueError("a credited observation does not match its primary attempt or coverage scope")
@@ -59,12 +60,13 @@ def read_point_counts(data, row, kind):
     return counters
 
 
-def named_goals_match(data, requirements, kind):
+def named_goals_match(data, requirements, kind, shared):
     names = ("configuration", "simulator", "version", "test", "seed")
     fields = ("origin", *names) if kind == "log" else names
     by_item = defaultdict(list)
     for index, row in enumerate(data["observations"], 1):
-        by_item[row["item"]].append((index, row))
+        for item in shared.get(row["test"], (row["item"],)):
+            by_item[item].append((index, row))
     expected = Counter()
     for item, goals in requirements.items():
         for spec, target in goals.items():
@@ -91,7 +93,7 @@ def required_goals(snapshot, notes):
             continue
         data = snapshot.coverage[kind]
         try:
-            matches = data and named_goals_match(data, requirements, kind)
+            matches = data and named_goals_match(data, requirements, kind, consumers(snapshot.model))
         except (KeyError, TypeError, ValueError):
             matches = False
         if not matches or any(goal["status"] != "reached" for goal in data["goals"]):
@@ -110,6 +112,7 @@ def required_goals(snapshot, notes):
 class SavedCoverage:
     def __init__(self, snapshot):
         self.primary = snapshot.primary
+        self.shared = consumers(snapshot.model)
         self.units = {}
         self.contributions = defaultdict(Counter)
         self.notes = []
@@ -133,7 +136,7 @@ class SavedCoverage:
                 continue
             try:
                 counts = Counter()
-                for pair, row in credited_rows(data, goal, self.primary):
+                for pair, row in credited_rows(data, goal, self.primary, self.shared):
                     hits = row["counted"].get(goal["goal"], 0)
                     if type(hits) is not int or hits < 0:
                         raise ValueError("invalid named-goal hit count")
@@ -165,7 +168,7 @@ class SavedCoverage:
         saved = read_point_counts(data, scope, kind)
         eligible = defaultdict(Counter)
         paths = set()
-        for pair, row in credited_rows(data, scope, self.primary):
+        for pair, row in credited_rows(data, scope, self.primary, self.shared):
             if row["incomplete"]:
                 raise ValueError("a primary attempt has incomplete native evidence")
             for case in row["cases"]:

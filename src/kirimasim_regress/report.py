@@ -16,7 +16,7 @@ from kirimasim_regress import failure_signatures, first_errors, place_names
 from kirimasim_regress.wave_artifacts import report_command
 from kirimasim_regress.plan.check import Problems
 from kirimasim_regress.plan.measurement_rules import LIMIT_FIELDS
-from kirimasim_regress.plan.model import check_model, digest, effective, seed_list, tests
+from kirimasim_regress.plan.model import check_model, consumers, digest, effective, references, seed_list, tests
 from kirimasim_regress.plan.read import read_plan
 from kirimasim_regress.report_workbook import (Copy, HEADINGS, ROW_LIMIT, SUMMARY, FAILURE, REFERENCES,
                                                TEST_FIELDS, write_workbook)
@@ -204,9 +204,10 @@ def exploration_selections(record, model, options, master):
         raise ValueError("invalid saved seed exploration")
     schedule = Exploration(coverage, master)
     expected = {}
+    shared = consumers(model)
     for _, _, item, test in tests(model):
         spec = effective(test, model["defaults"])
-        if isinstance(spec.get("seeds"), int) and is_selected(item, test, spec, options):
+        if isinstance(spec.get("seeds"), int) and is_selected(item, test, spec, options, shared):
             expected[test["name"]] = spec["seeds"]
     active = set(expected)
     seeds = defaultdict(list)
@@ -271,13 +272,14 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
         totals[("All", scope)].update(states)
         totals[(priority if priority is not None else "Unspecified", scope)].update(states)
 
+    shared = consumers(model)
+    results = {}
     for item in items:
-        states = []
         for test in item.get("test", []):
             inputs = effective(test, model["defaults"])
             key = item["id"], test["name"]
             rows = by_test[key]
-            selected = is_selected(item, test, inputs, options)
+            selected = is_selected(item, test, inputs, options, shared)
             if replay is not None:
                 if key in replay and not selected:
                     raise ValueError(f"{test['name']}: saved replay pair is outside the selection")
@@ -290,7 +292,7 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
             unselected += not selected
             seed_states = [state for _, state in outcomes]
             status = verdict(seed_states) if selected else "not selected"
-            states.append(status)
+            results[key] = status
             count("Runs", item.get("priority"), [state for _, state in outcomes])
             count("Tests", item.get("priority"), [status])
 
@@ -306,6 +308,16 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
                 "first_error": detail.get("first_error"), "rerun_command": detail.get("rerun_command"),
                 "waveform": waveform,
             })
+
+    borrowed = defaultdict(list)
+    links = []
+    for borrower, (owner, name) in references(model):
+        state = results[owner, name]
+        borrowed[borrower].append(state)
+        links.append((borrower, owner, name, state))
+    for item in items:
+        states = [results[item["id"], test["name"]] for test in item.get("test", [])]
+        states.extend(borrowed[item["id"]])
         result = verdict(states)
         if result == "pass" and item["id"] in unmet:
             result = "fail"
@@ -346,6 +358,8 @@ def summarize(model, metadata, records, coverage=None, functional=None, code=Non
     if any(row["reference"] is not None for row in report["references"]):
         report["references"].sort(key=lambda row: (row["reference"] is None, row["reference"] or "", row["item"]))
         sections[REFERENCES] = display_rows(report["references"], TABLE_FIELDS["references"])
+    if links:
+        sections["Shared tests"] = [("Item", "Defined by", "Test", "Result"), *links]
     return report, summary, sections
 
 

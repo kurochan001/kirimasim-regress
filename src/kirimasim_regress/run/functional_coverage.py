@@ -9,7 +9,7 @@ import json
 import re
 
 from kirimasim_regress.plan.log_goals import goal_specs, relative_path
-from kirimasim_regress.plan.model import digest
+from kirimasim_regress.plan.model import consumers, digest
 from kirimasim_regress.run import kirimasim_coverage
 from kirimasim_regress.run.log_coverage import STATES, saved_document, VERDICTS, file_inside, scopes
 from kirimasim_regress.run.rtl_counters import code_points
@@ -237,12 +237,17 @@ def collect(model, requirements, attempts, directory, partial, interrupted, comm
     name_sets = {}
     merger, files = VerilatorMerge(command), files or kirimasim_coverage.Files(code=False)
     point_sets, builds = files.sets["functional"].rows, kirimasim_builds(model)
+    shared = consumers(model)
     for run in sorted(attempts, key=lambda row: (row.order, row.seed is not None, row.seed or 0, row.attempt)):
-        if run.kind == "test" and run.item in requirements:
+        if run.kind != "test":
+            continue
+        items = [name for name in shared.get(run.test, (run.item,)) if name in requirements]
+        if items:
             for row, cases in observe(run, directory, files=files, builds=builds):
                 data["observations"].append(row)
                 index = len(data["observations"])
-                by_item[run.item].append((index, row))
+                for item in items:
+                    by_item[item].append((index, row))
                 sources[index] = cases
     for item, specs in requirements.items():
         for over in ("item", "test", "run"):

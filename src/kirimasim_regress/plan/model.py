@@ -64,6 +64,8 @@ def tests(model):
 
 def references(model):
     """The defining item and exact test name of every reference, in the plan's order."""
+    if not any(item.get("uses") for item in model["item"]):
+        return
     owners = {test["name"].casefold(): (item["id"], test["name"]) for _, _, item, test in tests(model)}
     for item in model["item"]:
         for name in item.get("uses", []):

@@ -8,7 +8,7 @@ import json
 import re
 
 from kirimasim_regress.plan.log_goals import DEFAULT_PATTERN, goal_specs, relative_path
-from kirimasim_regress.plan.model import digest
+from kirimasim_regress.plan.model import consumers, digest
 
 SCHEMA = "kirimasim-regress.coverage/1"
 MANIFEST_SCHEMA = "kirimasim-regress.coverage-cases/1"
@@ -193,11 +193,16 @@ def collect(model, attempts, directory, simulators, partial, interrupted):
     data = {"schema": SCHEMA, "kind": "log", "plan_digest": digest(model), "pattern": rule,
             "partial": partial, "interrupted": interrupted, "goals": [], "observations": []}
     by_item = defaultdict(list)
+    shared = consumers(model)
     for attempt in sorted(attempts, key=lambda run: (run.order, run.seed is not None, run.seed or 0, run.attempt)):
-        if attempt.kind == "test" and attempt.item in requirements:
+        if attempt.kind != "test":
+            continue
+        items = [name for name in shared.get(attempt.test, (attempt.item,)) if name in requirements]
+        if items:
             for row in observe(attempt, directory, pattern, simulators):
                 data["observations"].append(row)
-                by_item[attempt.item].append((len(data["observations"]), row))
+                for item in items:
+                    by_item[item].append((len(data["observations"]), row))
     for item, specs in requirements.items():
         for over in ("item", "test", "run"):
             required = [(name, hits) for (name, scope), hits in specs.items() if scope == over]

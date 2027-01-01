@@ -23,14 +23,14 @@ import sys
 import time
 import uuid
 import xml.etree.ElementTree as ET
-from collections import Counter, deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from kirimasim_regress import __version__, first_errors, place_names
 from kirimasim_regress.plan import values as v
-from kirimasim_regress.plan.model import digest, effective, seed_list, tests, to_json
+from kirimasim_regress.plan.model import consumers, digest, references, effective, seed_list, tests, to_json
 from kirimasim_regress.run.adapters import adapter_for, first_line
 from kirimasim_regress.run.exploration import Exploration, derive_seed
 from kirimasim_regress.run.judge import judge, read_log
@@ -146,12 +146,13 @@ class Options:
     backend: str = "local"
 
 
-def is_selected(item, test, merged, options):
+def is_selected(item, test, merged, options, shared):
     if options.priority is not None and not (item.get("priority") and item["priority"] <= options.priority):
         return False
     if not (options.items or options.tests or options.tags):
         return True
-    return (item["id"].casefold() in {i.casefold() for i in options.items}
+    selected_ids = {i.casefold() for i in options.items}
+    return (any(item_id.casefold() in selected_ids for item_id in shared.get(test["name"], (item["id"],)))
             or test["name"].casefold() in {t.casefold() for t in options.tests}
             or bool(set(merged.get("tags", [])) & set(options.tags)))
 
@@ -165,6 +166,7 @@ class Regression:
     def __init__(self, plan, settings, options, out=print):
         self.plan, self.settings, self.options, self.say = plan, settings, options, out
         self.model = plan.model
+        self.shared = consumers(self.model)
         self.root = Path(options.root or plan.path.resolve().parent).resolve()
         self.paths = settings.paths
         self.grace = v.seconds(settings.get("run.grace", GRACE))
@@ -213,17 +215,19 @@ class Regression:
         """Check the initial schedule and selection before allocating seeds or creating output."""
         count = 0
         applicable_goals = False
+        targeted = {i["id"] for i in self.model["item"] if i.get("coverage", {}).get("goals")}
         code_builds = {goal["build"] for goal in self.model["coverage"].get("code", [])}
         for _, _, item, test in tests(self.model):
             merged = effective(test, self.model["defaults"])
-            if not is_selected(item, test, merged, self.options):
+            if not is_selected(item, test, merged, self.options, self.shared):
                 continue
             if isinstance(merged.get("seeds"), int):
                 count += merged["seeds"]
             spec_build = merged.get("build", "").casefold()
             native = merged.get("code_coverage", {}).get("builds", [])
             build = self.builds.get(spec_build, {}).get("name")
-            if item.get("coverage", {}).get("goals") or build in code_builds or code_builds.intersection(native):
+            if (targeted.intersection(self.shared.get(test["name"], (item["id"],))) or build in code_builds
+                    or code_builds.intersection(native)):
                 applicable_goals = True
         if not count:
             raise ValueError("--until-goals needs at least one selected test with a seed count")
@@ -239,7 +243,7 @@ class Regression:
             for j, test in enumerate(item.get("test", [])):
                 merged = effective(test, self.model["defaults"])
                 replay = self.options.replay
-                if not is_selected(item, test, merged, self.options):
+                if not is_selected(item, test, merged, self.options, self.shared):
                     self.unselected.append((item["id"], test["name"]))
                     continue
                 if replay:
@@ -276,7 +280,8 @@ class Regression:
         if not self.options.coverage:
             return None
         goals = [goal for goal in self.model.get("coverage", {}).get("code", []) if goal["build"] == run.build["name"]]
-        return goals if goals or run.item in self.functional_goals else None
+        items = self.shared.get(run.test, (run.item,))
+        return goals if goals or any(item in self.functional_goals for item in items) else None
 
     def prepare(self, run):
         """The command, the settings files and the parameters of a run; or its class if it cannot start."""
@@ -713,10 +718,17 @@ class Regression:
         """The verdict of each item, in the words of the Excel report."""
         verdicts, unselected = {}, set(self.unselected)
         unmet = self.coverage_failures()
+        borrowed = defaultdict(set)
+        for borrower, key in references(self.model):
+            borrowed[borrower].add(key)
+        by_item = defaultdict(list)
+        for run in self.latest():
+            for item_id in self.shared.get(run.test, (run.item,)):
+                by_item[item_id].append(run)
         for item in self.model["item"]:
-            runs = [r for r in self.latest() if r.item == item["id"]]
+            runs = by_item[item["id"]]
             if not runs:
-                names = {(item["id"], test["name"]) for test in item.get("test", [])}
+                names = borrowed[item["id"]] | {(item["id"], test["name"]) for test in item.get("test", [])}
                 verdicts[item["id"]] = "not selected" if names and names <= unselected else "not run"
             else:
                 found = [k for k in ORDER if any(r.klass == k for r in runs)]
@@ -755,6 +767,14 @@ class Regression:
         lines += ["| Class | Runs |", "| --- | --- |"] + [f"| {k} | {n} |" for k, n in counts.items()]
         lines += ["", "| Item | Verdict |", "| --- | --- |"]
         lines += [f"| {item} | {verdict} |" for item, verdict in self.item_verdicts().items()]
+        if self.shared:
+            omitted = set(self.unselected)
+            lines += ["", "## Shared tests", ""]
+            for borrower, (owner, name) in references(self.model):
+                lines.append(f"- {borrower} uses {owner} / {name}")
+            for item in self.model["item"]:
+                missing = [name for owner, name in omitted if item["id"] in self.shared.get(name, (owner,))]
+                lines.extend(f"- {item['id']}: {name} (not selected)" for name in sorted(missing))
         failures = [r for r in self.records if r.klass != "pass"]
         explained = None  # where the names of the paths are explained, above the first of them
         if failures:

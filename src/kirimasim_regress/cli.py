@@ -87,7 +87,7 @@ def parser():
     run.add_argument("--out", type=Path, help="the directory of the regression; it must not exist yet")
     run.add_argument("--backend", choices=("local", "slurm"), help="where to run jobs (default: [run] backend, or local)")
     run.add_argument("-j", "--jobs", type=int, help="the places of the job pool (default: [run] jobs, or the CPUs)")
-    run.add_argument("--item", action="append", default=[], help="select the tests of an item; may be repeated")
+    run.add_argument("--item", action="append", default=[], help="select tests defined or used by this item; may be repeated")
     run.add_argument("--test", action="append", default=[], help="select a test; may be repeated")
     run.add_argument("--tag", action="append", default=[], help="select the tests with a tag; may be repeated")
     run.add_argument("--priority", type=int, help="select the items of priority 1 to N")

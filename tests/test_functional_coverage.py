@@ -125,7 +125,7 @@ class FunctionalCoverageTests(unittest.TestCase):
         prefix = PLAN[:PLAN.index("coverage = ")]
         tests = PLAN[PLAN.index("[[item.test]]"):]
         for owner_goals, count in ((goal, 2), ("", 1)):
-            self.out = self.root / f"saved-{count}"
+            self.directory = self.root / f"saved-{count}"
             self.plan.write_text(prefix + owner_goals + "\n" + tests + '[[item]]\nid = "second"\nuses = ["sample"]\n' + goal)
             status, _, error = self.run_source(self.plan, "--coverage", "--item", "second")
             self.assertIn(status, (0, 1), error)
