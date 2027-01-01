@@ -347,3 +347,15 @@ Set `functional_coverage` and `code_coverage` to that manifest, listing the case
 The reader saw 150 primary jobs and 158 eligible cases. I zipped the three outputs separately and removed the original output directories. I extracted the archives in fresh directories and [combined them](regression-shards-proposal.md#combining-worker-directories) in order 3, 2, 1. Each worker supplied 50 jobs. Both the ordinary run and the merge returned 1 because some probe goals missed 100%. These thresholds belong to the replay only. All 150 jobs passed in each, and `diff` found the same measurements on all 27 goals. `report --generic` returned 0. The workbook's 18 group counts and nine RTL counts matched the saved JSON.
 
 This was a local transfer of saved evidence. Testing between hosts, an upstream manifest writer in DDR and a formal regression remain open. Try the same transfer between two CI workers and repeat the selection when the runner supplies its own case manifests.
+
+### A missing case and a passing diagnostic
+
+I used the five cases of the depth-16 job in a separate reader probe. I set a 1% goal on the transfer group and a 1% line goal. A small script copied the files and saved the index above. In the third trial it printed a failure and returned 1 on the first attempt. It copied the same files and returned 0 when given `--diagnostic` through `wave_arg` and `--wave-rerun`. This injected failure tests how the reader credits evidence. It does not describe a failing DDR simulation.
+
+| Candidate input | Primary and diagnostic | Group | Line | Run exit |
+| --- | --- | --- | --- | ---: |
+| All five results | Pass | 18/45 | 1,408/1,450 | 0 |
+| Omit the last case's `result.json` and keep the index | Pass | Not measured | Not measured | 1 |
+| Inject the failure on the first attempt only | Fail, then pass | Not measured | Not measured | 1 |
+
+The pin expects a different manifest. It returned 1 even on the intact copy. The candidate named the missing file, preserved four readable cases and withheld both goals. Neither the failed primary nor its diagnostic earned a hit. JUnit saved two attempts with one failure. I repeated the three trials with one worker and `merge`. The combined verdicts matched the ordinary ones. The worker returned 0 on the missing-file probe. The merger evaluated the goals and returned 1. On the combined failure `triage` found one group and `run --rerun` selected only the failed primary. A diagnostic waveform from DDR's runner is still unconfirmed. Repeat with a runner that accepts a waveform option and examine the saved waveform of the second attempt.
