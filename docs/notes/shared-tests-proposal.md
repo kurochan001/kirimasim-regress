@@ -28,3 +28,29 @@ Try passing, failing, several seeds, selecting either item, a forward reference 
 ## Decision
 
 2027-01-01. The maintainer delegated the recommended choice for this work period. Adopt A. Start with reading, validation and round trips. Then check selection, scoring and saved reports before closing the issue.
+
+## Example
+
+Both requirements depend on the same test. Set the plan and the runner beside each other. Add these rows to the plan after `[plan]` and its name.
+
+```toml
+[[item]]
+id = "A-01"
+title = "Refresh in time under load"
+[[item.test]]
+name = "t_load"
+script = "load.py"
+
+[[item]]
+id = "B-01"
+title = "Handle the maximum number of postponed refreshes"
+uses = ["t_load"]
+```
+
+`--item B-01` selects `A-01 / t_load`. A seed shared by both items has one directory. `--item A-01 --item B-01` selects the same test once. When another test of B is outside the selection, the summary lists its name. The goal of B can use that run with B's own threshold. Its observation names the original item. Use the saved evidence index to trace the link.
+
+The sheet plan takes `t_load; t_idle` in Uses. A reference can precede the definition. Names ignore case. An unknown test, a repeated name, or a reference to a definition on the same item is a validation error. Test names remain unique in the plan.
+
+## Acceptance record
+
+In the script check the owner and a referring item both passed after a single success. A failure changed both item results and produced one failure in JUnit. A replay of that failure ran once, returned 1 and gave a readable workbook. A comparison of two passing runs before and after the reference returned 0. The tests cover a shared hit against two targets, two native configurations, a goal only on the referring item, seed advice, both directions of selection and all plan formats. A large DRAM regression, an external reader and cluster scheduling with references are unverified.
