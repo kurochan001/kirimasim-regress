@@ -106,3 +106,11 @@ I also used the [four-job fixture](../../tests/test_shards.py). The three seeds 
 | Fail the original seed 7 and let its diagnostic pass | 1. Two hits counted. JUnit retained one failure. Replay selected seed 7 alone. |
 
 The 67 input files in this trial kept their hashes. These workers had separate kernels and used the same physical computer. A hosted artifact service, independent physical hosts and large native waveforms remain unconfirmed. Repeat the queue check on two runners, verify the ZIP hashes and compare the attempt identities in both orders.
+
+### Diagnostic waveforms after both workspaces were removed
+
+At `93eb78c87` I adapted the [viewer fixture](../../tests/test_viewer.py) for seeds 21 and 22. A script failed at tick 5,000 and passed its diagnostic. Each diagnostic wrote a 1 ps VCD. Starting at tick 5,001 it changed `tb.b` 5,500,000 times, using the low bit of each tick as the value. Each trace occupied 64,905,140 bytes. The test used synthetic traces and a loopback WCP receiver.
+
+I sent the first ZIP from macOS to Ubuntu and the second from Ubuntu to macOS. Before extraction I deleted both original trial directories. On each side I merged the local and incoming parts, then removed the extracted inputs. The second merge used the opposite argument order. Each merge returned 1. JUnit showed four attempts and two failures. The original failures had seeds 21 and 22, each followed by a passing diagnostic from the same worker.
+
+On both systems the rows in the workbook's failure sheet pointed at attempt 2 for their own seed. `view` sent the correct merged filename, both variables and a cursor position of 5,000 ticks (5,000,000 fs). The receiver saw all five commands. `wave-diff --json` compared the two traces through 5,505,000,000 fs and returned 0 with status `equal` and complete evidence. The SHA-256 of each trace matched its source before and after comparison. To check a physical display, run the two commands in the workbook with the merged root in place of `{out}` and compare the two positions in Surfer.
