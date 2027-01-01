@@ -77,3 +77,5 @@ Still open are the three original waveforms on screen and proof invalidation wit
 ## Subsequent checks
 
 The [shared test](shared-tests-proposal.md) ran once (`c69a02dd7`). [CI shards](regression-shards-proposal.md) recovered the same verdicts and coverage from independent local directories (`3ac38773f`). [UNR audit](unr-audit-proposal.md) checked synthetic evidence with its development command (`005c73628`). The [UVM time checks](uvm-triage-proposal.md#local-viewer-check-on-macos) covered two FSTs and one direct VCD.
+
+The [DDR functional comparison](kirimasim-coverage-proposal.md#ddr-on-macos-pinned-and-candidate-readers) used the same plan with its pin and `8046b40fe`. All 153 jobs passed with each reader. The 158 coverage files matched by SHA-256. One default bin per build explains the group denominators. Three local archives reproduced the same verdicts and all 27 probe goals after transfer.

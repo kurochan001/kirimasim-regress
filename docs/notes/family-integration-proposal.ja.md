@@ -77,3 +77,5 @@ A は[起動検査の結果](m1b-proposal.ja.md#ローカルの起動検査)、m
 ## 追加検査
 
 [共用テスト](shared-tests-proposal.ja.md)を 1 回実行しました（`c69a02dd7`）。[CI 分割](regression-shards-proposal.ja.md)は独立した作業場所から一括時と同じ合否とカバレッジを得ました（`3ac38773f`）。[UNR との照合](unr-audit-proposal.ja.md)は開発用コマンドで試験用の証拠を検査しました（`005c73628`）。[UVM の時刻検査](uvm-triage-proposal.ja.md#macos-での実ビューアーの確認)で FST 2 件と直接測定の VCD 1 件を確認しました。
+
+[DDR の機能回帰の比較](kirimasim-coverage-proposal.ja.md#macos-での-ddr-の固定版と候補版の比較)では、同じ計画に固定版と `8046b40fe` を使いました。両版とも 153 ジョブが合格し、カバレッジファイル 158 個の SHA-256 が一致しました。グループの分母の差はビルドごとの default ビン 1 個で説明できます。3 分割をローカルで転送しても判定と検査用の 27 目標の結果が一致しました。

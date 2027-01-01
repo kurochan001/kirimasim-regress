@@ -303,3 +303,47 @@ kirimasim-regress seeds work/trial/sim --json
 All three returned 0. Triage saw a complete simulation part, no failure groups and two unselected parts. Comparing the simulation directory to itself gave zero verdict changes and zero coverage changes. The seed reader ranked eleven passing cases. Repeating the goal check above with the eleven manifests gave 9/19 and exit 0. `report` returned 0 on the separate directory. All 122 original files retained their SHA-256 values after each read.
 
 This verifies the functional selection, its evidence stage, the manifest reader and a goal in five configurations. The formal stage and a nightly run containing every tag remain open. On this machine use two workers as the reference until the long wrap tests have been timed under the intended CI load.
+
+## DDR on macOS, pinned and candidate readers
+
+2027-01-01. I used the [DDR plan at `6fb86044a`](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/6fb86044ababbdbfd36dc9e150e9c5ebe689586c/vplan/ddr_mc_items.toml) and [its runner](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/6fb86044ababbdbfd36dc9e150e9c5ebe689586c/regress/runners/sim.py) from one clean temporary checkout. I ran the functional selection with [the pinned reader](https://github.com/kurochan001/kirimasim-regress/commit/ee3f6afd4d00bf41ddd6d32b182d6ed1f7880e13) and then with [the candidate](https://github.com/kurochan001/kirimasim-regress/commit/8046b40fedb28259296bfe3ac1f110d10b00b6a4). Each used its own output directory. The scheduler used three jobs per run on the same arm64 Mac. The two runs overlapped. Use the [tool lock](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/6fb86044ababbdbfd36dc9e150e9c5ebe689586c/tools.lock.json) to set `KIRIMASIM` and `UVM_HOME`. The installed executable identified itself as kirimasim 0.7.5 at `632a8c0b9fe9`. The SHA-256 of the UVM 2020.3.2 tree matched. Both runs used the same merge tool from the simulator commit in the lock. The archive SHA-256 of the simulator is not confirmed. Compare the original download with the lock.
+
+Point `KIRIMA_TOOLS` at the directory containing the simulator checkout and the chosen copy of regress. From the DDR root run the first command with the pin. Switch the reader before the second command. Keep the plan's seeds.
+
+```sh
+python3 scripts/dv.py regress --tag functional --jobs 3 --out work/pin
+python3 scripts/dv.py regress --tag functional --jobs 3 --out work/candidate
+```
+
+### What passed
+
+Each command returned 0. All 153 first attempts of 75 tests passed. The 61 selected items passed. The parent marked the selection partial. The 45 items without a run and six unselected items stay outside the pass count. The 148 single simulations and two jobs of five cases give 158 simulations. Three other jobs supplied no simulation result.
+
+The two runs agreed on item, test, seed, attempt and verdict. The SHA-256 of each of the 158 coverage files matched its counterpart at the same relative path. Using the candidate, I ran the following checks. Both returned 0. The parent reader found 153 simulation jobs and no failure group. The other two parts were unselected. The comparison found zero verdict changes. The SHA-256 values of all 1,996 files under the two output roots stayed the same.
+
+```sh
+kirimasim-regress triage --parts work/candidate --earlier work/pin --json
+kirimasim-regress diff work/pin/sim work/candidate/sim --json
+```
+
+### Which bins and lines count
+
+The [DDR counter](https://github.com/kurochan001/kirimasim-uvm-ddr/blob/6fb86044ababbdbfd36dc9e150e9c5ebe689586c/scripts/cov_report.py) includes the default bin `cp_strb.others` in the group `transfers`. Its hit counts were 158, 0 and 0 in the order below. It contributes one hit bin only in the first row. The [regress reader](../../src/kirimasim_regress/run/kirimasim_coverage.py) leaves the default outside the target on every build. A separate sum of the non-default hits against each bin's threshold matched all 18 group goals. Keep the builds apart.
+
+| Build | Cases | DDR bins | Regress bins | Lines | Branches | Toggles |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ddr_mc` | 148 | 105/131 | 104/130 | 1,350/1,362 | 918/932 | 21,180/21,906 |
+| `ddr_mc_q4` | 5 | 66/131 | 66/130 | 1,276/1,318 | 858/908 | 16,047/20,354 |
+| `ddr_mc_q16` | 5 | 66/131 | 66/130 | 1,408/1,450 | 930/980 | 20,389/25,010 |
+
+The last three columns use every measured point in the DUT scope `tb_ddr_mc.u_dut`. I checked all nine counts against the merged simulator files. Add the DDR report's design and property rows for this comparison. In the first build 898/901 design lines and 452/461 property lines account for 1,350/1,362.
+
+### Repeat the coverage and transfer checks
+
+DDR's runner left result files without case manifests. I added an index to copies of the candidate files for this check. Use one script test per primary job with simulation evidence. Recreate its output layout in the script's `--out` directory. Preserve `result.json` and `coverage.json` byte for byte. List each passing `run.json` once in `cases.json` with the [case schema](#details-of-the-recommended-choices). Use its build for `configuration`, its test for `case`, `functional` for `kind`, `pass` for `result` and the relative path to `result.json` for `run`.
+
+Set `functional_coverage` and `code_coverage` to that manifest, listing the case builds on the latter. Put the tests under one item. Set a probe of 100% on each of the six group types and on line, branch and toggle for each build's measured scope. Use `run --coverage` once on the entire selection and then with `--shard 1/3`, `2/3` and `3/3` in separate runs.
+
+The reader saw 150 primary jobs and 158 eligible cases. I zipped the three outputs separately and removed the original output directories. I extracted the archives in fresh directories and [combined them](regression-shards-proposal.md#combining-worker-directories) in order 3, 2, 1. Each worker supplied 50 jobs. Both the ordinary run and the merge returned 1 because some probe goals missed 100%. These thresholds belong to the replay only. All 150 jobs passed in each, and `diff` found the same measurements on all 27 goals. `report --generic` returned 0. The workbook's 18 group counts and nine RTL counts matched the saved JSON.
+
+This was a local transfer of saved evidence. Testing between hosts, an upstream manifest writer in DDR and a formal regression remain open. Try the same transfer between two CI workers and repeat the selection when the runner supplies its own case manifests.
