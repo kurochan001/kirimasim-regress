@@ -151,6 +151,38 @@ class ShardTests(unittest.TestCase):
         (data / "bad").symlink_to(self.config)
         self.combine("linked", first, second, expected=2)
 
+    def test_interruption_marks_only_absent_attempts_and_never_certifies_the_merge(self):
+        first = self.start("part-a", "--shard", "1/2")
+        second = self.start("part-b", "--shard", "2/2")
+        meta = first / "regression.json"
+        meta.write_text(json.dumps({**json.loads(meta.read_bytes()), "finished": False, "interrupted": True}), encoding="utf-8")
+        rows = self.rows(first)
+        (first / "results.jsonl").write_text(json.dumps(rows[0]) + "\n", encoding="utf-8")
+        merged = self.combine("lost", first, second, expected=1)
+        saved = json.loads((merged / "regression.json").read_bytes())
+        self.assertEqual(saved["merge"]["unfinished"], [1])
+        self.assertEqual(saved["merge"]["received"], 3)
+        self.assertFalse(saved["finished"])
+        for command in ("triage", "report"):
+            self.assertEqual(self.invoke(command, merged)[0], 0)
+        self.assertNotIn("| user | pass |", (merged / "summary.md").read_text(encoding="utf-8"))
+
+    def test_reject_a_job_assigned_to_the_other_machine_and_mismatched_versions(self):
+        first = self.start("a", "--shard", "1/2")
+        second = self.start("b", "--shard", "2/2")
+        for part, version in ((first, "0.7.2"), (second, "0.7.3")):
+            file = part / "regression.json"
+            metadata = json.loads(file.read_bytes())
+            metadata["simulators"] = {"kirimasim": version}
+            file.write_text(json.dumps(metadata), encoding="utf-8")
+        self.combine("versions", first, second, expected=2)
+        row = self.rows(second)[0]
+        row["seed"] = 1
+        file = second / "results.jsonl"
+        file.write_text(json.dumps(row) + "\n", encoding="utf-8")
+        self.assertEqual(self.invoke("report", second)[0], 2)
+        self.combine("wrong-job", second, expected=2)
+
     def test_empty_slot_and_explicit_master(self):
         out = self.start("empty", "--shard", "6/6")
         self.assertEqual(self.rows(out), [])

@@ -106,6 +106,28 @@ class ViewerTests(unittest.TestCase):
             status = cli.main(list(map(str, args)))
         return status, out.getvalue(), err.getvalue()
 
+    def test_merged_wave_stays_next_to_its_original_failure(self):
+        plan, config = self.root / "plan.toml", self.root / "config.toml"
+        config.touch()
+        plan.write_text(PLAN, encoding="utf-8")
+        (self.root / "runner.py").write_text(RUNNER, encoding="utf-8")
+        parts = [self.root / "one", self.root / "two"]
+        for index, out in enumerate(parts, 1):
+            status, _, error = self.invoke("run", plan, "--config", config, "--out", out, "--wave-rerun", "--shard", f"{index}/2")
+            self.assertEqual(status, int(index == 1), error)
+        saved = self.root / "whole"
+        status, _, error = self.invoke("merge", *parts, "--out", saved)
+        self.assertEqual(status, 1, error)
+        self.assertEqual(self.invoke("report", saved)[0], 0)
+        with socket.create_server(("127.0.0.1", 0)) as listener, ThreadPoolExecutor(max_workers=1) as pool:
+            listener.settimeout(5)
+            commands = ["load", "add_variables", "cursor_set", "add_markers", "set_viewport_to"]
+            future = pool.submit(fake_viewer, listener, 5, commands)
+            code, output, error = self.invoke("view", saved, "first/21", "--port", listener.getsockname()[1])
+            self.assertEqual(code, 0, error)
+            self.assertIn("5000000 fs", output)
+            self.assertEqual(len(future.result(timeout=6)[1]), 5)
+
     def test_view_uses_failed_time_in_saved_diagnostic_and_report_links_the_attempt(self):
         plan = self.root / "plan.toml"
         plan.write_text(PLAN, encoding="utf-8")
