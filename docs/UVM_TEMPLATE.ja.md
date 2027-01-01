@@ -50,6 +50,8 @@ kirimasim-regress triage --parts work/regress/next --earlier work/regress/first 
 
 再実行の前に各親の `summary.json` と `sim/regression.json` を照合します。[親シードの検査](notes/uvm-master-seed-proposal.ja.md)では 0 も有効です。今回の結果や比較元に不一致があれば、判定を出さず 2 を返します。シミュレーションの記録が欠ける場合は 1 を返し、検査できた他の段階を表示します。
 
+親子が一致しても[想定外の種](notes/snapshot-seeds-proposal.ja.md)が見つかったら、保存した計画、選択、本実行の結果を照合します。再実行の一覧は計画の件数に優先します。探索にはラウンドごとの一覧があります。成果物が欠けたときは実行した側からコピーを取得して読み直します。
+
 [検査例](notes/uvm-parts-proposal.ja.md#受入の記録) では、`sim` は 11 件すべて合格しました。`evidence` では 27 件中 22 件が不合格で、症状は 21 グループです。`formal` は選択外です。まず `evidence` の代表例を開きます。表示するログのパスは親からの相対パスです。診断用の再実行は初回の判定の横に示し、ジョブ数には初回だけを数えます。
 
 `--earlier` は同名の段階で計画のダイジェストが一致するときに比較します。JSON の `parts[].triage` はその段階の単独出力です。グループを識別するには段階名と `groups[].id` の組を使います。`diagnostics` は初回と再実行のログを示します。ジョブ、項目、シミュレーションの件数はそれぞれ別に読みます。

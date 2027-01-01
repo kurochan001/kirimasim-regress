@@ -23,3 +23,7 @@ Both triage forms and comparisons must reject contradictory seeds before emittin
 ## Decision
 
 2027-01-01. Use A under the maintainer's delegation of recommended choices for this period. Preserve the [report's seed rules](../../src/kirimasim_regress/report.py) on issue 18.
+
+## Verification record
+
+At `c69efa9` on macOS I saved a real two-seed plan with master 91 and changed both headers to 92. The two forms of `triage` and `report` returned 2, named the test and printed no verdict. The tests cover `diff`, a passing diagnostic, an interrupted run with a subset of the planned attempts, the final round of an exploration and a replay of one random failure. Changing a recorded round or a replay pair was detected. The [parent test](../../tests/test_uvm_parts.py) compared the input hashes before and after rejection. The 54 focused checks passed. Earlier private results and execution on different hosts remain unconfirmed.

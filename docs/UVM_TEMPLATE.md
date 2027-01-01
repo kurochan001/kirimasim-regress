@@ -50,6 +50,8 @@ kirimasim-regress triage --parts work/regress/next --earlier work/regress/first 
 
 For each parent, compare `summary.json` and `sim/regression.json` before replay. The [master seed check](notes/uvm-master-seed-proposal.md) accepts zero. A conflict in the current or earlier run returns 2 without a verdict. A missing simulation file gives 1 and leaves verified siblings visible.
 
+If both headers agree but a row names an [unexpected seed](notes/snapshot-seeds-proposal.md), inspect the saved plan, the selection and the original results together. The replay list overrides a count in the plan. Exploration supplies one list per round. If an artifact is incomplete, restore a copy from the original worker and repeat the read.
+
 In the [trial](notes/uvm-parts-proposal.md#acceptance-record), all 11 jobs in `sim` passed. In `evidence`, 22 of 27 jobs failed in 21 groups. The selection omitted `formal`. Start with the example in `evidence`. The log path is relative to the parent. A diagnostic rerun appears beside its original verdict. Only the first attempt counts as a job.
 
 `--earlier` compares a part with its namesake when the plan digests match. In JSON, `parts[].triage` holds that part's single-directory result. Identify a group by the part name and `groups[].id` together. `diagnostics` gives both log paths. Jobs, plan items and simulations have separate counts.
