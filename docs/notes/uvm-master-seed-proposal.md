@@ -19,3 +19,7 @@ I recommend A. It checks the existing identity rule of the parent reader. It kee
 ## Acceptance
 
 Run with an explicit master and change the parent alone. On a conflict return 2, name the field and print no summary, including with `--earlier`. Check fixed seeds, zero, missing simulation evidence, a selection without simulation and a diagnostic. Verify that reading the inputs leaves them unchanged. Transfer between hosts remains unconfirmed. Repeat the checks after copying the whole parent to a second host.
+
+## Decision
+
+2027-01-01. Adopt A for the [identity checks by part](uvm-parts-proposal.md) under the maintainer's delegation of recommended choices for this work period. This decision covers the reader in this repository.
